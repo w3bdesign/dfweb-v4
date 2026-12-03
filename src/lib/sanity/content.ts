@@ -91,10 +91,11 @@ const pageContentQuery = `
   }
 `;
 
+/** Menu links in the order set in Sanity, minus any marked "Hide from menu". */
 const navigationQuery = `
   *[_type == "navigation"][0] {
     title,
-    links[] {
+    "links": links[hidden != true] {
       title,
       name,
       hash,

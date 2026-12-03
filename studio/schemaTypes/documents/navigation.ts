@@ -35,8 +35,13 @@ export default defineType({
       name: 'links',
       title: 'Navigation Links',
       type: 'array',
+      description: 'Drag to reorder. The website menu uses this order.',
       of: [
         defineArrayMember({
+          // A named item type gives each link a `_type`, which Studio needs to
+          // drag, duplicate and validate array items.
+          name: 'navigationLink',
+          title: 'Navigation Link',
           type: 'object',
           fields: [
             defineField({
@@ -70,6 +75,13 @@ export default defineType({
               validation: requiredBoolean,
             }),
             defineField({
+              name: 'hidden',
+              type: 'boolean',
+              title: 'Hide from menu',
+              description: 'Keeps the link here but hides it on the website.',
+              initialValue: false,
+            }),
+            defineField({
               name: 'icon',
               title: 'Icon',
               type: 'string',
@@ -88,11 +100,13 @@ export default defineType({
             select: {
               title: 'title',
               icon: 'icon',
+              hidden: 'hidden',
             },
             prepare(selection) {
-              const {title, icon} = selection
+              const {title, icon, hidden} = selection
               return {
                 title,
+                subtitle: hidden ? 'Hidden from menu' : undefined,
                 media:
                   icon && icon in iconMap
                     ? iconMap[icon as keyof typeof iconMap]
