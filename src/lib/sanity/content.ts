@@ -91,20 +91,11 @@ const pageContentQuery = `
   }
 `;
 
-/**
- * Menu links, in the order set in Sanity. An internal link is only included
- * when a published Page has a matching slug (the "hjem" page maps to "/"),
- * so unpublishing a Page hides its menu link. External links are always kept.
- */
+/** Menu links in the order set in Sanity, minus any marked "Hide from menu". */
 const navigationQuery = `
   *[_type == "navigation"][0] {
     title,
-    "links": links[
-      externalLink == true ||
-      href in *[_type == "page" && defined(slug.current)]{
-        "path": select(slug.current == "hjem" => "/", "/" + slug.current)
-      }.path
-    ] {
+    "links": links[hidden != true] {
       title,
       name,
       hash,
