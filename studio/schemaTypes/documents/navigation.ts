@@ -35,8 +35,13 @@ export default defineType({
       name: 'links',
       title: 'Navigation Links',
       type: 'array',
+      description: 'Drag to reorder. The website menu uses this order.',
       of: [
         defineArrayMember({
+          // A named item type gives each link a `_type`, which Studio needs to
+          // drag, duplicate and validate array items.
+          name: 'navigationLink',
+          title: 'Navigation Link',
           type: 'object',
           fields: [
             defineField({
