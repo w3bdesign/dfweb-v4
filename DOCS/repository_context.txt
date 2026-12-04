@@ -4267,6 +4267,172 @@ vitest.setup.ts
 61: });
 ````
 
+## File: src/__tests__/Animations/Matrix.renderer.test.tsx
+````typescript
+  1: import { createMatrixRenderer } from "@/components/Animations/Matrix.renderer";
+  2: import { RGB, Column } from "@/components/Animations/Matrix.utils";
+  3: describe("Matrix Renderer", () => {
+  4:   let mockCtx: CanvasRenderingContext2D;
+  5:   let mockCanvas: HTMLCanvasElement;
+  6:   let columns: Column[];
+  7:   const rgbBackground: RGB = { r: 0, g: 0, b: 0 };
+  8:   const rgbFont: RGB = { r: 0, g: 255, b: 0 };
+  9:   const defaultConfig = {
+ 10:     maxStackHeight: 20,
+ 11:     tileSize: 10,
+ 12:     fadeFactor: 0.5,
+ 13:     rgbBackground,
+ 14:     rgbFont,
+ 15:     glowColor: "#00ff00",
+ 16:     tileSet: ["A", "B", "C"],
+ 17:     getRandomInt: (max: number) => 123456789 % max,
+ 18:   };
+ 19:   beforeEach(() => {
+ 20:     mockCtx = {
+ 21:       fillStyle: "",
+ 22:       fillRect: vi.fn(),
+ 23:       fillText: vi.fn(),
+ 24:       font: "",
+ 25:       save: vi.fn(),
+ 26:       restore: vi.fn(),
+ 27:       shadowColor: "",
+ 28:       shadowBlur: 0,
+ 29:     } as unknown as CanvasRenderingContext2D;
+ 30:     mockCanvas = {
+ 31:       width: 100,
+ 32:       height: 100,
+ 33:     } as unknown as HTMLCanvasElement;
+ 34:     columns = [
+ 35:       {
+ 36:         x: 0,
+ 37:         stackHeight: 10,
+ 38:         stackCounter: 5,
+ 39:       },
+ 40:     ];
+ 41:   });
+ 42:   it("creates a renderer with the provided configuration", () => {
+ 43:     // Act
+ 44:     const view = createMatrixRenderer({
+ 45:       ctx: mockCtx,
+ 46:       canvas: mockCanvas,
+ 47:       columns,
+ 48:       ...defaultConfig,
+ 49:     });
+ 50:     // Assert
+ 51:     expect(typeof view.draw).toBe("function");
+ 52:   });
+ 53:   it("draws background with correct settings", () => {
+ 54:     // Arrange
+ 55:     const view = createMatrixRenderer({
+ 56:       ctx: mockCtx,
+ 57:       canvas: mockCanvas,
+ 58:       columns,
+ 59:       ...defaultConfig,
+ 60:     });
+ 61:     const expectedFont = "8px monospace";
+ 62:     // Act
+ 63:     view.draw();
+ 64:     // Assert
+ 65:     // The fillStyle should be set to the font color after drawing is complete
+ 66:     // since that's the last operation
+ 67:     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 100, 100);
+ 68:     expect(mockCtx.font).toBe(expectedFont);
+ 69:     expect(mockCtx.fillStyle).toBe(
+ 70:       `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`,
+ 71:     );
+ 72:   });
+ 73:   it("draws columns with characters", () => {
+ 74:     // Arrange
+ 75:     const view = createMatrixRenderer({
+ 76:       ctx: mockCtx,
+ 77:       canvas: mockCanvas,
+ 78:       columns,
+ 79:       ...defaultConfig,
+ 80:     });
+ 81:     // Act
+ 82:     view.draw();
+ 83:     // Assert
+ 84:     expect(mockCtx.fillText).toHaveBeenCalled();
+ 85:   });
+ 86:   it("applies glow effect when drawing the last character in stack", () => {
+ 87:     // Arrange
+ 88:     columns[0].stackCounter = columns[0].stackHeight - 1;
+ 89:     const view = createMatrixRenderer({
+ 90:       ctx: mockCtx,
+ 91:       canvas: mockCanvas,
+ 92:       columns,
+ 93:       ...defaultConfig,
+ 94:     });
+ 95:     // Act
+ 96:     view.draw();
+ 97:     // Assert
+ 98:     expect(mockCtx.save).toHaveBeenCalled();
+ 99:     expect(mockCtx.restore).toHaveBeenCalled();
+100:   });
+101:   it("updates column state correctly", () => {
+102:     // Arrange
+103:     const view = createMatrixRenderer({
+104:       ctx: mockCtx,
+105:       canvas: mockCanvas,
+106:       columns,
+107:       ...defaultConfig,
+108:     });
+109:     const originalStackCounter = columns[0].stackCounter;
+110:     // Act
+111:     view.draw();
+112:     // Assert
+113:     expect(columns[0].stackCounter).toBe(originalStackCounter + 1);
+114:   });
+115:   it("resets column when reaching stack height", () => {
+116:     // Arrange
+117:     columns[0].stackCounter = columns[0].stackHeight - 1;
+118:     const view = createMatrixRenderer({
+119:       ctx: mockCtx,
+120:       canvas: mockCanvas,
+121:       columns,
+122:       ...defaultConfig,
+123:     });
+124:     const expectedNewStackHeight = 19; // 10 + (123456789 % 20)
+125:     // Act
+126:     view.draw();
+127:     // Assert
+128:     expect(columns[0].stackCounter).toBe(0);
+129:     expect(columns[0].stackHeight).toBe(expectedNewStackHeight);
+130:   });
+131:   it("applies glow effect to the last character", () => {
+132:     // Arrange
+133:     columns[0].stackCounter = columns[0].stackHeight - 1;
+134:     const view = createMatrixRenderer({
+135:       ctx: mockCtx,
+136:       canvas: mockCanvas,
+137:       columns,
+138:       ...defaultConfig,
+139:     });
+140:     // Act
+141:     view.draw();
+142:     // Assert
+143:     expect(mockCtx.save).toHaveBeenCalled();
+144:     expect(mockCtx.shadowColor).toBe("#00ff00");
+145:     expect(mockCtx.shadowBlur).toBe(10);
+146:     expect(mockCtx.restore).toHaveBeenCalled();
+147:   });
+148:   it("skips drawing for columns with negative stack counter", () => {
+149:     // Arrange
+150:     columns[0].stackCounter = -1;
+151:     const view = createMatrixRenderer({
+152:       ctx: mockCtx,
+153:       canvas: mockCanvas,
+154:       columns,
+155:       ...defaultConfig,
+156:     });
+157:     // Act
+158:     view.draw();
+159:     // Assert
+160:     expect(mockCtx.fillText).not.toHaveBeenCalled();
+161:   });
+162: });
+````
+
 ## File: src/__tests__/Animations/Matrix.test.tsx
 ````typescript
   1: import { render, screen } from "@testing-library/react";
@@ -18857,172 +19023,6 @@ vitest.setup.ts
 3: export {};
 ````
 
-## File: src/__tests__/Animations/Matrix.renderer.test.tsx
-````typescript
-  1: import { createMatrixRenderer } from "@/components/Animations/Matrix.renderer";
-  2: import { RGB, Column } from "@/components/Animations/Matrix.utils";
-  3: describe("Matrix Renderer", () => {
-  4:   let mockCtx: CanvasRenderingContext2D;
-  5:   let mockCanvas: HTMLCanvasElement;
-  6:   let columns: Column[];
-  7:   const rgbBackground: RGB = { r: 0, g: 0, b: 0 };
-  8:   const rgbFont: RGB = { r: 0, g: 255, b: 0 };
-  9:   const defaultConfig = {
- 10:     maxStackHeight: 20,
- 11:     tileSize: 10,
- 12:     fadeFactor: 0.5,
- 13:     rgbBackground,
- 14:     rgbFont,
- 15:     glowColor: "#00ff00",
- 16:     tileSet: ["A", "B", "C"],
- 17:     getRandomInt: (max: number) => 123456789 % max,
- 18:   };
- 19:   beforeEach(() => {
- 20:     mockCtx = {
- 21:       fillStyle: "",
- 22:       fillRect: vi.fn(),
- 23:       fillText: vi.fn(),
- 24:       font: "",
- 25:       save: vi.fn(),
- 26:       restore: vi.fn(),
- 27:       shadowColor: "",
- 28:       shadowBlur: 0,
- 29:     } as unknown as CanvasRenderingContext2D;
- 30:     mockCanvas = {
- 31:       width: 100,
- 32:       height: 100,
- 33:     } as unknown as HTMLCanvasElement;
- 34:     columns = [
- 35:       {
- 36:         x: 0,
- 37:         stackHeight: 10,
- 38:         stackCounter: 5,
- 39:       },
- 40:     ];
- 41:   });
- 42:   it("creates a renderer with the provided configuration", () => {
- 43:     // Act
- 44:     const view = createMatrixRenderer({
- 45:       ctx: mockCtx,
- 46:       canvas: mockCanvas,
- 47:       columns,
- 48:       ...defaultConfig,
- 49:     });
- 50:     // Assert
- 51:     expect(typeof view.draw).toBe("function");
- 52:   });
- 53:   it("draws background with correct settings", () => {
- 54:     // Arrange
- 55:     const view = createMatrixRenderer({
- 56:       ctx: mockCtx,
- 57:       canvas: mockCanvas,
- 58:       columns,
- 59:       ...defaultConfig,
- 60:     });
- 61:     const expectedFont = "8px monospace";
- 62:     // Act
- 63:     view.draw();
- 64:     // Assert
- 65:     // The fillStyle should be set to the font color after drawing is complete
- 66:     // since that's the last operation
- 67:     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 100, 100);
- 68:     expect(mockCtx.font).toBe(expectedFont);
- 69:     expect(mockCtx.fillStyle).toBe(
- 70:       `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`,
- 71:     );
- 72:   });
- 73:   it("draws columns with characters", () => {
- 74:     // Arrange
- 75:     const view = createMatrixRenderer({
- 76:       ctx: mockCtx,
- 77:       canvas: mockCanvas,
- 78:       columns,
- 79:       ...defaultConfig,
- 80:     });
- 81:     // Act
- 82:     view.draw();
- 83:     // Assert
- 84:     expect(mockCtx.fillText).toHaveBeenCalled();
- 85:   });
- 86:   it("applies glow effect when drawing the last character in stack", () => {
- 87:     // Arrange
- 88:     columns[0].stackCounter = columns[0].stackHeight - 1;
- 89:     const view = createMatrixRenderer({
- 90:       ctx: mockCtx,
- 91:       canvas: mockCanvas,
- 92:       columns,
- 93:       ...defaultConfig,
- 94:     });
- 95:     // Act
- 96:     view.draw();
- 97:     // Assert
- 98:     expect(mockCtx.save).toHaveBeenCalled();
- 99:     expect(mockCtx.restore).toHaveBeenCalled();
-100:   });
-101:   it("updates column state correctly", () => {
-102:     // Arrange
-103:     const view = createMatrixRenderer({
-104:       ctx: mockCtx,
-105:       canvas: mockCanvas,
-106:       columns,
-107:       ...defaultConfig,
-108:     });
-109:     const originalStackCounter = columns[0].stackCounter;
-110:     // Act
-111:     view.draw();
-112:     // Assert
-113:     expect(columns[0].stackCounter).toBe(originalStackCounter + 1);
-114:   });
-115:   it("resets column when reaching stack height", () => {
-116:     // Arrange
-117:     columns[0].stackCounter = columns[0].stackHeight - 1;
-118:     const view = createMatrixRenderer({
-119:       ctx: mockCtx,
-120:       canvas: mockCanvas,
-121:       columns,
-122:       ...defaultConfig,
-123:     });
-124:     const expectedNewStackHeight = 19; // 10 + (123456789 % 20)
-125:     // Act
-126:     view.draw();
-127:     // Assert
-128:     expect(columns[0].stackCounter).toBe(0);
-129:     expect(columns[0].stackHeight).toBe(expectedNewStackHeight);
-130:   });
-131:   it("applies glow effect to the last character", () => {
-132:     // Arrange
-133:     columns[0].stackCounter = columns[0].stackHeight - 1;
-134:     const view = createMatrixRenderer({
-135:       ctx: mockCtx,
-136:       canvas: mockCanvas,
-137:       columns,
-138:       ...defaultConfig,
-139:     });
-140:     // Act
-141:     view.draw();
-142:     // Assert
-143:     expect(mockCtx.save).toHaveBeenCalled();
-144:     expect(mockCtx.shadowColor).toBe("#00ff00");
-145:     expect(mockCtx.shadowBlur).toBe(10);
-146:     expect(mockCtx.restore).toHaveBeenCalled();
-147:   });
-148:   it("skips drawing for columns with negative stack counter", () => {
-149:     // Arrange
-150:     columns[0].stackCounter = -1;
-151:     const view = createMatrixRenderer({
-152:       ctx: mockCtx,
-153:       canvas: mockCanvas,
-154:       columns,
-155:       ...defaultConfig,
-156:     });
-157:     // Act
-158:     view.draw();
-159:     // Assert
-160:     expect(mockCtx.fillText).not.toHaveBeenCalled();
-161:   });
-162: });
-````
-
 ## File: src/__tests__/Animations/TestAnimation.test.tsx
 ````typescript
  1: /**
@@ -19072,6 +19072,131 @@ vitest.setup.ts
 45: }
 46: testAnimationComponent(PageTransition, "pagetransition", "opacity: 0");
 47: testAnimationComponent(SlideUpInScroll, "slideupinscroll", "translateY");
+````
+
+## File: src/__tests__/Kontakt/ContactForm.test.tsx
+````typescript
+  1: /**
+  2:  * @vitest-environment jsdom
+  3:  */
+  4: import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+  5: import ContactForm from "@/components/Kontakt/ContactForm.component";
+  6: import emailjs from "@emailjs/browser";
+  7: // The component loads the SDK with a dynamic import and calls its default export
+  8: const emailjsMock = vi.hoisted(() => ({
+  9:   send: vi.fn(() => Promise.resolve({ status: 200, text: "OK" })),
+ 10:   init: vi.fn(),
+ 11: }));
+ 12: vi.mock("@emailjs/browser", () => ({
+ 13:   default: emailjsMock,
+ 14:   ...emailjsMock,
+ 15: }));
+ 16: describe("ContactForm", () => {
+ 17:   const fulltNavn = "Fullt navn";
+ 18:   const telefonNummer = "Telefonnummer";
+ 19:   const hvaOnskerDu = "Hva ønsker du å si?";
+ 20:   const sendSkjemaText = "Send skjema";
+ 21:   beforeEach(() => {
+ 22:     vi.clearAllMocks();
+ 23:   });
+ 24:   const fillFormWithValidData = () => {
+ 25:     fireEvent.change(screen.getByLabelText(fulltNavn), {
+ 26:       target: { value: "Bruker Test" },
+ 27:     });
+ 28:     fireEvent.change(screen.getByLabelText(telefonNummer), {
+ 29:       target: { value: "12345678" },
+ 30:     });
+ 31:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
+ 32:       target: { value: "Test melding" },
+ 33:     });
+ 34:   };
+ 35:   it("renders the component", () => {
+ 36:     // Arrange
+ 37:     const expectedTestId = "kontaktcontent";
+ 38:     // Act
+ 39:     render(<ContactForm />);
+ 40:     // Assert
+ 41:     expect(screen.getByTestId(expectedTestId)).toBeInTheDocument();
+ 42:   });
+ 43:   it("submits the form successfully and disables submit button while submitting", async () => {
+ 44:     // Arrange
+ 45:     render(<ContactForm />);
+ 46:     const submitButton = screen.getByText(sendSkjemaText);
+ 47:     // Act
+ 48:     fillFormWithValidData();
+ 49:     fireEvent.click(submitButton);
+ 50:     // Assert - Initial state
+ 51:     expect(submitButton).toBeDisabled();
+ 52:     // Assert - Final state
+ 53:     await waitFor(() => {
+ 54:       expect(screen.getByText("Takk for din beskjed")).toBeInTheDocument();
+ 55:     });
+ 56:     expect(emailjs.send).toHaveBeenCalledTimes(1);
+ 57:   });
+ 58:   it("displays error message on form submission failure", async () => {
+ 59:     // Arrange
+ 60:     vi.mocked(emailjs.send).mockRejectedValueOnce(new Error("Test error"));
+ 61:     render(<ContactForm />);
+ 62:     // Act
+ 63:     fillFormWithValidData();
+ 64:     fireEvent.click(screen.getByText(sendSkjemaText));
+ 65:     // Assert
+ 66:     await waitFor(() => {
+ 67:       expect(
+ 68:         screen.getByText("Feil under sending av skjema"),
+ 69:       ).toBeInTheDocument();
+ 70:     });
+ 71:     expect(emailjs.send).toHaveBeenCalledTimes(1);
+ 72:   });
+ 73:   it("displays validation errors for empty fields", async () => {
+ 74:     // Arrange
+ 75:     render(<ContactForm />);
+ 76:     const expectedErrors = {
+ 77:       name: "Fullt navn er påkrevd",
+ 78:       phone: "Telefonnummer er påkrevd",
+ 79:       message: "Beskjed er påkrevd",
+ 80:     };
+ 81:     // Act
+ 82:     fireEvent.click(screen.getByText(sendSkjemaText));
+ 83:     // Assert
+ 84:     await waitFor(() => {
+ 85:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
+ 86:     });
+ 87:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
+ 88:     expect(screen.getByText(expectedErrors.message)).toBeInTheDocument();
+ 89:     expect(emailjs.send).not.toHaveBeenCalled();
+ 90:   });
+ 91:   it("displays validation errors for invalid inputs", async () => {
+ 92:     // Arrange
+ 93:     render(<ContactForm />);
+ 94:     const invalidInputs = {
+ 95:       name: "User123", // Invalid name format
+ 96:       phone: "123", // Invalid phone number
+ 97:       message: "Test melding",
+ 98:     };
+ 99:     const expectedErrors = {
+100:       name: "Vennligst bruk norske bokstaver",
+101:       phone: "Vennligst oppgi et gyldig telefonnummer",
+102:     };
+103:     // Act
+104:     fireEvent.change(screen.getByLabelText(fulltNavn), {
+105:       target: { value: invalidInputs.name },
+106:     });
+107:     fireEvent.change(screen.getByLabelText(telefonNummer), {
+108:       target: { value: invalidInputs.phone },
+109:     });
+110:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
+111:       target: { value: invalidInputs.message },
+112:     });
+113:     fireEvent.click(screen.getByText(sendSkjemaText));
+114:     // Assert
+115:     await waitFor(() => {
+116:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
+117:     });
+118:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
+119:     expect(emailjs.send).not.toHaveBeenCalled();
+120:   });
+121: });
 ````
 
 ## File: src/__tests__/Layout/StructuredData.test.tsx
@@ -21389,131 +21514,6 @@ vitest.setup.ts
 97: });
 ````
 
-## File: src/__tests__/Kontakt/ContactForm.test.tsx
-````typescript
-  1: /**
-  2:  * @vitest-environment jsdom
-  3:  */
-  4: import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-  5: import ContactForm from "@/components/Kontakt/ContactForm.component";
-  6: import emailjs from "@emailjs/browser";
-  7: // The component loads the SDK with a dynamic import and calls its default export
-  8: const emailjsMock = vi.hoisted(() => ({
-  9:   send: vi.fn(() => Promise.resolve({ status: 200, text: "OK" })),
- 10:   init: vi.fn(),
- 11: }));
- 12: vi.mock("@emailjs/browser", () => ({
- 13:   default: emailjsMock,
- 14:   ...emailjsMock,
- 15: }));
- 16: describe("ContactForm", () => {
- 17:   const fulltNavn = "Fullt navn";
- 18:   const telefonNummer = "Telefonnummer";
- 19:   const hvaOnskerDu = "Hva ønsker du å si?";
- 20:   const sendSkjemaText = "Send skjema";
- 21:   beforeEach(() => {
- 22:     vi.clearAllMocks();
- 23:   });
- 24:   const fillFormWithValidData = () => {
- 25:     fireEvent.change(screen.getByLabelText(fulltNavn), {
- 26:       target: { value: "Bruker Test" },
- 27:     });
- 28:     fireEvent.change(screen.getByLabelText(telefonNummer), {
- 29:       target: { value: "12345678" },
- 30:     });
- 31:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
- 32:       target: { value: "Test melding" },
- 33:     });
- 34:   };
- 35:   it("renders the component", () => {
- 36:     // Arrange
- 37:     const expectedTestId = "kontaktcontent";
- 38:     // Act
- 39:     render(<ContactForm />);
- 40:     // Assert
- 41:     expect(screen.getByTestId(expectedTestId)).toBeInTheDocument();
- 42:   });
- 43:   it("submits the form successfully and disables submit button while submitting", async () => {
- 44:     // Arrange
- 45:     render(<ContactForm />);
- 46:     const submitButton = screen.getByText(sendSkjemaText);
- 47:     // Act
- 48:     fillFormWithValidData();
- 49:     fireEvent.click(submitButton);
- 50:     // Assert - Initial state
- 51:     expect(submitButton).toBeDisabled();
- 52:     // Assert - Final state
- 53:     await waitFor(() => {
- 54:       expect(screen.getByText("Takk for din beskjed")).toBeInTheDocument();
- 55:     });
- 56:     expect(emailjs.send).toHaveBeenCalledTimes(1);
- 57:   });
- 58:   it("displays error message on form submission failure", async () => {
- 59:     // Arrange
- 60:     vi.mocked(emailjs.send).mockRejectedValueOnce(new Error("Test error"));
- 61:     render(<ContactForm />);
- 62:     // Act
- 63:     fillFormWithValidData();
- 64:     fireEvent.click(screen.getByText(sendSkjemaText));
- 65:     // Assert
- 66:     await waitFor(() => {
- 67:       expect(
- 68:         screen.getByText("Feil under sending av skjema"),
- 69:       ).toBeInTheDocument();
- 70:     });
- 71:     expect(emailjs.send).toHaveBeenCalledTimes(1);
- 72:   });
- 73:   it("displays validation errors for empty fields", async () => {
- 74:     // Arrange
- 75:     render(<ContactForm />);
- 76:     const expectedErrors = {
- 77:       name: "Fullt navn er påkrevd",
- 78:       phone: "Telefonnummer er påkrevd",
- 79:       message: "Beskjed er påkrevd",
- 80:     };
- 81:     // Act
- 82:     fireEvent.click(screen.getByText(sendSkjemaText));
- 83:     // Assert
- 84:     await waitFor(() => {
- 85:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
- 86:     });
- 87:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
- 88:     expect(screen.getByText(expectedErrors.message)).toBeInTheDocument();
- 89:     expect(emailjs.send).not.toHaveBeenCalled();
- 90:   });
- 91:   it("displays validation errors for invalid inputs", async () => {
- 92:     // Arrange
- 93:     render(<ContactForm />);
- 94:     const invalidInputs = {
- 95:       name: "User123", // Invalid name format
- 96:       phone: "123", // Invalid phone number
- 97:       message: "Test melding",
- 98:     };
- 99:     const expectedErrors = {
-100:       name: "Vennligst bruk norske bokstaver",
-101:       phone: "Vennligst oppgi et gyldig telefonnummer",
-102:     };
-103:     // Act
-104:     fireEvent.change(screen.getByLabelText(fulltNavn), {
-105:       target: { value: invalidInputs.name },
-106:     });
-107:     fireEvent.change(screen.getByLabelText(telefonNummer), {
-108:       target: { value: invalidInputs.phone },
-109:     });
-110:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
-111:       target: { value: invalidInputs.message },
-112:     });
-113:     fireEvent.click(screen.getByText(sendSkjemaText));
-114:     // Assert
-115:     await waitFor(() => {
-116:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
-117:     });
-118:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
-119:     expect(emailjs.send).not.toHaveBeenCalled();
-120:   });
-121: });
-````
-
 ## File: src/__tests__/lib/structuredData.test.ts
 ````typescript
  1: import {
@@ -22582,7 +22582,7 @@ vitest.setup.ts
 33:     "@emailjs/browser": "^4.4.1",
 34:     "@hookform/resolvers": "^5.9.2",
 35:     "@portabletext/react": "^8.0.1",
-36:     "@sanity/client": "^8.16.0",
+36:     "@sanity/client": "^8.17.0",
 37:     "@sanity/image-url": "^2.2.0",
 38:     "@vercel/speed-insights": "2.1.0",
 39:     "motion": "^13.5.1",
