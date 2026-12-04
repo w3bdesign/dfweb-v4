@@ -3657,6 +3657,236 @@ vitest.setup.ts
 2: export {};
 ````
 
+## File: src/__tests__/accessibility/KeyboardNavigation.test.tsx
+````typescript
+  1: import React from "react";
+  2: import { render, screen } from "@testing-library/react";
+  3: import userEvent from "@testing-library/user-event";
+  4: import Button from "@/components/UI/Button.component";
+  5: import InputField from "@/components/UI/InputField.component";
+  6: import Hamburger from "@/components/Layout/Hamburger.component";
+  7: import { useForm } from "react-hook-form";
+  8: describe("Keyboard Navigation Accessibility", () => {
+  9:   describe("Focus Indicators", () => {
+ 10:     // Arrange
+ 11:     beforeEach(() => {
+ 12:       // Inject our CSS to test focus styles
+ 13:       const style = document.createElement("style");
+ 14:       style.textContent = `
+ 15:         :focus-visible {
+ 16:           outline: 2px solid var(--matrix);
+ 17:           outline-offset: 2px;
+ 18:         }
+ 19:       `;
+ 20:       document.head.appendChild(style);
+ 21:     });
+ 22:     // Act & Assert
+ 23:     it("should show focus indicator on Button when tabbed to", async () => {
+ 24:       // Arrange
+ 25:       const user = userEvent.setup();
+ 26:       render(<Button>Test Button</Button>);
+ 27:       // Act
+ 28:       const button = screen.getByRole("button");
+ 29:       await user.tab();
+ 30:       // Assert
+ 31:       expect(document.activeElement).toBe(button);
+ 32:     });
+ 33:     it("should support keyboard navigation through form fields", async () => {
+ 34:       // Arrange
+ 35:       const TestForm = () => {
+ 36:         const { register } = useForm();
+ 37:         return (
+ 38:           <>
+ 39:             <InputField
+ 40:               name="test1"
+ 41:               label="Field 1"
+ 42:               htmlFor="test1"
+ 43:               register={register}
+ 44:             />
+ 45:             <InputField
+ 46:               name="test2"
+ 47:               label="Field 2"
+ 48:               htmlFor="test2"
+ 49:               register={register}
+ 50:             />
+ 51:             <Button>Submit</Button>
+ 52:           </>
+ 53:         );
+ 54:       };
+ 55:       // Act
+ 56:       const user = userEvent.setup();
+ 57:       render(<TestForm />);
+ 58:       const input1 = screen.getByLabelText("Field 1");
+ 59:       const input2 = screen.getByLabelText("Field 2");
+ 60:       const submitButton = screen.getByRole("button");
+ 61:       // Assert
+ 62:       await user.tab();
+ 63:       expect(document.activeElement).toBe(input1);
+ 64:       await user.tab();
+ 65:       expect(document.activeElement).toBe(input2);
+ 66:       await user.tab();
+ 67:       expect(document.activeElement).toBe(submitButton);
+ 68:     });
+ 69:   });
+ 70:   describe("Touch Targets", () => {
+ 71:     // Act & Assert
+ 72:     it("should have appropriate padding for touch targets", () => {
+ 73:       // Arrange
+ 74:       render(<Button>Test Button</Button>);
+ 75:       // Act
+ 76:       const button = screen.getByRole("button");
+ 77:       // Assert
+ 78:       expect(button).toHaveClass("p-3"); // p-3 = 12px padding
+ 79:       // With padding and font size, effective touch target is adequate
+ 80:       // p-3 (12px) * 2 + text height makes it touch-friendly
+ 81:       expect(button.className).toContain("p-3");
+ 82:     });
+ 83:   });
+ 84: });
+ 85: describe("ARIA Attributes", () => {
+ 86:   // Arrange
+ 87:   const mockOnClick = vi.fn();
+ 88:   // Act & Assert
+ 89:   it("should have proper aria-label on icon-only buttons", () => {
+ 90:     // Arrange
+ 91:     render(<Button aria-label="Open menu">☰</Button>);
+ 92:     // Act
+ 93:     const button = screen.getByRole("button", { name: "Open menu" });
+ 94:     // Assert
+ 95:     expect(button).toBeInTheDocument();
+ 96:     expect(button).toHaveAttribute("aria-label", "Open menu");
+ 97:   });
+ 98:   it("should have proper aria-expanded on Hamburger menu", () => {
+ 99:     // Arrange
+100:     const { rerender } = render(
+101:       <Hamburger onClick={mockOnClick} animatetoX={false} />,
+102:     );
+103:     // Act
+104:     const button = screen.getByRole("button");
+105:     // Assert
+106:     expect(button).toHaveAttribute("aria-expanded", "false");
+107:     expect(button).toHaveAttribute("aria-label", "Åpne meny");
+108:     rerender(<Hamburger onClick={mockOnClick} animatetoX={true} />);
+109:     expect(button).toHaveAttribute("aria-expanded", "true");
+110:     expect(button).toHaveAttribute("aria-label", "Lukk meny");
+111:   });
+112:   it("should have screen reader text for hamburger menu", () => {
+113:     // Arrange
+114:     render(<Hamburger onClick={mockOnClick} animatetoX={false} />);
+115:     // Act
+116:     const srText = screen.getByText("Åpne navigasjonsmeny");
+117:     // Assert
+118:     expect(srText).toBeInTheDocument();
+119:     expect(srText).toHaveClass("sr-only");
+120:   });
+121: });
+122: describe("Form Accessibility", () => {
+123:   // Arrange
+124:   const TestForm = () => {
+125:     const { register } = useForm();
+126:     return (
+127:       <InputField
+128:         name="phone"
+129:         label="Phone Number"
+130:         htmlFor="phone"
+131:         register={register}
+132:         autoComplete="tel"
+133:         inputMode="tel"
+134:         spellCheck={false}
+135:       />
+136:     );
+137:   };
+138:   // Act & Assert
+139:   it("should have autocomplete attributes on form fields", () => {
+140:     // Arrange
+141:     render(<TestForm />);
+142:     // Act
+143:     const input = screen.getByLabelText("Phone Number");
+144:     // Assert
+145:     expect(input).toHaveAttribute("autoComplete", "tel");
+146:     expect(input).toHaveAttribute("inputMode", "tel");
+147:     expect(input).toHaveAttribute("spellCheck", "false");
+148:   });
+149:   it("should trim whitespace from input values", async () => {
+150:     // Arrange
+151:     const user = userEvent.setup();
+152:     const mockSubmit = vi.fn();
+153:     const TestFormWithSubmit = () => {
+154:       const { register, handleSubmit } = useForm();
+155:       return (
+156:         <form onSubmit={handleSubmit(mockSubmit)}>
+157:           <InputField
+158:             name="testField"
+159:             label="Test Field"
+160:             htmlFor="testField"
+161:             register={register}
+162:           />
+163:           <Button type="submit">Submit</Button>
+164:         </form>
+165:       );
+166:     };
+167:     // Act
+168:     render(<TestFormWithSubmit />);
+169:     const input = screen.getByLabelText("Test Field");
+170:     const submitButton = screen.getByRole("button");
+171:     await user.type(input, "  test value  ");
+172:     await user.click(submitButton);
+173:     // Assert
+174:     expect(mockSubmit).toHaveBeenCalled();
+175:     const callArgs = mockSubmit.mock.calls[0][0];
+176:     expect(callArgs.testField).toBe("test value");
+177:   });
+178: });
+179: describe("Reduced Motion", () => {
+180:   // Act & Assert
+181:   it("should have transition classes that respect prefers-reduced-motion", () => {
+182:     // Arrange
+183:     render(<Button>Test Button</Button>);
+184:     // Act
+185:     const button = screen.getByRole("button");
+186:     // Assert
+187:     // Check that button has transition classes
+188:     // The actual reduced motion is handled by CSS media queries
+189:     expect(button.className).toContain("transition");
+190:     // Our globals.css handles prefers-reduced-motion media query
+191:   });
+192: });
+````
+
+## File: src/__tests__/Animations/animation-utils.test.ts
+````typescript
+ 1: import { createWillChangeHandlers } from "@/components/Animations/animation-utils";
+ 2: describe("createWillChangeHandlers", () => {
+ 3:   it("sets will-change to opacity on start and back to auto on complete", () => {
+ 4:     // Arrange
+ 5:     const element = document.createElement("div");
+ 6:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
+ 7:       current: element,
+ 8:     });
+ 9:     // Act
+10:     onAnimationStart();
+11:     const duringAnimation = element.style.willChange;
+12:     onAnimationComplete();
+13:     // Assert
+14:     expect(duringAnimation).toBe("opacity");
+15:     expect(element.style.willChange).toBe("auto");
+16:   });
+17:   it("does nothing when the element has unmounted", () => {
+18:     // Arrange
+19:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
+20:       current: null,
+21:     });
+22:     // Act
+23:     const runHandlers = () => {
+24:       onAnimationStart();
+25:       onAnimationComplete();
+26:     };
+27:     // Assert
+28:     expect(runHandlers).not.toThrow();
+29:   });
+30: });
+````
+
 ## File: src/__tests__/Animations/FadeIn.test.tsx
 ````typescript
   1: import React from "react";
@@ -3972,6 +4202,181 @@ vitest.setup.ts
 181: });
 ````
 
+## File: src/__tests__/Animations/Grow.test.tsx
+````typescript
+ 1: /**
+ 2:  * @vitest-environment jsdom
+ 3:  */
+ 4: import { render, screen } from "@testing-library/react";
+ 5: import Grow from "@/components/Animations/Grow.component";
+ 6: describe("Grow", () => {
+ 7:   describe("with provided props", () => {
+ 8:     it("renders component with custom animation props", () => {
+ 9:       // Arrange
+10:       const expectedTestId = "grow";
+11:       render(
+12:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
+13:           Hello World
+14:         </Grow>,
+15:       );
+16:       // Act
+17:       const element = screen.getByTestId(expectedTestId);
+18:       // Assert
+19:       expect(element).toBeInTheDocument();
+20:     });
+21:     it("applies initial scale transform animation", () => {
+22:       // Arrange
+23:       const expectedStyle = { transform: "scale(0.95)" };
+24:       render(
+25:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
+26:           Hello World
+27:         </Grow>,
+28:       );
+29:       // Act
+30:       const element = screen.getByTestId("grow");
+31:       // Assert
+32:       expect(element).toHaveStyle(expectedStyle);
+33:     });
+34:     it("renders children content", () => {
+35:       // Arrange
+36:       const expectedContent = "Hello World";
+37:       render(
+38:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
+39:           Hello World
+40:         </Grow>,
+41:       );
+42:       // Act
+43:       const content = screen.getByText(expectedContent);
+44:       // Assert
+45:       expect(content).toBeInTheDocument();
+46:     });
+47:   });
+48:   describe("with default props", () => {
+49:     it("renders component with default animation values", () => {
+50:       // Arrange
+51:       const expectedContent = "Default Props Test";
+52:       // Act
+53:       render(<Grow>{expectedContent}</Grow>);
+54:       const element = screen.getByTestId("grow");
+55:       const content = screen.getByText(expectedContent);
+56:       // Assert
+57:       expect(element).toBeInTheDocument();
+58:       expect(content).toBeInTheDocument();
+59:     });
+60:   });
+61: });
+````
+
+## File: src/__tests__/Animations/Matrix.test.tsx
+````typescript
+  1: import { render, screen } from "@testing-library/react";
+  2: import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
+  3: const mockFillRect = vi.fn();
+  4: const mockFillText = vi.fn();
+  5: const mock2DContext = {
+  6:   fillRect: mockFillRect,
+  7:   fillText: mockFillText,
+  8:   canvas: document.createElement("canvas"),
+  9:   getContextAttributes: () => ({}),
+ 10:   globalAlpha: 1,
+ 11:   globalCompositeOperation: "source-over",
+ 12:   save: vi.fn(),
+ 13:   restore: vi.fn(),
+ 14:   font: "",
+ 15:   fillStyle: "",
+ 16:   shadowColor: "",
+ 17:   shadowBlur: 0,
+ 18: } as unknown as CanvasRenderingContext2D;
+ 19: const mockBitmapContext = {
+ 20:   canvas: document.createElement("canvas"),
+ 21:   transferFromImageBitmap: vi.fn(),
+ 22: } as unknown as ImageBitmapRenderingContext;
+ 23: HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+ 24:   switch (contextId) {
+ 25:     case "2d":
+ 26:       return mock2DContext;
+ 27:     case "bitmaprenderer":
+ 28:       return mockBitmapContext;
+ 29:     case "webgl":
+ 30:     case "webgl2":
+ 31:       return null;
+ 32:     default:
+ 33:       return null;
+ 34:   }
+ 35: } as typeof HTMLCanvasElement.prototype.getContext;
+ 36: vi.spyOn(global, "requestAnimationFrame").mockImplementation((cb) =>
+ 37:   setTimeout(cb, 0),
+ 38: );
+ 39: describe("ReactMatrixAnimation", () => {
+ 40:   beforeEach(() => {
+ 41:     vi.useFakeTimers();
+ 42:     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) =>
+ 43:       setTimeout(cb, 0),
+ 44:     );
+ 45:   });
+ 46:   afterEach(() => {
+ 47:     vi.useRealTimers();
+ 48:     vi.restoreAllMocks();
+ 49:   });
+ 50:   describe("rendering", () => {
+ 51:     it("renders canvas element with default props", () => {
+ 52:       // Arrange
+ 53:       const expectedTestId = "matrix-canvas";
+ 54:       // Act
+ 55:       render(<ReactMatrixAnimation />);
+ 56:       const canvas = screen.getByTestId(expectedTestId);
+ 57:       // Assert
+ 58:       expect(canvas).toBeInTheDocument();
+ 59:       expect(canvas).toHaveStyle({
+ 60:         width: "100%",
+ 61:         height: "100%",
+ 62:       });
+ 63:     });
+ 64:     it("renders canvas element with custom props", () => {
+ 65:       // Arrange
+ 66:       const customProps = {
+ 67:         tileSize: 30,
+ 68:         fadeFactor: 0.7,
+ 69:         backgroundColor: "#000000",
+ 70:         fontColor: "#ffffff",
+ 71:         tileSet: ["A", "B", "C"],
+ 72:       };
+ 73:       const expectedTestId = "matrix-canvas";
+ 74:       // Act
+ 75:       render(<ReactMatrixAnimation {...customProps} />);
+ 76:       const canvas = screen.getByTestId(expectedTestId);
+ 77:       // Assert
+ 78:       expect(canvas).toBeInTheDocument();
+ 79:     });
+ 80:   });
+ 81:   describe("validation", () => {
+ 82:     beforeEach(() => {
+ 83:       // Arrange - Suppress console.error for validation tests
+ 84:       vi.spyOn(console, "error").mockImplementation(() => {});
+ 85:     });
+ 86:     it("throws error for invalid background color", () => {
+ 87:       // Arrange
+ 88:       const invalidProps = { backgroundColor: "invalid" };
+ 89:       const expectedError =
+ 90:         "Invalid background color. Use a hex value e.g. #030303";
+ 91:       // Act & Assert
+ 92:       expect(() => {
+ 93:         render(<ReactMatrixAnimation {...invalidProps} />);
+ 94:       }).toThrow(expectedError);
+ 95:     });
+ 96:     it("throws error for invalid font color", () => {
+ 97:       // Arrange
+ 98:       const invalidProps = { fontColor: "invalid" };
+ 99:       const expectedError = "Invalid font color. Use a hex value e.g. #030303";
+100:       // Act & Assert
+101:       expect(() => {
+102:         render(<ReactMatrixAnimation {...invalidProps} />);
+103:       }).toThrow(expectedError);
+104:     });
+105:   });
+106: });
+````
+
 ## File: src/__tests__/Animations/Matrix.utils.test.ts
 ````typescript
   1: import {
@@ -4089,6 +4494,241 @@ vitest.setup.ts
 113:     });
 114:   });
 115: });
+````
+
+## File: src/__tests__/Animations/MatrixCursor.test.tsx
+````typescript
+  1: import type { MockedFunction } from "vitest";
+  2: import React, { useRef } from "react";
+  3: import { render, fireEvent, screen } from "@testing-library/react";
+  4: import MatrixCursor from "@/components/Animations/MatrixCursor.component";
+  5: import { useMobile } from "@/hooks/useMobile";
+  6: // Mock useMobile hook
+  7: vi.mock("@/hooks/useMobile");
+  8: const mockUseMobile = useMobile as MockedFunction<typeof useMobile>;
+  9: // Wrapper component to provide ref
+ 10: const TestWrapper = () => {
+ 11:   const heroRef = useRef<HTMLDivElement>(null);
+ 12:   return (
+ 13:     <>
+ 14:       <div ref={heroRef} data-testid="hero-section" />
+ 15:       <MatrixCursor heroRef={heroRef} />
+ 16:     </>
+ 17:   );
+ 18: };
+ 19: describe("MatrixCursor", () => {
+ 20:   beforeEach(() => {
+ 21:     // Default to desktop view
+ 22:     mockUseMobile.mockReturnValue(false);
+ 23:   });
+ 24:   afterEach(() => {
+ 25:     vi.clearAllMocks();
+ 26:   });
+ 27:   test("should not render when heroRef is null", () => {
+ 28:     // Arrange
+ 29:     const NullRefWrapper = () => {
+ 30:       const heroRef = useRef<HTMLDivElement>(null);
+ 31:       // Don't render the div, so heroRef.current will be null
+ 32:       return <MatrixCursor heroRef={heroRef} />;
+ 33:     };
+ 34:     // Act
+ 35:     render(<NullRefWrapper />);
+ 36:     // Assert
+ 37:     expect(screen.queryByTestId("matrix-cursor")).not.toBeInTheDocument();
+ 38:   });
+ 39:   test("should not render on mobile devices", () => {
+ 40:     // Arrange
+ 41:     mockUseMobile.mockReturnValue(true);
+ 42:     // Act
+ 43:     render(<TestWrapper />);
+ 44:     // Assert
+ 45:     expect(screen.queryByTestId("matrix-cursor")).not.toBeInTheDocument();
+ 46:   });
+ 47:   test("should update cursor position and styles on mousemove", () => {
+ 48:     // Arrange
+ 49:     render(<TestWrapper />);
+ 50:     const heroSection = screen.getByTestId("hero-section");
+ 51:     const expectedPosition = { x: 100, y: 200 };
+ 52:     // Act
+ 53:     fireEvent.mouseEnter(heroSection);
+ 54:     fireEvent.mouseMove(heroSection, {
+ 55:       clientX: expectedPosition.x,
+ 56:       clientY: expectedPosition.y,
+ 57:     });
+ 58:     const cursor = screen.getByTestId("matrix-cursor");
+ 59:     // Assert
+ 60:     expect(cursor.style.getPropertyValue("--cursor-x")).toBe(
+ 61:       `${expectedPosition.x}px`,
+ 62:     );
+ 63:     expect(cursor.style.getPropertyValue("--cursor-y")).toBe(
+ 64:       `${expectedPosition.y}px`,
+ 65:     );
+ 66:   });
+ 67:   test("should add matrix-cursor class on mouseenter", () => {
+ 68:     // Arrange
+ 69:     render(<TestWrapper />);
+ 70:     const heroSection = screen.getByTestId("hero-section");
+ 71:     // Act
+ 72:     fireEvent.mouseEnter(heroSection);
+ 73:     const cursor = screen.getByTestId("matrix-cursor");
+ 74:     // Assert
+ 75:     expect(cursor).toHaveClass("matrix-cursor");
+ 76:     expect(heroSection.style.cursor).toBe("none");
+ 77:   });
+ 78:   test("should remove matrix-cursor class on mouseleave", () => {
+ 79:     // Arrange
+ 80:     render(<TestWrapper />);
+ 81:     const heroSection = screen.getByTestId("hero-section");
+ 82:     // Act - First add the class
+ 83:     fireEvent.mouseEnter(heroSection);
+ 84:     const cursor = screen.getByTestId("matrix-cursor");
+ 85:     // Assert initial state
+ 86:     expect(cursor).toHaveClass("matrix-cursor");
+ 87:     // Act - Then remove it
+ 88:     fireEvent.mouseLeave(heroSection);
+ 89:     // Assert final state
+ 90:     expect(cursor).not.toHaveClass("matrix-cursor");
+ 91:     expect(heroSection.style.cursor).toBe("");
+ 92:   });
+ 93:   test("should cleanup event listeners and cursor styles on unmount", () => {
+ 94:     // Arrange
+ 95:     const { unmount } = render(<TestWrapper />);
+ 96:     const heroSection = screen.getByTestId("hero-section");
+ 97:     // Act - Set initial state
+ 98:     fireEvent.mouseEnter(heroSection);
+ 99:     // Assert initial state
+100:     expect(heroSection.style.cursor).toBe("none");
+101:     // Act - Unmount component
+102:     unmount();
+103:     // Assert cleanup
+104:     expect(heroSection.style.cursor).toBe("");
+105:   });
+106:   test("should create trail elements on mousemove when hovered", () => {
+107:     // Arrange
+108:     render(<TestWrapper />);
+109:     const heroSection = screen.getByTestId("hero-section");
+110:     const movePositions = [
+111:       { x: 100, y: 100 },
+112:       { x: 110, y: 110 },
+113:       { x: 120, y: 120 },
+114:     ];
+115:     // Act - Enable trail creation
+116:     fireEvent.mouseEnter(heroSection);
+117:     // Act & Assert - Create and verify trails
+118:     movePositions.forEach((pos, index) => {
+119:       fireEvent.mouseMove(heroSection, { clientX: pos.x, clientY: pos.y });
+120:       expect(screen.getAllByTestId("matrix-trail")).toHaveLength(index + 1);
+121:     });
+122:   });
+123:   test("should limit the number of trail elements", () => {
+124:     // Arrange
+125:     render(<TestWrapper />);
+126:     const heroSection = screen.getByTestId("hero-section");
+127:     const maxTrails = 20;
+128:     const totalMoves = 25;
+129:     // Act
+130:     fireEvent.mouseEnter(heroSection);
+131:     for (let i = 0; i < totalMoves; i++) {
+132:       fireEvent.mouseMove(heroSection, { clientX: i * 10, clientY: i * 10 });
+133:     }
+134:     // Assert
+135:     expect(screen.getAllByTestId("matrix-trail").length).toBeLessThanOrEqual(
+136:       maxTrails,
+137:     );
+138:   });
+139:   test("should cleanup trail elements on mouseleave", () => {
+140:     // Arrange
+141:     render(<TestWrapper />);
+142:     const heroSection = screen.getByTestId("hero-section");
+143:     const trailCount = 5;
+144:     // Act - Create trails
+145:     fireEvent.mouseEnter(heroSection);
+146:     for (let i = 0; i < trailCount; i++) {
+147:       fireEvent.mouseMove(heroSection, { clientX: i * 10, clientY: i * 10 });
+148:     }
+149:     // Assert trails were created
+150:     expect(screen.getAllByTestId("matrix-trail").length).toBeGreaterThan(0);
+151:     // Act - Leave hero section
+152:     fireEvent.mouseLeave(heroSection);
+153:     // Assert trails were cleaned up
+154:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
+155:   });
+156:   test("should remove trail element when animation ends", () => {
+157:     // Arrange
+158:     render(<TestWrapper />);
+159:     const heroSection = screen.getByTestId("hero-section");
+160:     // Act - Create trail
+161:     fireEvent.mouseEnter(heroSection);
+162:     fireEvent.mouseMove(heroSection, { clientX: 100, clientY: 100 });
+163:     // Assert trail was created
+164:     const trailElements = screen.getAllByTestId("matrix-trail");
+165:     expect(trailElements).toHaveLength(1);
+166:     // Act - Trigger animation end
+167:     fireEvent.animationEnd(trailElements[0]);
+168:     // Assert trail was removed
+169:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
+170:   });
+171:   test("should update cursor position without creating trails when not hovered", () => {
+172:     // Arrange
+173:     render(<TestWrapper />);
+174:     const heroSection = screen.getByTestId("hero-section");
+175:     // Act - Move mouse without entering (no mouseenter, so not hovered)
+176:     fireEvent.mouseMove(heroSection, { clientX: 50, clientY: 75 });
+177:     const cursor = screen.getByTestId("matrix-cursor");
+178:     // Assert - Position updates but no trails created
+179:     expect(cursor.style.getPropertyValue("--cursor-x")).toBe("50px");
+180:     expect(cursor.style.getPropertyValue("--cursor-y")).toBe("75px");
+181:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
+182:   });
+183: });
+````
+
+## File: src/__tests__/Animations/RotatingLoader.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
+ 4: describe("RotatingLoader", () => {
+ 5:   describe("rendering", () => {
+ 6:     it("renders component structure with correct classes and attributes", () => {
+ 7:       // Arrange
+ 8:       const expectedClasses = {
+ 9:         wrapper: "grid min-h-[140px] w-full place-items-center",
+10:         svg: "animate-spin",
+11:         paths: ["stroke-matrix-dark", "stroke-matrix-light"],
+12:       };
+13:       // Act
+14:       render(<RotatingLoader />);
+15:       const wrapperDiv = screen.getByTestId("rotating-loader");
+16:       const svg = screen.getByTestId("loader-svg");
+17:       const paths = screen.getAllByTestId("loader-path");
+18:       // Assert
+19:       expect(wrapperDiv).toHaveClass(expectedClasses.wrapper);
+20:       expect(svg).toBeInTheDocument();
+21:       expect(svg).toHaveClass(expectedClasses.svg);
+22:       expect(paths).toHaveLength(2);
+23:       expect(paths[0]).toHaveClass(expectedClasses.paths[0]);
+24:       expect(paths[1]).toHaveClass(expectedClasses.paths[1]);
+25:     });
+26:   });
+27:   describe("animations", () => {
+28:     it("applies correct animation classes", () => {
+29:       // Arrange
+30:       const expectedAnimations = {
+31:         glow: "animate-matrix-glow",
+32:         spin: "animate-spin",
+33:       };
+34:       // Act
+35:       render(<RotatingLoader />);
+36:       const glowContainer = screen.getByTestId("glow-container");
+37:       const svg = screen.getByTestId("loader-svg");
+38:       // Assert
+39:       expect(glowContainer).toBeInTheDocument();
+40:       expect(glowContainer).toHaveClass(expectedAnimations.glow);
+41:       expect(svg).toHaveClass(expectedAnimations.spin);
+42:     });
+43:   });
+44: });
 ````
 
 ## File: src/__tests__/api/revalidate.test.ts
@@ -4785,6 +5425,211 @@ vitest.setup.ts
 80: });
 ````
 
+## File: src/__tests__/ErrorBoundary/ErrorBoundary.test.tsx
+````typescript
+ 1: import type { MockInstance } from "vitest";
+ 2: import React from "react";
+ 3: import { render, screen } from "@testing-library/react";
+ 4: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
+ 5: describe("ErrorBoundary", () => {
+ 6:   let consoleErrorSpy: MockInstance;
+ 7:   const errorMock = new Error("Dette er en testfeil");
+ 8:   beforeAll(() => {
+ 9:     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+10:   });
+11:   afterAll(() => {
+12:     consoleErrorSpy.mockRestore();
+13:   });
+14:   it("should render children when there is no error", () => {
+15:     // Arrange
+16:     const testContent = "Test Innhold";
+17:     // Act
+18:     render(
+19:       <ErrorBoundary>
+20:         <div>{testContent}</div>
+21:       </ErrorBoundary>,
+22:     );
+23:     // Assert
+24:     expect(screen.getByText(testContent)).toBeInTheDocument();
+25:   });
+26:   it("should render error fallback when there is an error", () => {
+27:     // Arrange
+28:     const ErrorComponent = () => {
+29:       throw errorMock;
+30:     };
+31:     const expectedTexts = {
+32:       heading: "Har du funnet en feil i Matrix?",
+33:       error: "Dette er en testfeil",
+34:     };
+35:     // Act
+36:     render(
+37:       <ErrorBoundary>
+38:         <ErrorComponent />
+39:       </ErrorBoundary>,
+40:     );
+41:     // Assert
+42:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
+43:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
+44:   });
+45:   it("should call console.error when an error occurs", () => {
+46:     // Arrange
+47:     const ErrorComponent = () => {
+48:       throw errorMock;
+49:     };
+50:     const expectedErrorArgs = [
+51:       "Uventet feil i Matrix:",
+52:       errorMock,
+53:       { componentStack: expect.any(String) },
+54:     ];
+55:     // Act
+56:     render(
+57:       <ErrorBoundary>
+58:         <ErrorComponent />
+59:       </ErrorBoundary>,
+60:     );
+61:     // Assert
+62:     expect(consoleErrorSpy).toHaveBeenCalledWith(...expectedErrorArgs);
+63:   });
+64: });
+````
+
+## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
+ 4: // Mock the Matrix component to avoid rendering issues in tests
+ 5: vi.mock("@/components/Animations/Matrix.component", () => ({
+ 6:   default: function DummyMatrix() {
+ 7:     return <div data-testid="matrix-animation" />;
+ 8:   },
+ 9: }));
+10: describe("ErrorFallback", () => {
+11:   const mockError = new Error("Test error message");
+12:   it("renders error message", () => {
+13:     // Arrange
+14:     const expectedTexts = {
+15:       heading: "Har du funnet en feil i Matrix?",
+16:       error: "Test error message",
+17:     };
+18:     // Act
+19:     render(<ErrorFallback error={mockError} />);
+20:     // Assert
+21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
+22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
+23:   });
+24:   it("displays default error message when error.message is undefined in full version", () => {
+25:     // Arrange
+26:     const errorWithoutMessage = new Error();
+27:     const expectedMessage = "En uventet feil har oppstått.";
+28:     // Act
+29:     render(<ErrorFallback error={errorWithoutMessage} />);
+30:     // Assert
+31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+32:   });
+33:   it("displays default error message when error.message is undefined in compact version", () => {
+34:     // Arrange
+35:     const errorWithoutMessage = new Error();
+36:     const expectedMessage = "En uventet feil har oppstått.";
+37:     // Act
+38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
+39:     // Assert
+40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+41:   });
+42:   it("renders compact version with correct styling", () => {
+43:     // Arrange
+44:     const expectedTexts = {
+45:       heading: "Har du funnet en feil i Matrix?",
+46:       error: "Test error message",
+47:     };
+48:     // Act
+49:     render(<ErrorFallback error={mockError} compact={true} />);
+50:     // Assert
+51:     const container = screen.getByTestId("error-fallback-container");
+52:     expect(container).toHaveClass("bg-gray-900");
+53:     expect(container).toHaveClass("p-4");
+54:     expect(container).toHaveClass("rounded-lg");
+55:     expect(container).toHaveClass("overflow-hidden");
+56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
+57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
+58:   });
+59:   it("renders full version with correct styling", () => {
+60:     // Arrange
+61:     const expectedTexts = {
+62:       heading: "Har du funnet en feil i Matrix?",
+63:       error: "Test error message",
+64:     };
+65:     // Act
+66:     render(<ErrorFallback error={mockError} compact={false} />);
+67:     // Assert
+68:     const container = screen.getByTestId("error-fallback-container");
+69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
+70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
+71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
+72:   });
+73: });
+````
+
+## File: src/__tests__/ErrorBoundary/RouteError.test.tsx
+````typescript
+ 1: import type { MockInstance } from "vitest";
+ 2: import React from "react";
+ 3: import { render, screen } from "@testing-library/react";
+ 4: import userEvent from "@testing-library/user-event";
+ 5: import RouteError from "@/components/ErrorBoundary/RouteError.component";
+ 6: describe("RouteError", () => {
+ 7:   let consoleErrorSpy: MockInstance;
+ 8:   beforeEach(() => {
+ 9:     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+10:   });
+11:   afterEach(() => {
+12:     consoleErrorSpy.mockRestore();
+13:   });
+14:   it("renders the description and error message, and logs the error", () => {
+15:     // Arrange
+16:     const error = new Error("Something broke");
+17:     const description = "Det oppsto en feil under lasting av CV-siden.";
+18:     // Act
+19:     render(
+20:       <RouteError error={error} reset={vi.fn()} description={description} />,
+21:     );
+22:     // Assert
+23:     expect(
+24:       screen.getByRole("heading", { name: "Noe gikk galt" }),
+25:     ).toBeInTheDocument();
+26:     expect(screen.getByText(description)).toBeInTheDocument();
+27:     expect(screen.getByText("Something broke")).toBeInTheDocument();
+28:     expect(consoleErrorSpy).toHaveBeenCalledWith(error);
+29:   });
+30:   it("does not render the message block when the error has no message", () => {
+31:     // Arrange
+32:     const error = new Error("");
+33:     // Act
+34:     const { container } = render(
+35:       <RouteError error={error} reset={vi.fn()} description="Beskrivelse" />,
+36:     );
+37:     // Assert
+38:     expect(container.querySelector(".font-mono")).not.toBeInTheDocument();
+39:   });
+40:   it("calls reset when the retry button is clicked", async () => {
+41:     // Arrange
+42:     const reset = vi.fn();
+43:     const user = userEvent.setup();
+44:     render(
+45:       <RouteError
+46:         error={new Error("x")}
+47:         reset={reset}
+48:         description="Beskrivelse"
+49:       />,
+50:     );
+51:     // Act
+52:     await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
+53:     // Assert
+54:     expect(reset).toHaveBeenCalledTimes(1);
+55:   });
+56: });
+````
+
 ## File: src/__tests__/Index/fixtures/hero.json
 ````json
  1: {
@@ -4802,6 +5647,38 @@ vitest.setup.ts
 13:     }
 14:   ]
 15: }
+````
+
+## File: src/__tests__/Index/Hero.test.tsx
+````typescript
+ 1: /**
+ 2:  * @vitest-environment jsdom
+ 3:  */
+ 4: import { render, screen } from "@testing-library/react";
+ 5: import Hero from "@/components/Index/Hero.component";
+ 6: import type { Herocontent } from "@/types/sanity.types";
+ 7: import heromock from "./fixtures/hero.json";
+ 8: describe("Hero", () => {
+ 9:   it("Hero loads and displays content from mock", () => {
+10:     // Arrange
+11:     const mockContent = heromock.content as ({ _key: string } & Herocontent)[];
+12:     // Act
+13:     render(<Hero content={mockContent} />);
+14:     const hero = screen.getByText(/hei!/i);
+15:     // Assert
+16:     expect(hero).toBeInTheDocument();
+17:   });
+18:   it("renders default text when content array is empty", () => {
+19:     // Arrange
+20:     const emptyContent: ({ _key: string } & Herocontent)[] = [];
+21:     const expectedText = "Hei!";
+22:     // Act
+23:     render(<Hero content={emptyContent} />);
+24:     const hero = screen.getByText(expectedText);
+25:     // Assert
+26:     expect(hero).toBeInTheDocument();
+27:   });
+28: });
 ````
 
 ## File: src/__tests__/Index/Icons.test.tsx
@@ -4841,6 +5718,114 @@ vitest.setup.ts
 33:     });
 34:   });
 35: });
+````
+
+## File: src/__tests__/Index/IndexContent.test.tsx
+````typescript
+  1: import React from "react";
+  2: import { render, screen } from "@testing-library/react";
+  3: import IndexContent from "@/components/Index/IndexContent.component";
+  4: import { Page } from "@/types/sanity.types";
+  5: interface SectionProps {
+  6:   title: string;
+  7:   text: Array<{
+  8:     _key: string;
+  9:     _type: string;
+ 10:     children: Array<{
+ 11:       _key: string;
+ 12:       _type: string;
+ 13:       marks: string[];
+ 14:       text: string;
+ 15:     }>;
+ 16:     markDefs: unknown[];
+ 17:     style: string;
+ 18:   }>;
+ 19: }
+ 20: // Mock the Section component
+ 21: vi.mock("@/components/Index/Section.component", () => ({
+ 22:   default: function MockSection({ title, text }: SectionProps) {
+ 23:     return (
+ 24:       <div data-testid="mock-section">
+ 25:         <h2 data-testid="sanity-title">{title}</h2>
+ 26:         <div data-testid="portable-text">
+ 27:           {text.map((block) => {
+ 28:             const { children: spans, _key } = block;
+ 29:             return (
+ 30:               <div key={_key}>
+ 31:                 {spans.map((span) => (
+ 32:                   <span key={span._key}>{span.text}</span>
+ 33:                 ))}
+ 34:               </div>
+ 35:             );
+ 36:           })}
+ 37:         </div>
+ 38:       </div>
+ 39:     );
+ 40:   },
+ 41: }));
+ 42: const mockContent: Page["content"] = [
+ 43:   {
+ 44:     _key: "1",
+ 45:     _type: "pagecontent",
+ 46:     title: "Test Title 1",
+ 47:     text: [
+ 48:       {
+ 49:         _key: "a",
+ 50:         _type: "block",
+ 51:         children: [
+ 52:           { _key: "a1", _type: "span", marks: ["bold"], text: "Bold Text" },
+ 53:           { _key: "a2", _type: "span", marks: [], text: " Normal Text" },
+ 54:         ],
+ 55:         markDefs: [],
+ 56:         style: "normal",
+ 57:       },
+ 58:     ],
+ 59:   },
+ 60:   {
+ 61:     _key: "2",
+ 62:     _type: "pagecontent",
+ 63:     title: "Test Title 2",
+ 64:     text: [
+ 65:       {
+ 66:         _key: "b",
+ 67:         _type: "block",
+ 68:         children: [
+ 69:           { _key: "b1", _type: "span", marks: ["italic"], text: "Italic Text" },
+ 70:         ],
+ 71:         markDefs: [],
+ 72:         style: "normal",
+ 73:       },
+ 74:     ],
+ 75:   },
+ 76: ];
+ 77: describe("IndexContent Component", () => {
+ 78:   it("renders IndexContent with given content", () => {
+ 79:     // Arrange
+ 80:     const expected = {
+ 81:       sectionCount: 2,
+ 82:       titles: ["Test Title 1", "Test Title 2"],
+ 83:       content: ["Bold Text Normal Text", "Italic Text"],
+ 84:     };
+ 85:     // Act
+ 86:     render(<IndexContent pageContent={mockContent} />);
+ 87:     // Assert
+ 88:     expected.titles.forEach((title) => {
+ 89:       expect(screen.getByText(title)).toBeInTheDocument();
+ 90:     });
+ 91:     expect(screen.getByText("Bold Text")).toBeInTheDocument();
+ 92:     expect(screen.getByText("Normal Text")).toBeInTheDocument();
+ 93:     expect(screen.getByText("Italic Text")).toBeInTheDocument();
+ 94:   });
+ 95:   it("throws error when no content is provided", () => {
+ 96:     // Arrange
+ 97:     const emptyContent: Page["content"] = [];
+ 98:     const expectedError = "Ingen innhold tilgjengelig";
+ 99:     // Act & Assert
+100:     expect(() => {
+101:       render(<IndexContent pageContent={emptyContent} />);
+102:     }).toThrow(expectedError);
+103:   });
+104: });
 ````
 
 ## File: src/__tests__/Index/Section.test.tsx
@@ -5487,6 +6472,109 @@ vitest.setup.ts
 170: });
 ````
 
+## File: src/__tests__/Prosjekter/error.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen, fireEvent } from "@testing-library/react";
+ 3: import ErrorBoundary from "@/app/prosjekter/error";
+ 4: // Mock React's useEffect
+ 5: const mockUseEffect = vi.hoisted(() => vi.fn());
+ 6: vi.mock("react", async (importOriginal) => ({
+ 7:   ...(await importOriginal<typeof import("react")>()),
+ 8:   useEffect: (cb: () => void) => mockUseEffect(cb),
+ 9: }));
+10: describe("ErrorBoundary", () => {
+11:   const mockReset = vi.fn();
+12:   const mockError = new Error("Test error") as Error & { digest?: string };
+13:   const mockProps = { error: mockError, reset: mockReset };
+14:   beforeEach(() => {
+15:     vi.clearAllMocks();
+16:   });
+17:   it("renders error message and retry button", () => {
+18:     // Arrange
+19:     const expectedTexts = {
+20:       errorMessage: "Noe gikk galt ved lasting av prosjekter",
+21:       buttonText: "Prøv igjen",
+22:     };
+23:     // Act
+24:     render(<ErrorBoundary {...mockProps} />);
+25:     // Assert
+26:     expect(screen.getByText(expectedTexts.errorMessage)).toBeInTheDocument();
+27:     expect(
+28:       screen.getByRole("button", { name: expectedTexts.buttonText }),
+29:     ).toBeInTheDocument();
+30:   });
+31:   it("calls reset when retry button is clicked", () => {
+32:     // Arrange
+33:     render(<ErrorBoundary {...mockProps} />);
+34:     const retryButton = screen.getByRole("button", { name: "Prøv igjen" });
+35:     // Act
+36:     fireEvent.click(retryButton);
+37:     // Assert
+38:     expect(mockReset).toHaveBeenCalledTimes(1);
+39:   });
+40:   it("calls useEffect with error logging", () => {
+41:     // Arrange
+42:     render(<ErrorBoundary {...mockProps} />);
+43:     const [effectCallback] = mockUseEffect.mock.calls[0];
+44:     // Act
+45:     effectCallback();
+46:     // Assert
+47:     expect(mockUseEffect).toHaveBeenCalled();
+48:   });
+49: });
+````
+
+## File: src/__tests__/Prosjekter/loading.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import Loading from "@/app/prosjekter/loading";
+ 4: // Mock the components used in Loading
+ 5: vi.mock("@/components/UI/PageHeader.component", () => ({
+ 6:   default: function MockPageHeader({
+ 7:     children,
+ 8:   }: {
+ 9:     children: React.ReactNode;
+10:   }) {
+11:     return <h1>{children}</h1>;
+12:   },
+13: }));
+14: vi.mock("@/components/Animations/RotatingLoader.component", () => ({
+15:   default: function MockRotatingLoader() {
+16:     return <div data-testid="rotating-loader">Loading...</div>;
+17:   },
+18: }));
+19: describe("Loading", () => {
+20:   describe("rendering", () => {
+21:     it("renders loading state with correct content and attributes", () => {
+22:       // Arrange
+23:       const expected = {
+24:         header: "Prosjekter",
+25:         testId: "rotating-loader",
+26:         mainAttributes: {
+27:           ariaLabel: "Laster portefølje",
+28:           classes: ["mt-32", "bg-graybg"],
+29:         },
+30:       };
+31:       // Act
+32:       render(<Loading />);
+33:       const main = screen.getByRole("main");
+34:       // Assert
+35:       expect(screen.getByText(expected.header)).toBeInTheDocument();
+36:       expect(screen.getByTestId(expected.testId)).toBeInTheDocument();
+37:       expect(main).toHaveAttribute(
+38:         "aria-label",
+39:         expected.mainAttributes.ariaLabel,
+40:       );
+41:       expected.mainAttributes.classes.forEach((className) => {
+42:         expect(main).toHaveClass(className);
+43:       });
+44:     });
+45:   });
+46: });
+````
+
 ## File: src/__tests__/Prosjekter/ProsjektCard.test.tsx
 ````typescript
   1: import React from "react";
@@ -5730,6 +6818,107 @@ vitest.setup.ts
 46: });
 ````
 
+## File: src/__tests__/UI/InputField.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import { UseFormRegister } from "react-hook-form";
+ 4: import InputField from "@/components/UI/InputField.component";
+ 5: import { createRegisterOptions } from "@/components/UI/InputField.utils";
+ 6: interface TestFormData {
+ 7:   testField: string;
+ 8: }
+ 9: const mockRegister: UseFormRegister<TestFormData> = vi.fn((name) => ({
+10:   onChange: vi.fn(),
+11:   onBlur: vi.fn(),
+12:   ref: vi.fn(),
+13:   name,
+14: }));
+15: const TestComponent = ({
+16:   type = "input",
+17:   isRequired = false,
+18:   inputPattern,
+19: }: {
+20:   type?: "input" | "textarea";
+21:   isRequired?: boolean;
+22:   inputPattern?: RegExp;
+23: }) => {
+24:   return (
+25:     <InputField<TestFormData>
+26:       name="testField"
+27:       label="Test Field"
+28:       htmlFor="testField"
+29:       type={type}
+30:       isRequired={isRequired}
+31:       inputPattern={inputPattern}
+32:       register={mockRegister}
+33:     />
+34:   );
+35: };
+36: describe("InputField", () => {
+37:   describe("rendering", () => {
+38:     it("renders input field with label", () => {
+39:       // Arrange
+40:       const expectedLabel = "Test Field";
+41:       // Act
+42:       render(<TestComponent />);
+43:       const input = screen.getByLabelText(expectedLabel);
+44:       // Assert
+45:       expect(input).toBeInTheDocument();
+46:     });
+47:     it("renders textarea when specified", () => {
+48:       // Arrange
+49:       const expectedLabel = "Test Field";
+50:       const expectedTag = "TEXTAREA";
+51:       // Act
+52:       render(<TestComponent type="textarea" />);
+53:       const textarea = screen.getByLabelText(expectedLabel);
+54:       // Assert
+55:       expect(textarea).toBeInTheDocument();
+56:       expect(textarea.tagName).toBe(expectedTag);
+57:     });
+58:     it("displays provided error message", () => {
+59:       // Arrange
+60:       const errorMessage = "This is an error message";
+61:       const props = {
+62:         name: "testField" as const,
+63:         label: "Test Field",
+64:         htmlFor: "testField",
+65:         register: mockRegister,
+66:         error: errorMessage,
+67:       };
+68:       // Act
+69:       render(<InputField<TestFormData> {...props} />);
+70:       // Assert
+71:       expect(screen.getByText(errorMessage)).toBeInTheDocument();
+72:     });
+73:   });
+74:   describe("form registration", () => {
+75:     it("creates required validation option when isRequired is true", () => {
+76:       // Arrange
+77:       const isRequired = true;
+78:       const expectedMessage = "Dette feltet er påkrevd";
+79:       // Act
+80:       const options = createRegisterOptions(isRequired);
+81:       // Assert
+82:       expect(options.required).toBe(expectedMessage);
+83:     });
+84:     it("creates pattern validation option when pattern is provided", () => {
+85:       // Arrange
+86:       const pattern = /[A-Za-z]+/;
+87:       const isRequired = false;
+88:       // Act
+89:       const options = createRegisterOptions(isRequired, pattern);
+90:       // Assert
+91:       expect(options.pattern).toBeDefined();
+92:       expect((options.pattern as { value: RegExp }).value).toStrictEqual(
+93:         pattern,
+94:       );
+95:     });
+96:   });
+97: });
+````
+
 ## File: src/__tests__/UI/Pill.test.tsx
 ````typescript
   1: import React from "react";
@@ -5895,6 +7084,55 @@ vitest.setup.ts
 53:     expect(skeleton).toHaveClass("animate-pulse");
 54:   });
 55: });
+````
+
+## File: src/__tests__/UI/SkipLink.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import SkipLink from "@/components/UI/SkipLink.component";
+ 4: describe("SkipLink", () => {
+ 5:   describe("rendering", () => {
+ 6:     it("renders skip link with correct text", () => {
+ 7:       // Arrange
+ 8:       const expectedText = "Hopp til hovedinnhold";
+ 9:       // Act
+10:       render(<SkipLink />);
+11:       const skipLink = screen.getByText(expectedText);
+12:       // Assert
+13:       expect(skipLink).toBeInTheDocument();
+14:     });
+15:     it("renders as link with correct href", () => {
+16:       // Arrange
+17:       const expectedProps = {
+18:         text: "Hopp til hovedinnhold",
+19:         href: "#main-content",
+20:       };
+21:       // Act
+22:       render(<SkipLink />);
+23:       const button = screen.getByRole("link", { name: expectedProps.text });
+24:       // Assert
+25:       expect(button).toHaveAttribute("href", expectedProps.href);
+26:     });
+27:   });
+28:   describe("accessibility", () => {
+29:     it("renders skip link with proper accessibility attributes", () => {
+30:       // Arrange
+31:       const expectedProps = {
+32:         text: "Hopp til hovedinnhold",
+33:         href: "#main-content",
+34:       };
+35:       // Act
+36:       render(<SkipLink />);
+37:       // Assert - Check that the skip link has the expected accessibility structure
+38:       const skipLink = screen.getByRole("link", { name: expectedProps.text });
+39:       expect(skipLink).toBeInTheDocument();
+40:       expect(skipLink).toHaveAttribute("href", expectedProps.href);
+41:       // Verify the component renders without errors (implicit test of CSS classes)
+42:       expect(screen.getByText(expectedProps.text)).toBeInTheDocument();
+43:     });
+44:   });
+45: });
 ````
 
 ## File: src/__tests__/utils/portableTextComponents.test.tsx
@@ -12868,6 +14106,53 @@ vitest.setup.ts
 303: export declare const internalGroqTypeReferenceTo: unique symbol;
 ````
 
+## File: src/types/testing-library.d.ts
+````typescript
+ 1: // Vitest gets the jest-dom matcher types from "@testing-library/jest-dom/vitest" in tsconfig.json.
+ 2: // Augment Chai assertions for Cypress
+ 3: declare global {
+ 4:   namespace Chai {
+ 5:     interface Assertion {
+ 6:       toBeInTheDocument(): Assertion;
+ 7:       toHaveTextContent(text: string): Assertion;
+ 8:       toBeVisible(): Assertion;
+ 9:       toBeDisabled(): Assertion;
+10:       toBeEnabled(): Assertion;
+11:       toHaveAttribute(attr: string, value?: string): Assertion;
+12:       toHaveClass(...classNames: string[]): Assertion;
+13:       toHaveStyle(css: React.CSSProperties): Assertion;
+14:       toHaveBeenCalled(): Assertion;
+15:       toHaveBeenCalledWith(...args: unknown[]): Assertion;
+16:       toHaveBeenCalledTimes(n: number): Assertion;
+17:       toBe(expected: unknown): Assertion;
+18:       toEqual(expected: unknown): Assertion;
+19:       toStrictEqual(expected: unknown): Assertion;
+20:       toBeNull(): Assertion;
+21:       toBeDefined(): Assertion;
+22:       toBeGreaterThan(n: number): Assertion;
+23:       toBeLessThanOrEqual(n: number): Assertion;
+24:       toMatch(pattern: RegExp | string): Assertion;
+25:       toThrow(error?: string | Error | RegExp): Assertion;
+26:       toContain(item: unknown): Assertion;
+27:       toContainElement(element: HTMLElement): Assertion;
+28:       toContainHTML(html: string): Assertion;
+29:       toHaveLength(length: number): Assertion;
+30:       rejects: {
+31:         toThrow(error?: string | Error | RegExp): Promise<void>;
+32:       };
+33:     }
+34:     interface ExpectStatic {
+35:       any<T>(classType: new (...args: unknown[]) => T): unknown;
+36:     }
+37:   }
+38:   // Add canvas mocking support
+39:   interface HTMLCanvasElement {
+40:     getContext(contextId: "2d"): CanvasRenderingContext2D | null;
+41:   }
+42: }
+43: export {};
+````
+
 ## File: src/utils/eslint/dist/index.js
 ````javascript
  1: /* eslint-disable @typescript-eslint/no-require-imports */
@@ -16958,6 +18243,46 @@ vitest.setup.ts
 4: }
 ````
 
+## File: tsconfig.json
+````json
+ 1: {
+ 2:   "compilerOptions": {
+ 3:     "lib": ["dom", "dom.iterable", "esnext"],
+ 4:     "allowJs": true,
+ 5:     "skipLibCheck": true,
+ 6:     "strict": true,
+ 7:     "noEmit": true,
+ 8:     "esModuleInterop": true,
+ 9:     "module": "esnext",
+10:     "moduleResolution": "bundler",
+11:     "resolveJsonModule": true,
+12:     "isolatedModules": true,
+13:     "jsx": "react-jsx",
+14:     "incremental": true,
+15:     "plugins": [
+16:       {
+17:         "name": "next"
+18:       }
+19:     ],
+20:     "paths": {
+21:       "@/*": ["./src/*"]
+22:     },
+23:     "types": ["vitest/globals", "@testing-library/jest-dom/vitest"],
+24:     "target": "ES2022"
+25:   },
+26:   "include": [
+27:     "next-env.d.ts",
+28:     "**/*.ts",
+29:     "**/*.tsx",
+30:     ".next/types/**/*.ts",
+31:     "src",
+32:     "cypress",
+33:     ".next/dev/types/**/*.ts"
+34:   ],
+35:   "exclude": ["node_modules"]
+36: }
+````
+
 ## File: vercel.json
 ````json
 1: {}
@@ -17532,644 +18857,170 @@ vitest.setup.ts
 3: export {};
 ````
 
-## File: src/__tests__/accessibility/KeyboardNavigation.test.tsx
+## File: src/__tests__/Animations/Matrix.renderer.test.tsx
 ````typescript
-  1: import React from "react";
-  2: import { render, screen } from "@testing-library/react";
-  3: import userEvent from "@testing-library/user-event";
-  4: import Button from "@/components/UI/Button.component";
-  5: import InputField from "@/components/UI/InputField.component";
-  6: import Hamburger from "@/components/Layout/Hamburger.component";
-  7: import { useForm } from "react-hook-form";
-  8: describe("Keyboard Navigation Accessibility", () => {
-  9:   describe("Focus Indicators", () => {
- 10:     // Arrange
- 11:     beforeEach(() => {
- 12:       // Inject our CSS to test focus styles
- 13:       const style = document.createElement("style");
- 14:       style.textContent = `
- 15:         :focus-visible {
- 16:           outline: 2px solid var(--matrix);
- 17:           outline-offset: 2px;
- 18:         }
- 19:       `;
- 20:       document.head.appendChild(style);
- 21:     });
- 22:     // Act & Assert
- 23:     it("should show focus indicator on Button when tabbed to", async () => {
- 24:       // Arrange
- 25:       const user = userEvent.setup();
- 26:       render(<Button>Test Button</Button>);
- 27:       // Act
- 28:       const button = screen.getByRole("button");
- 29:       await user.tab();
- 30:       // Assert
- 31:       expect(document.activeElement).toBe(button);
- 32:     });
- 33:     it("should support keyboard navigation through form fields", async () => {
- 34:       // Arrange
- 35:       const TestForm = () => {
- 36:         const { register } = useForm();
- 37:         return (
- 38:           <>
- 39:             <InputField
- 40:               name="test1"
- 41:               label="Field 1"
- 42:               htmlFor="test1"
- 43:               register={register}
- 44:             />
- 45:             <InputField
- 46:               name="test2"
- 47:               label="Field 2"
- 48:               htmlFor="test2"
- 49:               register={register}
- 50:             />
- 51:             <Button>Submit</Button>
- 52:           </>
- 53:         );
- 54:       };
- 55:       // Act
- 56:       const user = userEvent.setup();
- 57:       render(<TestForm />);
- 58:       const input1 = screen.getByLabelText("Field 1");
- 59:       const input2 = screen.getByLabelText("Field 2");
- 60:       const submitButton = screen.getByRole("button");
- 61:       // Assert
- 62:       await user.tab();
- 63:       expect(document.activeElement).toBe(input1);
- 64:       await user.tab();
- 65:       expect(document.activeElement).toBe(input2);
- 66:       await user.tab();
- 67:       expect(document.activeElement).toBe(submitButton);
- 68:     });
- 69:   });
- 70:   describe("Touch Targets", () => {
- 71:     // Act & Assert
- 72:     it("should have appropriate padding for touch targets", () => {
- 73:       // Arrange
- 74:       render(<Button>Test Button</Button>);
- 75:       // Act
- 76:       const button = screen.getByRole("button");
- 77:       // Assert
- 78:       expect(button).toHaveClass("p-3"); // p-3 = 12px padding
- 79:       // With padding and font size, effective touch target is adequate
- 80:       // p-3 (12px) * 2 + text height makes it touch-friendly
- 81:       expect(button.className).toContain("p-3");
- 82:     });
- 83:   });
- 84: });
- 85: describe("ARIA Attributes", () => {
- 86:   // Arrange
- 87:   const mockOnClick = vi.fn();
- 88:   // Act & Assert
- 89:   it("should have proper aria-label on icon-only buttons", () => {
- 90:     // Arrange
- 91:     render(<Button aria-label="Open menu">☰</Button>);
- 92:     // Act
- 93:     const button = screen.getByRole("button", { name: "Open menu" });
- 94:     // Assert
- 95:     expect(button).toBeInTheDocument();
- 96:     expect(button).toHaveAttribute("aria-label", "Open menu");
- 97:   });
- 98:   it("should have proper aria-expanded on Hamburger menu", () => {
- 99:     // Arrange
-100:     const { rerender } = render(
-101:       <Hamburger onClick={mockOnClick} animatetoX={false} />,
-102:     );
-103:     // Act
-104:     const button = screen.getByRole("button");
-105:     // Assert
-106:     expect(button).toHaveAttribute("aria-expanded", "false");
-107:     expect(button).toHaveAttribute("aria-label", "Åpne meny");
-108:     rerender(<Hamburger onClick={mockOnClick} animatetoX={true} />);
-109:     expect(button).toHaveAttribute("aria-expanded", "true");
-110:     expect(button).toHaveAttribute("aria-label", "Lukk meny");
-111:   });
-112:   it("should have screen reader text for hamburger menu", () => {
-113:     // Arrange
-114:     render(<Hamburger onClick={mockOnClick} animatetoX={false} />);
-115:     // Act
-116:     const srText = screen.getByText("Åpne navigasjonsmeny");
-117:     // Assert
-118:     expect(srText).toBeInTheDocument();
-119:     expect(srText).toHaveClass("sr-only");
-120:   });
-121: });
-122: describe("Form Accessibility", () => {
-123:   // Arrange
-124:   const TestForm = () => {
-125:     const { register } = useForm();
-126:     return (
-127:       <InputField
-128:         name="phone"
-129:         label="Phone Number"
-130:         htmlFor="phone"
-131:         register={register}
-132:         autoComplete="tel"
-133:         inputMode="tel"
-134:         spellCheck={false}
-135:       />
-136:     );
-137:   };
-138:   // Act & Assert
-139:   it("should have autocomplete attributes on form fields", () => {
-140:     // Arrange
-141:     render(<TestForm />);
-142:     // Act
-143:     const input = screen.getByLabelText("Phone Number");
-144:     // Assert
-145:     expect(input).toHaveAttribute("autoComplete", "tel");
-146:     expect(input).toHaveAttribute("inputMode", "tel");
-147:     expect(input).toHaveAttribute("spellCheck", "false");
-148:   });
-149:   it("should trim whitespace from input values", async () => {
-150:     // Arrange
-151:     const user = userEvent.setup();
-152:     const mockSubmit = vi.fn();
-153:     const TestFormWithSubmit = () => {
-154:       const { register, handleSubmit } = useForm();
-155:       return (
-156:         <form onSubmit={handleSubmit(mockSubmit)}>
-157:           <InputField
-158:             name="testField"
-159:             label="Test Field"
-160:             htmlFor="testField"
-161:             register={register}
-162:           />
-163:           <Button type="submit">Submit</Button>
-164:         </form>
-165:       );
-166:     };
-167:     // Act
-168:     render(<TestFormWithSubmit />);
-169:     const input = screen.getByLabelText("Test Field");
-170:     const submitButton = screen.getByRole("button");
-171:     await user.type(input, "  test value  ");
-172:     await user.click(submitButton);
-173:     // Assert
-174:     expect(mockSubmit).toHaveBeenCalled();
-175:     const callArgs = mockSubmit.mock.calls[0][0];
-176:     expect(callArgs.testField).toBe("test value");
-177:   });
-178: });
-179: describe("Reduced Motion", () => {
-180:   // Act & Assert
-181:   it("should have transition classes that respect prefers-reduced-motion", () => {
-182:     // Arrange
-183:     render(<Button>Test Button</Button>);
-184:     // Act
-185:     const button = screen.getByRole("button");
-186:     // Assert
-187:     // Check that button has transition classes
-188:     // The actual reduced motion is handled by CSS media queries
-189:     expect(button.className).toContain("transition");
-190:     // Our globals.css handles prefers-reduced-motion media query
-191:   });
-192: });
-````
-
-## File: src/__tests__/Animations/animation-utils.test.ts
-````typescript
- 1: import { createWillChangeHandlers } from "@/components/Animations/animation-utils";
- 2: describe("createWillChangeHandlers", () => {
- 3:   it("sets will-change to opacity on start and back to auto on complete", () => {
- 4:     // Arrange
- 5:     const element = document.createElement("div");
- 6:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
- 7:       current: element,
- 8:     });
- 9:     // Act
-10:     onAnimationStart();
-11:     const duringAnimation = element.style.willChange;
-12:     onAnimationComplete();
-13:     // Assert
-14:     expect(duringAnimation).toBe("opacity");
-15:     expect(element.style.willChange).toBe("auto");
-16:   });
-17:   it("does nothing when the element has unmounted", () => {
-18:     // Arrange
-19:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
-20:       current: null,
-21:     });
-22:     // Act
-23:     const runHandlers = () => {
-24:       onAnimationStart();
-25:       onAnimationComplete();
-26:     };
-27:     // Assert
-28:     expect(runHandlers).not.toThrow();
-29:   });
-30: });
-````
-
-## File: src/__tests__/Animations/Grow.test.tsx
-````typescript
- 1: /**
- 2:  * @vitest-environment jsdom
- 3:  */
- 4: import { render, screen } from "@testing-library/react";
- 5: import Grow from "@/components/Animations/Grow.component";
- 6: describe("Grow", () => {
- 7:   describe("with provided props", () => {
- 8:     it("renders component with custom animation props", () => {
- 9:       // Arrange
-10:       const expectedTestId = "grow";
-11:       render(
-12:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
-13:           Hello World
-14:         </Grow>,
-15:       );
-16:       // Act
-17:       const element = screen.getByTestId(expectedTestId);
-18:       // Assert
-19:       expect(element).toBeInTheDocument();
-20:     });
-21:     it("applies initial scale transform animation", () => {
-22:       // Arrange
-23:       const expectedStyle = { transform: "scale(0.95)" };
-24:       render(
-25:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
-26:           Hello World
-27:         </Grow>,
-28:       );
-29:       // Act
-30:       const element = screen.getByTestId("grow");
-31:       // Assert
-32:       expect(element).toHaveStyle(expectedStyle);
-33:     });
-34:     it("renders children content", () => {
-35:       // Arrange
-36:       const expectedContent = "Hello World";
-37:       render(
-38:         <Grow duration={0.3} delay={0.2} easing={[0.42, 0, 0.58, 1]}>
-39:           Hello World
-40:         </Grow>,
-41:       );
-42:       // Act
-43:       const content = screen.getByText(expectedContent);
-44:       // Assert
-45:       expect(content).toBeInTheDocument();
-46:     });
-47:   });
-48:   describe("with default props", () => {
-49:     it("renders component with default animation values", () => {
-50:       // Arrange
-51:       const expectedContent = "Default Props Test";
-52:       // Act
-53:       render(<Grow>{expectedContent}</Grow>);
-54:       const element = screen.getByTestId("grow");
-55:       const content = screen.getByText(expectedContent);
-56:       // Assert
-57:       expect(element).toBeInTheDocument();
-58:       expect(content).toBeInTheDocument();
-59:     });
-60:   });
-61: });
-````
-
-## File: src/__tests__/Animations/Matrix.test.tsx
-````typescript
-  1: import { render, screen } from "@testing-library/react";
-  2: import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
-  3: const mockFillRect = vi.fn();
-  4: const mockFillText = vi.fn();
-  5: const mock2DContext = {
-  6:   fillRect: mockFillRect,
-  7:   fillText: mockFillText,
-  8:   canvas: document.createElement("canvas"),
-  9:   getContextAttributes: () => ({}),
- 10:   globalAlpha: 1,
- 11:   globalCompositeOperation: "source-over",
- 12:   save: vi.fn(),
- 13:   restore: vi.fn(),
- 14:   font: "",
- 15:   fillStyle: "",
- 16:   shadowColor: "",
- 17:   shadowBlur: 0,
- 18: } as unknown as CanvasRenderingContext2D;
- 19: const mockBitmapContext = {
- 20:   canvas: document.createElement("canvas"),
- 21:   transferFromImageBitmap: vi.fn(),
- 22: } as unknown as ImageBitmapRenderingContext;
- 23: HTMLCanvasElement.prototype.getContext = function (contextId: string) {
- 24:   switch (contextId) {
- 25:     case "2d":
- 26:       return mock2DContext;
- 27:     case "bitmaprenderer":
- 28:       return mockBitmapContext;
- 29:     case "webgl":
- 30:     case "webgl2":
- 31:       return null;
- 32:     default:
- 33:       return null;
- 34:   }
- 35: } as typeof HTMLCanvasElement.prototype.getContext;
- 36: vi.spyOn(global, "requestAnimationFrame").mockImplementation((cb) =>
- 37:   setTimeout(cb, 0),
- 38: );
- 39: describe("ReactMatrixAnimation", () => {
- 40:   beforeEach(() => {
- 41:     vi.useFakeTimers();
- 42:     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) =>
- 43:       setTimeout(cb, 0),
- 44:     );
- 45:   });
- 46:   afterEach(() => {
- 47:     vi.useRealTimers();
- 48:     vi.restoreAllMocks();
- 49:   });
- 50:   describe("rendering", () => {
- 51:     it("renders canvas element with default props", () => {
- 52:       // Arrange
- 53:       const expectedTestId = "matrix-canvas";
- 54:       // Act
- 55:       render(<ReactMatrixAnimation />);
- 56:       const canvas = screen.getByTestId(expectedTestId);
- 57:       // Assert
- 58:       expect(canvas).toBeInTheDocument();
- 59:       expect(canvas).toHaveStyle({
- 60:         width: "100%",
- 61:         height: "100%",
- 62:       });
- 63:     });
- 64:     it("renders canvas element with custom props", () => {
- 65:       // Arrange
- 66:       const customProps = {
- 67:         tileSize: 30,
- 68:         fadeFactor: 0.7,
- 69:         backgroundColor: "#000000",
- 70:         fontColor: "#ffffff",
- 71:         tileSet: ["A", "B", "C"],
- 72:       };
- 73:       const expectedTestId = "matrix-canvas";
- 74:       // Act
- 75:       render(<ReactMatrixAnimation {...customProps} />);
- 76:       const canvas = screen.getByTestId(expectedTestId);
- 77:       // Assert
- 78:       expect(canvas).toBeInTheDocument();
- 79:     });
- 80:   });
- 81:   describe("validation", () => {
- 82:     beforeEach(() => {
- 83:       // Arrange - Suppress console.error for validation tests
- 84:       vi.spyOn(console, "error").mockImplementation(() => {});
- 85:     });
- 86:     it("throws error for invalid background color", () => {
- 87:       // Arrange
- 88:       const invalidProps = { backgroundColor: "invalid" };
- 89:       const expectedError =
- 90:         "Invalid background color. Use a hex value e.g. #030303";
- 91:       // Act & Assert
- 92:       expect(() => {
- 93:         render(<ReactMatrixAnimation {...invalidProps} />);
- 94:       }).toThrow(expectedError);
- 95:     });
- 96:     it("throws error for invalid font color", () => {
- 97:       // Arrange
- 98:       const invalidProps = { fontColor: "invalid" };
- 99:       const expectedError = "Invalid font color. Use a hex value e.g. #030303";
-100:       // Act & Assert
-101:       expect(() => {
-102:         render(<ReactMatrixAnimation {...invalidProps} />);
-103:       }).toThrow(expectedError);
-104:     });
-105:   });
-106: });
-````
-
-## File: src/__tests__/Animations/MatrixCursor.test.tsx
-````typescript
-  1: import type { MockedFunction } from "vitest";
-  2: import React, { useRef } from "react";
-  3: import { render, fireEvent, screen } from "@testing-library/react";
-  4: import MatrixCursor from "@/components/Animations/MatrixCursor.component";
-  5: import { useMobile } from "@/hooks/useMobile";
-  6: // Mock useMobile hook
-  7: vi.mock("@/hooks/useMobile");
-  8: const mockUseMobile = useMobile as MockedFunction<typeof useMobile>;
-  9: // Wrapper component to provide ref
- 10: const TestWrapper = () => {
- 11:   const heroRef = useRef<HTMLDivElement>(null);
- 12:   return (
- 13:     <>
- 14:       <div ref={heroRef} data-testid="hero-section" />
- 15:       <MatrixCursor heroRef={heroRef} />
- 16:     </>
- 17:   );
- 18: };
- 19: describe("MatrixCursor", () => {
- 20:   beforeEach(() => {
- 21:     // Default to desktop view
- 22:     mockUseMobile.mockReturnValue(false);
- 23:   });
- 24:   afterEach(() => {
- 25:     vi.clearAllMocks();
- 26:   });
- 27:   test("should not render when heroRef is null", () => {
- 28:     // Arrange
- 29:     const NullRefWrapper = () => {
- 30:       const heroRef = useRef<HTMLDivElement>(null);
- 31:       // Don't render the div, so heroRef.current will be null
- 32:       return <MatrixCursor heroRef={heroRef} />;
- 33:     };
- 34:     // Act
- 35:     render(<NullRefWrapper />);
- 36:     // Assert
- 37:     expect(screen.queryByTestId("matrix-cursor")).not.toBeInTheDocument();
- 38:   });
- 39:   test("should not render on mobile devices", () => {
- 40:     // Arrange
- 41:     mockUseMobile.mockReturnValue(true);
- 42:     // Act
- 43:     render(<TestWrapper />);
- 44:     // Assert
- 45:     expect(screen.queryByTestId("matrix-cursor")).not.toBeInTheDocument();
- 46:   });
- 47:   test("should update cursor position and styles on mousemove", () => {
- 48:     // Arrange
- 49:     render(<TestWrapper />);
- 50:     const heroSection = screen.getByTestId("hero-section");
- 51:     const expectedPosition = { x: 100, y: 200 };
- 52:     // Act
- 53:     fireEvent.mouseEnter(heroSection);
- 54:     fireEvent.mouseMove(heroSection, {
- 55:       clientX: expectedPosition.x,
- 56:       clientY: expectedPosition.y,
- 57:     });
- 58:     const cursor = screen.getByTestId("matrix-cursor");
- 59:     // Assert
- 60:     expect(cursor.style.getPropertyValue("--cursor-x")).toBe(
- 61:       `${expectedPosition.x}px`,
- 62:     );
- 63:     expect(cursor.style.getPropertyValue("--cursor-y")).toBe(
- 64:       `${expectedPosition.y}px`,
- 65:     );
- 66:   });
- 67:   test("should add matrix-cursor class on mouseenter", () => {
- 68:     // Arrange
- 69:     render(<TestWrapper />);
- 70:     const heroSection = screen.getByTestId("hero-section");
- 71:     // Act
- 72:     fireEvent.mouseEnter(heroSection);
- 73:     const cursor = screen.getByTestId("matrix-cursor");
- 74:     // Assert
- 75:     expect(cursor).toHaveClass("matrix-cursor");
- 76:     expect(heroSection.style.cursor).toBe("none");
- 77:   });
- 78:   test("should remove matrix-cursor class on mouseleave", () => {
- 79:     // Arrange
- 80:     render(<TestWrapper />);
- 81:     const heroSection = screen.getByTestId("hero-section");
- 82:     // Act - First add the class
- 83:     fireEvent.mouseEnter(heroSection);
- 84:     const cursor = screen.getByTestId("matrix-cursor");
- 85:     // Assert initial state
- 86:     expect(cursor).toHaveClass("matrix-cursor");
- 87:     // Act - Then remove it
- 88:     fireEvent.mouseLeave(heroSection);
- 89:     // Assert final state
- 90:     expect(cursor).not.toHaveClass("matrix-cursor");
- 91:     expect(heroSection.style.cursor).toBe("");
- 92:   });
- 93:   test("should cleanup event listeners and cursor styles on unmount", () => {
- 94:     // Arrange
- 95:     const { unmount } = render(<TestWrapper />);
- 96:     const heroSection = screen.getByTestId("hero-section");
- 97:     // Act - Set initial state
- 98:     fireEvent.mouseEnter(heroSection);
- 99:     // Assert initial state
-100:     expect(heroSection.style.cursor).toBe("none");
-101:     // Act - Unmount component
-102:     unmount();
-103:     // Assert cleanup
-104:     expect(heroSection.style.cursor).toBe("");
-105:   });
-106:   test("should create trail elements on mousemove when hovered", () => {
-107:     // Arrange
-108:     render(<TestWrapper />);
-109:     const heroSection = screen.getByTestId("hero-section");
-110:     const movePositions = [
-111:       { x: 100, y: 100 },
-112:       { x: 110, y: 110 },
-113:       { x: 120, y: 120 },
-114:     ];
-115:     // Act - Enable trail creation
-116:     fireEvent.mouseEnter(heroSection);
-117:     // Act & Assert - Create and verify trails
-118:     movePositions.forEach((pos, index) => {
-119:       fireEvent.mouseMove(heroSection, { clientX: pos.x, clientY: pos.y });
-120:       expect(screen.getAllByTestId("matrix-trail")).toHaveLength(index + 1);
-121:     });
-122:   });
-123:   test("should limit the number of trail elements", () => {
-124:     // Arrange
-125:     render(<TestWrapper />);
-126:     const heroSection = screen.getByTestId("hero-section");
-127:     const maxTrails = 20;
-128:     const totalMoves = 25;
-129:     // Act
-130:     fireEvent.mouseEnter(heroSection);
-131:     for (let i = 0; i < totalMoves; i++) {
-132:       fireEvent.mouseMove(heroSection, { clientX: i * 10, clientY: i * 10 });
-133:     }
-134:     // Assert
-135:     expect(screen.getAllByTestId("matrix-trail").length).toBeLessThanOrEqual(
-136:       maxTrails,
-137:     );
-138:   });
-139:   test("should cleanup trail elements on mouseleave", () => {
-140:     // Arrange
-141:     render(<TestWrapper />);
-142:     const heroSection = screen.getByTestId("hero-section");
-143:     const trailCount = 5;
-144:     // Act - Create trails
-145:     fireEvent.mouseEnter(heroSection);
-146:     for (let i = 0; i < trailCount; i++) {
-147:       fireEvent.mouseMove(heroSection, { clientX: i * 10, clientY: i * 10 });
-148:     }
-149:     // Assert trails were created
-150:     expect(screen.getAllByTestId("matrix-trail").length).toBeGreaterThan(0);
-151:     // Act - Leave hero section
-152:     fireEvent.mouseLeave(heroSection);
-153:     // Assert trails were cleaned up
-154:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
-155:   });
-156:   test("should remove trail element when animation ends", () => {
-157:     // Arrange
-158:     render(<TestWrapper />);
-159:     const heroSection = screen.getByTestId("hero-section");
-160:     // Act - Create trail
-161:     fireEvent.mouseEnter(heroSection);
-162:     fireEvent.mouseMove(heroSection, { clientX: 100, clientY: 100 });
-163:     // Assert trail was created
-164:     const trailElements = screen.getAllByTestId("matrix-trail");
-165:     expect(trailElements).toHaveLength(1);
-166:     // Act - Trigger animation end
-167:     fireEvent.animationEnd(trailElements[0]);
-168:     // Assert trail was removed
-169:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
-170:   });
-171:   test("should update cursor position without creating trails when not hovered", () => {
-172:     // Arrange
-173:     render(<TestWrapper />);
-174:     const heroSection = screen.getByTestId("hero-section");
-175:     // Act - Move mouse without entering (no mouseenter, so not hovered)
-176:     fireEvent.mouseMove(heroSection, { clientX: 50, clientY: 75 });
-177:     const cursor = screen.getByTestId("matrix-cursor");
-178:     // Assert - Position updates but no trails created
-179:     expect(cursor.style.getPropertyValue("--cursor-x")).toBe("50px");
-180:     expect(cursor.style.getPropertyValue("--cursor-y")).toBe("75px");
-181:     expect(screen.queryAllByTestId("matrix-trail")).toHaveLength(0);
-182:   });
-183: });
-````
-
-## File: src/__tests__/Animations/RotatingLoader.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
- 4: describe("RotatingLoader", () => {
- 5:   describe("rendering", () => {
- 6:     it("renders component structure with correct classes and attributes", () => {
- 7:       // Arrange
- 8:       const expectedClasses = {
- 9:         wrapper: "grid min-h-[140px] w-full place-items-center",
-10:         svg: "animate-spin",
-11:         paths: ["stroke-matrix-dark", "stroke-matrix-light"],
-12:       };
-13:       // Act
-14:       render(<RotatingLoader />);
-15:       const wrapperDiv = screen.getByTestId("rotating-loader");
-16:       const svg = screen.getByTestId("loader-svg");
-17:       const paths = screen.getAllByTestId("loader-path");
-18:       // Assert
-19:       expect(wrapperDiv).toHaveClass(expectedClasses.wrapper);
-20:       expect(svg).toBeInTheDocument();
-21:       expect(svg).toHaveClass(expectedClasses.svg);
-22:       expect(paths).toHaveLength(2);
-23:       expect(paths[0]).toHaveClass(expectedClasses.paths[0]);
-24:       expect(paths[1]).toHaveClass(expectedClasses.paths[1]);
-25:     });
-26:   });
-27:   describe("animations", () => {
-28:     it("applies correct animation classes", () => {
-29:       // Arrange
-30:       const expectedAnimations = {
-31:         glow: "animate-matrix-glow",
-32:         spin: "animate-spin",
-33:       };
-34:       // Act
-35:       render(<RotatingLoader />);
-36:       const glowContainer = screen.getByTestId("glow-container");
-37:       const svg = screen.getByTestId("loader-svg");
-38:       // Assert
-39:       expect(glowContainer).toBeInTheDocument();
-40:       expect(glowContainer).toHaveClass(expectedAnimations.glow);
-41:       expect(svg).toHaveClass(expectedAnimations.spin);
-42:     });
-43:   });
-44: });
+  1: import { createMatrixRenderer } from "@/components/Animations/Matrix.renderer";
+  2: import { RGB, Column } from "@/components/Animations/Matrix.utils";
+  3: describe("Matrix Renderer", () => {
+  4:   let mockCtx: CanvasRenderingContext2D;
+  5:   let mockCanvas: HTMLCanvasElement;
+  6:   let columns: Column[];
+  7:   const rgbBackground: RGB = { r: 0, g: 0, b: 0 };
+  8:   const rgbFont: RGB = { r: 0, g: 255, b: 0 };
+  9:   const defaultConfig = {
+ 10:     maxStackHeight: 20,
+ 11:     tileSize: 10,
+ 12:     fadeFactor: 0.5,
+ 13:     rgbBackground,
+ 14:     rgbFont,
+ 15:     glowColor: "#00ff00",
+ 16:     tileSet: ["A", "B", "C"],
+ 17:     getRandomInt: (max: number) => 123456789 % max,
+ 18:   };
+ 19:   beforeEach(() => {
+ 20:     mockCtx = {
+ 21:       fillStyle: "",
+ 22:       fillRect: vi.fn(),
+ 23:       fillText: vi.fn(),
+ 24:       font: "",
+ 25:       save: vi.fn(),
+ 26:       restore: vi.fn(),
+ 27:       shadowColor: "",
+ 28:       shadowBlur: 0,
+ 29:     } as unknown as CanvasRenderingContext2D;
+ 30:     mockCanvas = {
+ 31:       width: 100,
+ 32:       height: 100,
+ 33:     } as unknown as HTMLCanvasElement;
+ 34:     columns = [
+ 35:       {
+ 36:         x: 0,
+ 37:         stackHeight: 10,
+ 38:         stackCounter: 5,
+ 39:       },
+ 40:     ];
+ 41:   });
+ 42:   it("creates a renderer with the provided configuration", () => {
+ 43:     // Act
+ 44:     const view = createMatrixRenderer({
+ 45:       ctx: mockCtx,
+ 46:       canvas: mockCanvas,
+ 47:       columns,
+ 48:       ...defaultConfig,
+ 49:     });
+ 50:     // Assert
+ 51:     expect(typeof view.draw).toBe("function");
+ 52:   });
+ 53:   it("draws background with correct settings", () => {
+ 54:     // Arrange
+ 55:     const view = createMatrixRenderer({
+ 56:       ctx: mockCtx,
+ 57:       canvas: mockCanvas,
+ 58:       columns,
+ 59:       ...defaultConfig,
+ 60:     });
+ 61:     const expectedFont = "8px monospace";
+ 62:     // Act
+ 63:     view.draw();
+ 64:     // Assert
+ 65:     // The fillStyle should be set to the font color after drawing is complete
+ 66:     // since that's the last operation
+ 67:     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 100, 100);
+ 68:     expect(mockCtx.font).toBe(expectedFont);
+ 69:     expect(mockCtx.fillStyle).toBe(
+ 70:       `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`,
+ 71:     );
+ 72:   });
+ 73:   it("draws columns with characters", () => {
+ 74:     // Arrange
+ 75:     const view = createMatrixRenderer({
+ 76:       ctx: mockCtx,
+ 77:       canvas: mockCanvas,
+ 78:       columns,
+ 79:       ...defaultConfig,
+ 80:     });
+ 81:     // Act
+ 82:     view.draw();
+ 83:     // Assert
+ 84:     expect(mockCtx.fillText).toHaveBeenCalled();
+ 85:   });
+ 86:   it("applies glow effect when drawing the last character in stack", () => {
+ 87:     // Arrange
+ 88:     columns[0].stackCounter = columns[0].stackHeight - 1;
+ 89:     const view = createMatrixRenderer({
+ 90:       ctx: mockCtx,
+ 91:       canvas: mockCanvas,
+ 92:       columns,
+ 93:       ...defaultConfig,
+ 94:     });
+ 95:     // Act
+ 96:     view.draw();
+ 97:     // Assert
+ 98:     expect(mockCtx.save).toHaveBeenCalled();
+ 99:     expect(mockCtx.restore).toHaveBeenCalled();
+100:   });
+101:   it("updates column state correctly", () => {
+102:     // Arrange
+103:     const view = createMatrixRenderer({
+104:       ctx: mockCtx,
+105:       canvas: mockCanvas,
+106:       columns,
+107:       ...defaultConfig,
+108:     });
+109:     const originalStackCounter = columns[0].stackCounter;
+110:     // Act
+111:     view.draw();
+112:     // Assert
+113:     expect(columns[0].stackCounter).toBe(originalStackCounter + 1);
+114:   });
+115:   it("resets column when reaching stack height", () => {
+116:     // Arrange
+117:     columns[0].stackCounter = columns[0].stackHeight - 1;
+118:     const view = createMatrixRenderer({
+119:       ctx: mockCtx,
+120:       canvas: mockCanvas,
+121:       columns,
+122:       ...defaultConfig,
+123:     });
+124:     const expectedNewStackHeight = 19; // 10 + (123456789 % 20)
+125:     // Act
+126:     view.draw();
+127:     // Assert
+128:     expect(columns[0].stackCounter).toBe(0);
+129:     expect(columns[0].stackHeight).toBe(expectedNewStackHeight);
+130:   });
+131:   it("applies glow effect to the last character", () => {
+132:     // Arrange
+133:     columns[0].stackCounter = columns[0].stackHeight - 1;
+134:     const view = createMatrixRenderer({
+135:       ctx: mockCtx,
+136:       canvas: mockCanvas,
+137:       columns,
+138:       ...defaultConfig,
+139:     });
+140:     // Act
+141:     view.draw();
+142:     // Assert
+143:     expect(mockCtx.save).toHaveBeenCalled();
+144:     expect(mockCtx.shadowColor).toBe("#00ff00");
+145:     expect(mockCtx.shadowBlur).toBe(10);
+146:     expect(mockCtx.restore).toHaveBeenCalled();
+147:   });
+148:   it("skips drawing for columns with negative stack counter", () => {
+149:     // Arrange
+150:     columns[0].stackCounter = -1;
+151:     const view = createMatrixRenderer({
+152:       ctx: mockCtx,
+153:       canvas: mockCanvas,
+154:       columns,
+155:       ...defaultConfig,
+156:     });
+157:     // Act
+158:     view.draw();
+159:     // Assert
+160:     expect(mockCtx.fillText).not.toHaveBeenCalled();
+161:   });
+162: });
 ````
 
 ## File: src/__tests__/Animations/TestAnimation.test.tsx
@@ -18223,351 +19074,6 @@ vitest.setup.ts
 47: testAnimationComponent(SlideUpInScroll, "slideupinscroll", "translateY");
 ````
 
-## File: src/__tests__/ErrorBoundary/ErrorBoundary.test.tsx
-````typescript
- 1: import type { MockInstance } from "vitest";
- 2: import React from "react";
- 3: import { render, screen } from "@testing-library/react";
- 4: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
- 5: describe("ErrorBoundary", () => {
- 6:   let consoleErrorSpy: MockInstance;
- 7:   const errorMock = new Error("Dette er en testfeil");
- 8:   beforeAll(() => {
- 9:     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-10:   });
-11:   afterAll(() => {
-12:     consoleErrorSpy.mockRestore();
-13:   });
-14:   it("should render children when there is no error", () => {
-15:     // Arrange
-16:     const testContent = "Test Innhold";
-17:     // Act
-18:     render(
-19:       <ErrorBoundary>
-20:         <div>{testContent}</div>
-21:       </ErrorBoundary>,
-22:     );
-23:     // Assert
-24:     expect(screen.getByText(testContent)).toBeInTheDocument();
-25:   });
-26:   it("should render error fallback when there is an error", () => {
-27:     // Arrange
-28:     const ErrorComponent = () => {
-29:       throw errorMock;
-30:     };
-31:     const expectedTexts = {
-32:       heading: "Har du funnet en feil i Matrix?",
-33:       error: "Dette er en testfeil",
-34:     };
-35:     // Act
-36:     render(
-37:       <ErrorBoundary>
-38:         <ErrorComponent />
-39:       </ErrorBoundary>,
-40:     );
-41:     // Assert
-42:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
-43:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
-44:   });
-45:   it("should call console.error when an error occurs", () => {
-46:     // Arrange
-47:     const ErrorComponent = () => {
-48:       throw errorMock;
-49:     };
-50:     const expectedErrorArgs = [
-51:       "Uventet feil i Matrix:",
-52:       errorMock,
-53:       { componentStack: expect.any(String) },
-54:     ];
-55:     // Act
-56:     render(
-57:       <ErrorBoundary>
-58:         <ErrorComponent />
-59:       </ErrorBoundary>,
-60:     );
-61:     // Assert
-62:     expect(consoleErrorSpy).toHaveBeenCalledWith(...expectedErrorArgs);
-63:   });
-64: });
-````
-
-## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
- 4: // Mock the Matrix component to avoid rendering issues in tests
- 5: vi.mock("@/components/Animations/Matrix.component", () => ({
- 6:   default: function DummyMatrix() {
- 7:     return <div data-testid="matrix-animation" />;
- 8:   },
- 9: }));
-10: describe("ErrorFallback", () => {
-11:   const mockError = new Error("Test error message");
-12:   it("renders error message", () => {
-13:     // Arrange
-14:     const expectedTexts = {
-15:       heading: "Har du funnet en feil i Matrix?",
-16:       error: "Test error message",
-17:     };
-18:     // Act
-19:     render(<ErrorFallback error={mockError} />);
-20:     // Assert
-21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
-22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
-23:   });
-24:   it("displays default error message when error.message is undefined in full version", () => {
-25:     // Arrange
-26:     const errorWithoutMessage = new Error();
-27:     const expectedMessage = "En uventet feil har oppstått.";
-28:     // Act
-29:     render(<ErrorFallback error={errorWithoutMessage} />);
-30:     // Assert
-31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-32:   });
-33:   it("displays default error message when error.message is undefined in compact version", () => {
-34:     // Arrange
-35:     const errorWithoutMessage = new Error();
-36:     const expectedMessage = "En uventet feil har oppstått.";
-37:     // Act
-38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
-39:     // Assert
-40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-41:   });
-42:   it("renders compact version with correct styling", () => {
-43:     // Arrange
-44:     const expectedTexts = {
-45:       heading: "Har du funnet en feil i Matrix?",
-46:       error: "Test error message",
-47:     };
-48:     // Act
-49:     render(<ErrorFallback error={mockError} compact={true} />);
-50:     // Assert
-51:     const container = screen.getByTestId("error-fallback-container");
-52:     expect(container).toHaveClass("bg-gray-900");
-53:     expect(container).toHaveClass("p-4");
-54:     expect(container).toHaveClass("rounded-lg");
-55:     expect(container).toHaveClass("overflow-hidden");
-56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
-57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
-58:   });
-59:   it("renders full version with correct styling", () => {
-60:     // Arrange
-61:     const expectedTexts = {
-62:       heading: "Har du funnet en feil i Matrix?",
-63:       error: "Test error message",
-64:     };
-65:     // Act
-66:     render(<ErrorFallback error={mockError} compact={false} />);
-67:     // Assert
-68:     const container = screen.getByTestId("error-fallback-container");
-69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
-70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
-71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
-72:   });
-73: });
-````
-
-## File: src/__tests__/ErrorBoundary/RouteError.test.tsx
-````typescript
- 1: import type { MockInstance } from "vitest";
- 2: import React from "react";
- 3: import { render, screen } from "@testing-library/react";
- 4: import userEvent from "@testing-library/user-event";
- 5: import RouteError from "@/components/ErrorBoundary/RouteError.component";
- 6: describe("RouteError", () => {
- 7:   let consoleErrorSpy: MockInstance;
- 8:   beforeEach(() => {
- 9:     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-10:   });
-11:   afterEach(() => {
-12:     consoleErrorSpy.mockRestore();
-13:   });
-14:   it("renders the description and error message, and logs the error", () => {
-15:     // Arrange
-16:     const error = new Error("Something broke");
-17:     const description = "Det oppsto en feil under lasting av CV-siden.";
-18:     // Act
-19:     render(
-20:       <RouteError error={error} reset={vi.fn()} description={description} />,
-21:     );
-22:     // Assert
-23:     expect(
-24:       screen.getByRole("heading", { name: "Noe gikk galt" }),
-25:     ).toBeInTheDocument();
-26:     expect(screen.getByText(description)).toBeInTheDocument();
-27:     expect(screen.getByText("Something broke")).toBeInTheDocument();
-28:     expect(consoleErrorSpy).toHaveBeenCalledWith(error);
-29:   });
-30:   it("does not render the message block when the error has no message", () => {
-31:     // Arrange
-32:     const error = new Error("");
-33:     // Act
-34:     const { container } = render(
-35:       <RouteError error={error} reset={vi.fn()} description="Beskrivelse" />,
-36:     );
-37:     // Assert
-38:     expect(container.querySelector(".font-mono")).not.toBeInTheDocument();
-39:   });
-40:   it("calls reset when the retry button is clicked", async () => {
-41:     // Arrange
-42:     const reset = vi.fn();
-43:     const user = userEvent.setup();
-44:     render(
-45:       <RouteError
-46:         error={new Error("x")}
-47:         reset={reset}
-48:         description="Beskrivelse"
-49:       />,
-50:     );
-51:     // Act
-52:     await user.click(screen.getByRole("button", { name: "Prøv igjen" }));
-53:     // Assert
-54:     expect(reset).toHaveBeenCalledTimes(1);
-55:   });
-56: });
-````
-
-## File: src/__tests__/Index/Hero.test.tsx
-````typescript
- 1: /**
- 2:  * @vitest-environment jsdom
- 3:  */
- 4: import { render, screen } from "@testing-library/react";
- 5: import Hero from "@/components/Index/Hero.component";
- 6: import type { Herocontent } from "@/types/sanity.types";
- 7: import heromock from "./fixtures/hero.json";
- 8: describe("Hero", () => {
- 9:   it("Hero loads and displays content from mock", () => {
-10:     // Arrange
-11:     const mockContent = heromock.content as ({ _key: string } & Herocontent)[];
-12:     // Act
-13:     render(<Hero content={mockContent} />);
-14:     const hero = screen.getByText(/hei!/i);
-15:     // Assert
-16:     expect(hero).toBeInTheDocument();
-17:   });
-18:   it("renders default text when content array is empty", () => {
-19:     // Arrange
-20:     const emptyContent: ({ _key: string } & Herocontent)[] = [];
-21:     const expectedText = "Hei!";
-22:     // Act
-23:     render(<Hero content={emptyContent} />);
-24:     const hero = screen.getByText(expectedText);
-25:     // Assert
-26:     expect(hero).toBeInTheDocument();
-27:   });
-28: });
-````
-
-## File: src/__tests__/Index/IndexContent.test.tsx
-````typescript
-  1: import React from "react";
-  2: import { render, screen } from "@testing-library/react";
-  3: import IndexContent from "@/components/Index/IndexContent.component";
-  4: import { Page } from "@/types/sanity.types";
-  5: interface SectionProps {
-  6:   title: string;
-  7:   text: Array<{
-  8:     _key: string;
-  9:     _type: string;
- 10:     children: Array<{
- 11:       _key: string;
- 12:       _type: string;
- 13:       marks: string[];
- 14:       text: string;
- 15:     }>;
- 16:     markDefs: unknown[];
- 17:     style: string;
- 18:   }>;
- 19: }
- 20: // Mock the Section component
- 21: vi.mock("@/components/Index/Section.component", () => ({
- 22:   default: function MockSection({ title, text }: SectionProps) {
- 23:     return (
- 24:       <div data-testid="mock-section">
- 25:         <h2 data-testid="sanity-title">{title}</h2>
- 26:         <div data-testid="portable-text">
- 27:           {text.map((block) => {
- 28:             const { children: spans, _key } = block;
- 29:             return (
- 30:               <div key={_key}>
- 31:                 {spans.map((span) => (
- 32:                   <span key={span._key}>{span.text}</span>
- 33:                 ))}
- 34:               </div>
- 35:             );
- 36:           })}
- 37:         </div>
- 38:       </div>
- 39:     );
- 40:   },
- 41: }));
- 42: const mockContent: Page["content"] = [
- 43:   {
- 44:     _key: "1",
- 45:     _type: "pagecontent",
- 46:     title: "Test Title 1",
- 47:     text: [
- 48:       {
- 49:         _key: "a",
- 50:         _type: "block",
- 51:         children: [
- 52:           { _key: "a1", _type: "span", marks: ["bold"], text: "Bold Text" },
- 53:           { _key: "a2", _type: "span", marks: [], text: " Normal Text" },
- 54:         ],
- 55:         markDefs: [],
- 56:         style: "normal",
- 57:       },
- 58:     ],
- 59:   },
- 60:   {
- 61:     _key: "2",
- 62:     _type: "pagecontent",
- 63:     title: "Test Title 2",
- 64:     text: [
- 65:       {
- 66:         _key: "b",
- 67:         _type: "block",
- 68:         children: [
- 69:           { _key: "b1", _type: "span", marks: ["italic"], text: "Italic Text" },
- 70:         ],
- 71:         markDefs: [],
- 72:         style: "normal",
- 73:       },
- 74:     ],
- 75:   },
- 76: ];
- 77: describe("IndexContent Component", () => {
- 78:   it("renders IndexContent with given content", () => {
- 79:     // Arrange
- 80:     const expected = {
- 81:       sectionCount: 2,
- 82:       titles: ["Test Title 1", "Test Title 2"],
- 83:       content: ["Bold Text Normal Text", "Italic Text"],
- 84:     };
- 85:     // Act
- 86:     render(<IndexContent pageContent={mockContent} />);
- 87:     // Assert
- 88:     expected.titles.forEach((title) => {
- 89:       expect(screen.getByText(title)).toBeInTheDocument();
- 90:     });
- 91:     expect(screen.getByText("Bold Text")).toBeInTheDocument();
- 92:     expect(screen.getByText("Normal Text")).toBeInTheDocument();
- 93:     expect(screen.getByText("Italic Text")).toBeInTheDocument();
- 94:   });
- 95:   it("throws error when no content is provided", () => {
- 96:     // Arrange
- 97:     const emptyContent: Page["content"] = [];
- 98:     const expectedError = "Ingen innhold tilgjengelig";
- 99:     // Act & Assert
-100:     expect(() => {
-101:       render(<IndexContent pageContent={emptyContent} />);
-102:     }).toThrow(expectedError);
-103:   });
-104: });
-````
-
 ## File: src/__tests__/Layout/StructuredData.test.tsx
 ````typescript
  1: import { renderToStaticMarkup } from "react-dom/server";
@@ -18591,257 +19097,366 @@ vitest.setup.ts
 19: });
 ````
 
-## File: src/__tests__/Prosjekter/error.test.tsx
+## File: src/__tests__/Prosjekter/page.test.tsx
 ````typescript
- 1: import React from "react";
- 2: import { render, screen, fireEvent } from "@testing-library/react";
- 3: import ErrorBoundary from "@/app/prosjekter/error";
- 4: // Mock React's useEffect
- 5: const mockUseEffect = vi.hoisted(() => vi.fn());
- 6: vi.mock("react", async (importOriginal) => ({
- 7:   ...(await importOriginal<typeof import("react")>()),
- 8:   useEffect: (cb: () => void) => mockUseEffect(cb),
- 9: }));
-10: describe("ErrorBoundary", () => {
-11:   const mockReset = vi.fn();
-12:   const mockError = new Error("Test error") as Error & { digest?: string };
-13:   const mockProps = { error: mockError, reset: mockReset };
-14:   beforeEach(() => {
-15:     vi.clearAllMocks();
-16:   });
-17:   it("renders error message and retry button", () => {
-18:     // Arrange
-19:     const expectedTexts = {
-20:       errorMessage: "Noe gikk galt ved lasting av prosjekter",
-21:       buttonText: "Prøv igjen",
-22:     };
-23:     // Act
-24:     render(<ErrorBoundary {...mockProps} />);
-25:     // Assert
-26:     expect(screen.getByText(expectedTexts.errorMessage)).toBeInTheDocument();
-27:     expect(
-28:       screen.getByRole("button", { name: expectedTexts.buttonText }),
-29:     ).toBeInTheDocument();
-30:   });
-31:   it("calls reset when retry button is clicked", () => {
-32:     // Arrange
-33:     render(<ErrorBoundary {...mockProps} />);
-34:     const retryButton = screen.getByRole("button", { name: "Prøv igjen" });
-35:     // Act
-36:     fireEvent.click(retryButton);
-37:     // Assert
-38:     expect(mockReset).toHaveBeenCalledTimes(1);
-39:   });
-40:   it("calls useEffect with error logging", () => {
-41:     // Arrange
-42:     render(<ErrorBoundary {...mockProps} />);
-43:     const [effectCallback] = mockUseEffect.mock.calls[0];
-44:     // Act
-45:     effectCallback();
-46:     // Assert
-47:     expect(mockUseEffect).toHaveBeenCalled();
-48:   });
-49: });
+  1: import React from "react";
+  2: import { render, screen, waitFor } from "@testing-library/react";
+  3: const createDelayedPromise = <T,>(data: T, delay: number): Promise<T> =>
+  4:   new Promise((resolve) => setTimeout(() => resolve(data), delay));
+  5: // Define the project type
+  6: interface ProjectType {
+  7:   id: string;
+  8:   name: string;
+  9:   description: string;
+ 10:   subdescription: string;
+ 11:   projectimage: { asset: { _ref: string } };
+ 12:   urlwww: unknown[];
+ 13:   urlgithub: unknown[];
+ 14: }
+ 15: // Stand-ins for the data source and child components used by TestProsjekterPage
+ 16: const mockGetProjects = vi.fn();
+ 17: const MockPageHeader = ({ children }: { children: React.ReactNode }) => (
+ 18:   <h1>{children}</h1>
+ 19: );
+ 20: const MockProsjektCard = (props: { name: string }) => (
+ 21:   <div data-testid="project-card">{props.name}</div>
+ 22: );
+ 23: const MockRotatingLoader = () => (
+ 24:   <div data-testid="rotating-loader">Loading...</div>
+ 25: );
+ 26: // Create a test component that simulates the page behavior without async server components
+ 27: function TestProsjekterPage() {
+ 28:   const [projects, setProjects] = React.useState<ProjectType[]>([]);
+ 29:   const [loading, setLoading] = React.useState(true);
+ 30:   React.useEffect(() => {
+ 31:     mockGetProjects().then((data: ProjectType[]) => {
+ 32:       setProjects(data);
+ 33:       setLoading(false);
+ 34:     });
+ 35:   }, []);
+ 36:   return (
+ 37:     <main aria-label="Innhold portefølje" className="mt-32 bg-graybg">
+ 38:       <MockPageHeader>Prosjekter</MockPageHeader>
+ 39:       {loading ? (
+ 40:         <MockRotatingLoader />
+ 41:       ) : (
+ 42:         <div className="container mx-auto">
+ 43:           <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 xl:grid-cols-2 gap-8">
+ 44:             {projects.map((project) => (
+ 45:               <MockProsjektCard key={project.id} {...project} />
+ 46:             ))}
+ 47:           </div>
+ 48:         </div>
+ 49:       )}
+ 50:     </main>
+ 51:   );
+ 52: }
+ 53: describe("ProsjekterPage", () => {
+ 54:   beforeEach(() => {
+ 55:     vi.clearAllMocks();
+ 56:   });
+ 57:   it("renders projects from server component", async () => {
+ 58:     // Arrange - Set up test data and conditions
+ 59:     const mockProjects = [
+ 60:       {
+ 61:         id: "1",
+ 62:         name: "Test Project 1",
+ 63:         description: "Test Description 1",
+ 64:         subdescription: "Test Subdescription 1",
+ 65:         projectimage: { asset: { _ref: "test1" } },
+ 66:         urlwww: [],
+ 67:         urlgithub: [],
+ 68:       },
+ 69:       {
+ 70:         id: "2",
+ 71:         name: "Test Project 2",
+ 72:         description: "Test Description 2",
+ 73:         subdescription: "Test Subdescription 2",
+ 74:         projectimage: { asset: { _ref: "test2" } },
+ 75:         urlwww: [],
+ 76:         urlgithub: [],
+ 77:       },
+ 78:     ];
+ 79:     mockGetProjects.mockResolvedValue(mockProjects);
+ 80:     // Act - Perform the action being tested
+ 81:     render(<TestProsjekterPage />);
+ 82:     // Assert - Verify the results
+ 83:     expect(screen.getByText("Prosjekter")).toBeInTheDocument();
+ 84:     // Wait for projects to load and render
+ 85:     const projectCards = await screen.findAllByTestId("project-card");
+ 86:     expect(projectCards).toHaveLength(2);
+ 87:     expect(projectCards[0]).toHaveTextContent("Test Project 1");
+ 88:     expect(projectCards[1]).toHaveTextContent("Test Project 2");
+ 89:     // Test that projects are rendered within the main content area
+ 90:     const main = screen.getByRole("main");
+ 91:     expect(main).toContainElement(projectCards[0]);
+ 92:     expect(main).toContainElement(projectCards[1]);
+ 93:   });
+ 94:   it("uses Suspense boundary for loading state", async () => {
+ 95:     // Arrange - Set up test data and conditions
+ 96:     const delayedPromise = createDelayedPromise([], 100);
+ 97:     mockGetProjects.mockImplementation(() => delayedPromise);
+ 98:     // Act - Perform the action being tested
+ 99:     render(<TestProsjekterPage />);
+100:     // Assert - Verify the results
+101:     expect(screen.getByTestId("rotating-loader")).toBeInTheDocument();
+102:     expect(screen.getByText("Prosjekter")).toBeInTheDocument();
+103:     const main = screen.getByRole("main");
+104:     expect(main).toHaveAttribute("aria-label", "Innhold portefølje");
+105:     expect(main).toContainElement(screen.getByText("Prosjekter"));
+106:     // Wait for loading to complete
+107:     await waitFor(() => {
+108:       expect(screen.queryByTestId("rotating-loader")).not.toBeInTheDocument();
+109:     });
+110:   });
+111: });
 ````
 
-## File: src/__tests__/Prosjekter/loading.test.tsx
+## File: src/__tests__/UI/Tabs.test.tsx
 ````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import Loading from "@/app/prosjekter/loading";
- 4: // Mock the components used in Loading
- 5: vi.mock("@/components/UI/PageHeader.component", () => ({
- 6:   default: function MockPageHeader({
- 7:     children,
- 8:   }: {
- 9:     children: React.ReactNode;
-10:   }) {
-11:     return <h1>{children}</h1>;
-12:   },
-13: }));
-14: vi.mock("@/components/Animations/RotatingLoader.component", () => ({
-15:   default: function MockRotatingLoader() {
-16:     return <div data-testid="rotating-loader">Loading...</div>;
-17:   },
-18: }));
-19: describe("Loading", () => {
-20:   describe("rendering", () => {
-21:     it("renders loading state with correct content and attributes", () => {
-22:       // Arrange
-23:       const expected = {
-24:         header: "Prosjekter",
-25:         testId: "rotating-loader",
-26:         mainAttributes: {
-27:           ariaLabel: "Laster portefølje",
-28:           classes: ["mt-32", "bg-graybg"],
-29:         },
-30:       };
-31:       // Act
-32:       render(<Loading />);
-33:       const main = screen.getByRole("main");
-34:       // Assert
-35:       expect(screen.getByText(expected.header)).toBeInTheDocument();
-36:       expect(screen.getByTestId(expected.testId)).toBeInTheDocument();
-37:       expect(main).toHaveAttribute(
-38:         "aria-label",
-39:         expected.mainAttributes.ariaLabel,
-40:       );
-41:       expected.mainAttributes.classes.forEach((className) => {
-42:         expect(main).toHaveClass(className);
-43:       });
-44:     });
-45:   });
-46: });
-````
-
-## File: src/__tests__/UI/InputField.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import { UseFormRegister } from "react-hook-form";
- 4: import InputField from "@/components/UI/InputField.component";
- 5: import { createRegisterOptions } from "@/components/UI/InputField.utils";
- 6: interface TestFormData {
- 7:   testField: string;
- 8: }
- 9: const mockRegister: UseFormRegister<TestFormData> = vi.fn((name) => ({
-10:   onChange: vi.fn(),
-11:   onBlur: vi.fn(),
-12:   ref: vi.fn(),
-13:   name,
-14: }));
-15: const TestComponent = ({
-16:   type = "input",
-17:   isRequired = false,
-18:   inputPattern,
-19: }: {
-20:   type?: "input" | "textarea";
-21:   isRequired?: boolean;
-22:   inputPattern?: RegExp;
-23: }) => {
-24:   return (
-25:     <InputField<TestFormData>
-26:       name="testField"
-27:       label="Test Field"
-28:       htmlFor="testField"
-29:       type={type}
-30:       isRequired={isRequired}
-31:       inputPattern={inputPattern}
-32:       register={mockRegister}
-33:     />
-34:   );
-35: };
-36: describe("InputField", () => {
-37:   describe("rendering", () => {
-38:     it("renders input field with label", () => {
-39:       // Arrange
-40:       const expectedLabel = "Test Field";
-41:       // Act
-42:       render(<TestComponent />);
-43:       const input = screen.getByLabelText(expectedLabel);
-44:       // Assert
-45:       expect(input).toBeInTheDocument();
-46:     });
-47:     it("renders textarea when specified", () => {
-48:       // Arrange
-49:       const expectedLabel = "Test Field";
-50:       const expectedTag = "TEXTAREA";
-51:       // Act
-52:       render(<TestComponent type="textarea" />);
-53:       const textarea = screen.getByLabelText(expectedLabel);
-54:       // Assert
-55:       expect(textarea).toBeInTheDocument();
-56:       expect(textarea.tagName).toBe(expectedTag);
-57:     });
-58:     it("displays provided error message", () => {
-59:       // Arrange
-60:       const errorMessage = "This is an error message";
-61:       const props = {
-62:         name: "testField" as const,
-63:         label: "Test Field",
-64:         htmlFor: "testField",
-65:         register: mockRegister,
-66:         error: errorMessage,
-67:       };
-68:       // Act
-69:       render(<InputField<TestFormData> {...props} />);
-70:       // Assert
-71:       expect(screen.getByText(errorMessage)).toBeInTheDocument();
-72:     });
-73:   });
-74:   describe("form registration", () => {
-75:     it("creates required validation option when isRequired is true", () => {
-76:       // Arrange
-77:       const isRequired = true;
-78:       const expectedMessage = "Dette feltet er påkrevd";
-79:       // Act
-80:       const options = createRegisterOptions(isRequired);
-81:       // Assert
-82:       expect(options.required).toBe(expectedMessage);
-83:     });
-84:     it("creates pattern validation option when pattern is provided", () => {
-85:       // Arrange
-86:       const pattern = /[A-Za-z]+/;
-87:       const isRequired = false;
-88:       // Act
-89:       const options = createRegisterOptions(isRequired, pattern);
-90:       // Assert
-91:       expect(options.pattern).toBeDefined();
-92:       expect((options.pattern as { value: RegExp }).value).toStrictEqual(
-93:         pattern,
-94:       );
-95:     });
-96:   });
-97: });
-````
-
-## File: src/__tests__/UI/SkipLink.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import SkipLink from "@/components/UI/SkipLink.component";
- 4: describe("SkipLink", () => {
- 5:   describe("rendering", () => {
- 6:     it("renders skip link with correct text", () => {
- 7:       // Arrange
- 8:       const expectedText = "Hopp til hovedinnhold";
- 9:       // Act
-10:       render(<SkipLink />);
-11:       const skipLink = screen.getByText(expectedText);
-12:       // Assert
-13:       expect(skipLink).toBeInTheDocument();
-14:     });
-15:     it("renders as link with correct href", () => {
-16:       // Arrange
-17:       const expectedProps = {
-18:         text: "Hopp til hovedinnhold",
-19:         href: "#main-content",
-20:       };
-21:       // Act
-22:       render(<SkipLink />);
-23:       const button = screen.getByRole("link", { name: expectedProps.text });
-24:       // Assert
-25:       expect(button).toHaveAttribute("href", expectedProps.href);
-26:     });
-27:   });
-28:   describe("accessibility", () => {
-29:     it("renders skip link with proper accessibility attributes", () => {
-30:       // Arrange
-31:       const expectedProps = {
-32:         text: "Hopp til hovedinnhold",
-33:         href: "#main-content",
-34:       };
-35:       // Act
-36:       render(<SkipLink />);
-37:       // Assert - Check that the skip link has the expected accessibility structure
-38:       const skipLink = screen.getByRole("link", { name: expectedProps.text });
-39:       expect(skipLink).toBeInTheDocument();
-40:       expect(skipLink).toHaveAttribute("href", expectedProps.href);
-41:       // Verify the component renders without errors (implicit test of CSS classes)
-42:       expect(screen.getByText(expectedProps.text)).toBeInTheDocument();
-43:     });
-44:   });
-45: });
+  1: /**
+  2:  * @vitest-environment jsdom
+  3:  */
+  4: import React from "react";
+  5: import { render, screen, fireEvent } from "@testing-library/react";
+  6: import userEvent from "@testing-library/user-event";
+  7: import Tabs from "@/components/UI/Tabs.component";
+  8: // Component that throws an error immediately
+  9: const ImmediateCrash = () => {
+ 10:   throw new Error("Immediate crash!");
+ 11: };
+ 12: const mockTabs = [
+ 13:   {
+ 14:     id: "tab1",
+ 15:     label: "Normal Tab",
+ 16:     content: <div>Normal content</div>,
+ 17:   },
+ 18:   {
+ 19:     id: "tab2",
+ 20:     label: "Crashing Tab",
+ 21:     content: <ImmediateCrash />,
+ 22:   },
+ 23: ];
+ 24: const keyboardTestTabs = [
+ 25:   {
+ 26:     id: "tab1",
+ 27:     label: "First Tab",
+ 28:     content: <div>First content</div>,
+ 29:   },
+ 30:   {
+ 31:     id: "tab2",
+ 32:     label: "Second Tab",
+ 33:     content: <div>Second content</div>,
+ 34:   },
+ 35:   {
+ 36:     id: "tab3",
+ 37:     label: "Third Tab",
+ 38:     content: <div>Third content</div>,
+ 39:   },
+ 40: ];
+ 41: describe("Tabs", () => {
+ 42:   const renderTabs = (orientation?: "horizontal" | "vertical") =>
+ 43:     render(<Tabs tabs={mockTabs} orientation={orientation} />);
+ 44:   it("renders tabs with correct layout in vertical orientation", () => {
+ 45:     // Arrange
+ 46:     const orientation = undefined; // default vertical orientation
+ 47:     // Act
+ 48:     renderTabs(orientation);
+ 49:     const tabList = screen.getByRole("tablist");
+ 50:     // Assert
+ 51:     expect(tabList).toHaveClass("sm:flex-col");
+ 52:   });
+ 53:   it("renders tabs with correct layout in horizontal orientation", () => {
+ 54:     // Arrange
+ 55:     const orientation = "horizontal";
+ 56:     // Act
+ 57:     renderTabs(orientation);
+ 58:     const tabList = screen.getByRole("tablist");
+ 59:     // Assert
+ 60:     expect(tabList).toHaveClass("flex-row");
+ 61:     expect(tabList).not.toHaveClass("sm:flex-col");
+ 62:   });
+ 63:   it("applies correct ARIA attributes to tabs", () => {
+ 64:     // Arrange
+ 65:     const expectedAttributes = mockTabs.map((tab, index) => ({
+ 66:       tab,
+ 67:       isSelected: index === 0,
+ 68:       controlsId: `tabpanel-${tab.id}`,
+ 69:     }));
+ 70:     // Act
+ 71:     renderTabs();
+ 72:     // Assert
+ 73:     expectedAttributes.forEach(({ tab, isSelected, controlsId }) => {
+ 74:       const tabElement = screen.getByRole("tab", { name: tab.label });
+ 75:       expect(tabElement).toHaveAttribute(
+ 76:         "aria-selected",
+ 77:         isSelected.toString(),
+ 78:       );
+ 79:       expect(tabElement).toHaveAttribute("aria-controls", controlsId);
+ 80:     });
+ 81:   });
+ 82:   it("switches tab content when clicking tabs", () => {
+ 83:     // Arrange
+ 84:     renderTabs();
+ 85:     const initialContent = "Normal content";
+ 86:     // Act & Assert - Initial state
+ 87:     expect(screen.getByText(initialContent)).toBeInTheDocument();
+ 88:     // Act & Assert - Click handling
+ 89:     const crashingTab = screen.getByRole("tab", { name: "Crashing Tab" });
+ 90:     expect(() => {
+ 91:       fireEvent.click(crashingTab);
+ 92:       render(<ImmediateCrash />);
+ 93:     }).toThrow("Immediate crash!");
+ 94:   });
+ 95:   it("applies correct border styles to tabs", () => {
+ 96:     // Arrange
+ 97:     renderTabs();
+ 98:     // Act
+ 99:     const tabs = screen.getAllByRole("tab");
+100:     // Assert
+101:     expect(tabs[0]).not.toHaveClass("border-t");
+102:     expect(tabs[1]).toHaveClass("border-t", "border-gray-600");
+103:   });
+104:   it("renders an empty tablist without a panel when there are no tabs", () => {
+105:     // Arrange
+106:     const noTabs: React.ComponentProps<typeof Tabs>["tabs"] = [];
+107:     // Act
+108:     render(<Tabs tabs={noTabs} />);
+109:     // Assert
+110:     expect(screen.queryAllByRole("tab")).toHaveLength(0);
+111:     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+112:   });
+113:   it("renders tab panels with correct attributes", () => {
+114:     // Arrange
+115:     const expectedAttributes = {
+116:       id: "tabpanel-tab1",
+117:       labelledBy: "tab-tab1",
+118:       className: "px-8",
+119:     };
+120:     // Act
+121:     renderTabs();
+122:     const activePanel = screen.getByRole("tabpanel");
+123:     // Assert
+124:     expect(activePanel).toHaveAttribute("id", expectedAttributes.id);
+125:     expect(activePanel).toHaveAttribute(
+126:       "aria-labelledby",
+127:       expectedAttributes.labelledBy,
+128:     );
+129:     expect(activePanel).toHaveClass(expectedAttributes.className);
+130:   });
+131: });
+132: describe("Tabs Keyboard Navigation (WAI-ARIA APG)", () => {
+133:   const renderKeyboardTabs = (orientation?: "horizontal" | "vertical") =>
+134:     render(<Tabs tabs={keyboardTestTabs} orientation={orientation} />);
+135:   /** Helper: press keys from a starting tab and assert focus lands on expected index */
+136:   async function pressKeysAndExpectFocus(
+137:     orientation: "horizontal" | "vertical",
+138:     startIndex: number,
+139:     keys: string[],
+140:     expectedFocusIndex: number,
+141:   ) {
+142:     // Arrange
+143:     const user = userEvent.setup();
+144:     renderKeyboardTabs(orientation);
+145:     const tabs = screen.getAllByRole("tab");
+146:     // Act
+147:     if (startIndex > 0) fireEvent.click(tabs[startIndex]);
+148:     tabs[startIndex].focus();
+149:     for (const key of keys) {
+150:       await user.keyboard(key);
+151:     }
+152:     // Assert
+153:     expect(document.activeElement).toBe(tabs[expectedFocusIndex]);
+154:     expect(tabs[expectedFocusIndex]).toHaveAttribute("aria-selected", "true");
+155:   }
+156:   it("sets tabIndex=0 on active tab and tabIndex=-1 on inactive tabs", () => {
+157:     // Arrange
+158:     renderKeyboardTabs();
+159:     // Act
+160:     const tabs = screen.getAllByRole("tab");
+161:     // Assert
+162:     expect(tabs[0]).toHaveAttribute("tabIndex", "0");
+163:     expect(tabs[1]).toHaveAttribute("tabIndex", "-1");
+164:     expect(tabs[2]).toHaveAttribute("tabIndex", "-1");
+165:   });
+166:   it("ArrowDown moves to next tab in vertical orientation", async () => {
+167:     // Arrange, Act & Assert
+168:     await pressKeysAndExpectFocus("vertical", 0, ["{ArrowDown}"], 1);
+169:   });
+170:   it("ArrowUp moves to previous tab in vertical orientation", async () => {
+171:     // Arrange, Act & Assert
+172:     await pressKeysAndExpectFocus(
+173:       "vertical",
+174:       0,
+175:       ["{ArrowDown}", "{ArrowUp}"],
+176:       0,
+177:     );
+178:   });
+179:   it("ArrowRight moves to next tab in horizontal orientation", async () => {
+180:     // Arrange, Act & Assert
+181:     await pressKeysAndExpectFocus("horizontal", 0, ["{ArrowRight}"], 1);
+182:   });
+183:   it("ArrowLeft moves to previous tab in horizontal orientation", async () => {
+184:     // Arrange, Act & Assert
+185:     await pressKeysAndExpectFocus(
+186:       "horizontal",
+187:       0,
+188:       ["{ArrowRight}", "{ArrowLeft}"],
+189:       0,
+190:     );
+191:   });
+192:   it("wraps focus from last tab to first tab on ArrowDown", async () => {
+193:     // Arrange, Act & Assert
+194:     await pressKeysAndExpectFocus("vertical", 2, ["{ArrowDown}"], 0);
+195:   });
+196:   it("wraps focus from first tab to last tab on ArrowUp", async () => {
+197:     // Arrange, Act & Assert
+198:     await pressKeysAndExpectFocus("vertical", 0, ["{ArrowUp}"], 2);
+199:   });
+200:   it("Home key moves focus to first tab from any position", async () => {
+201:     // Arrange, Act & Assert
+202:     await pressKeysAndExpectFocus(
+203:       "vertical",
+204:       0,
+205:       ["{ArrowDown}", "{ArrowDown}", "{Home}"],
+206:       0,
+207:     );
+208:   });
+209:   it("End key moves focus to last tab", async () => {
+210:     // Arrange, Act & Assert
+211:     await pressKeysAndExpectFocus("vertical", 0, ["{End}"], 2);
+212:   });
+213:   it("keeps focus on the current tab for keys outside the pattern", async () => {
+214:     // Arrange, Act & Assert
+215:     await pressKeysAndExpectFocus("vertical", 1, ["x"], 1);
+216:   });
+217:   it("sets aria-orientation=vertical on tablist for vertical tabs", () => {
+218:     // Arrange & Act
+219:     renderKeyboardTabs("vertical");
+220:     // Assert
+221:     expect(screen.getByRole("tablist")).toHaveAttribute(
+222:       "aria-orientation",
+223:       "vertical",
+224:     );
+225:   });
+226:   it("sets aria-orientation=horizontal on tablist for horizontal tabs", () => {
+227:     // Arrange & Act
+228:     renderKeyboardTabs("horizontal");
+229:     // Assert
+230:     expect(screen.getByRole("tablist")).toHaveAttribute(
+231:       "aria-orientation",
+232:       "horizontal",
+233:     );
+234:   });
+235:   it("tab panel is focusable with tabIndex=0", () => {
+236:     // Arrange
+237:     renderKeyboardTabs();
+238:     // Act
+239:     const tabpanel = screen.getByRole("tabpanel");
+240:     // Assert
+241:     expect(tabpanel).toHaveAttribute("tabIndex", "0");
+242:   });
+243: });
 ````
 
 ## File: src/app/kontakt/page.tsx
@@ -20142,46 +20757,6 @@ vitest.setup.ts
 376: 3. **DOCS/README.md** - Technical deep dive
 ````
 
-## File: tsconfig.json
-````json
- 1: {
- 2:   "compilerOptions": {
- 3:     "lib": ["dom", "dom.iterable", "esnext"],
- 4:     "allowJs": true,
- 5:     "skipLibCheck": true,
- 6:     "strict": true,
- 7:     "noEmit": true,
- 8:     "esModuleInterop": true,
- 9:     "module": "esnext",
-10:     "moduleResolution": "bundler",
-11:     "resolveJsonModule": true,
-12:     "isolatedModules": true,
-13:     "jsx": "react-jsx",
-14:     "incremental": true,
-15:     "plugins": [
-16:       {
-17:         "name": "next"
-18:       }
-19:     ],
-20:     "paths": {
-21:       "@/*": ["./src/*"]
-22:     },
-23:     "types": ["vitest/globals", "@testing-library/jest-dom/vitest"],
-24:     "target": "ES2022"
-25:   },
-26:   "include": [
-27:     "next-env.d.ts",
-28:     "**/*.ts",
-29:     "**/*.tsx",
-30:     ".next/types/**/*.ts",
-31:     "src",
-32:     "cypress",
-33:     ".next/dev/types/**/*.ts"
-34:   ],
-35:   "exclude": ["node_modules"]
-36: }
-````
-
 ## File: DOCS/README.md
 ````markdown
   1: # DFWeb v4 - Technical Documentation
@@ -20713,172 +21288,6 @@ vitest.setup.ts
 137: | Revalidate success paths in E2E | `REVALIDATE_SECRET` isn't set in CI, so E2E checks only the rejection paths. The success paths are covered by Vitest. |
 ````
 
-## File: src/__tests__/Animations/Matrix.renderer.test.tsx
-````typescript
-  1: import { createMatrixRenderer } from "@/components/Animations/Matrix.renderer";
-  2: import { RGB, Column } from "@/components/Animations/Matrix.utils";
-  3: describe("Matrix Renderer", () => {
-  4:   let mockCtx: CanvasRenderingContext2D;
-  5:   let mockCanvas: HTMLCanvasElement;
-  6:   let columns: Column[];
-  7:   const rgbBackground: RGB = { r: 0, g: 0, b: 0 };
-  8:   const rgbFont: RGB = { r: 0, g: 255, b: 0 };
-  9:   const defaultConfig = {
- 10:     maxStackHeight: 20,
- 11:     tileSize: 10,
- 12:     fadeFactor: 0.5,
- 13:     rgbBackground,
- 14:     rgbFont,
- 15:     glowColor: "#00ff00",
- 16:     tileSet: ["A", "B", "C"],
- 17:     getRandomInt: (max: number) => 123456789 % max,
- 18:   };
- 19:   beforeEach(() => {
- 20:     mockCtx = {
- 21:       fillStyle: "",
- 22:       fillRect: vi.fn(),
- 23:       fillText: vi.fn(),
- 24:       font: "",
- 25:       save: vi.fn(),
- 26:       restore: vi.fn(),
- 27:       shadowColor: "",
- 28:       shadowBlur: 0,
- 29:     } as unknown as CanvasRenderingContext2D;
- 30:     mockCanvas = {
- 31:       width: 100,
- 32:       height: 100,
- 33:     } as unknown as HTMLCanvasElement;
- 34:     columns = [
- 35:       {
- 36:         x: 0,
- 37:         stackHeight: 10,
- 38:         stackCounter: 5,
- 39:       },
- 40:     ];
- 41:   });
- 42:   it("creates a renderer with the provided configuration", () => {
- 43:     // Act
- 44:     const view = createMatrixRenderer({
- 45:       ctx: mockCtx,
- 46:       canvas: mockCanvas,
- 47:       columns,
- 48:       ...defaultConfig,
- 49:     });
- 50:     // Assert
- 51:     expect(typeof view.draw).toBe("function");
- 52:   });
- 53:   it("draws background with correct settings", () => {
- 54:     // Arrange
- 55:     const view = createMatrixRenderer({
- 56:       ctx: mockCtx,
- 57:       canvas: mockCanvas,
- 58:       columns,
- 59:       ...defaultConfig,
- 60:     });
- 61:     const expectedFont = "8px monospace";
- 62:     // Act
- 63:     view.draw();
- 64:     // Assert
- 65:     // The fillStyle should be set to the font color after drawing is complete
- 66:     // since that's the last operation
- 67:     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 100, 100);
- 68:     expect(mockCtx.font).toBe(expectedFont);
- 69:     expect(mockCtx.fillStyle).toBe(
- 70:       `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`,
- 71:     );
- 72:   });
- 73:   it("draws columns with characters", () => {
- 74:     // Arrange
- 75:     const view = createMatrixRenderer({
- 76:       ctx: mockCtx,
- 77:       canvas: mockCanvas,
- 78:       columns,
- 79:       ...defaultConfig,
- 80:     });
- 81:     // Act
- 82:     view.draw();
- 83:     // Assert
- 84:     expect(mockCtx.fillText).toHaveBeenCalled();
- 85:   });
- 86:   it("applies glow effect when drawing the last character in stack", () => {
- 87:     // Arrange
- 88:     columns[0].stackCounter = columns[0].stackHeight - 1;
- 89:     const view = createMatrixRenderer({
- 90:       ctx: mockCtx,
- 91:       canvas: mockCanvas,
- 92:       columns,
- 93:       ...defaultConfig,
- 94:     });
- 95:     // Act
- 96:     view.draw();
- 97:     // Assert
- 98:     expect(mockCtx.save).toHaveBeenCalled();
- 99:     expect(mockCtx.restore).toHaveBeenCalled();
-100:   });
-101:   it("updates column state correctly", () => {
-102:     // Arrange
-103:     const view = createMatrixRenderer({
-104:       ctx: mockCtx,
-105:       canvas: mockCanvas,
-106:       columns,
-107:       ...defaultConfig,
-108:     });
-109:     const originalStackCounter = columns[0].stackCounter;
-110:     // Act
-111:     view.draw();
-112:     // Assert
-113:     expect(columns[0].stackCounter).toBe(originalStackCounter + 1);
-114:   });
-115:   it("resets column when reaching stack height", () => {
-116:     // Arrange
-117:     columns[0].stackCounter = columns[0].stackHeight - 1;
-118:     const view = createMatrixRenderer({
-119:       ctx: mockCtx,
-120:       canvas: mockCanvas,
-121:       columns,
-122:       ...defaultConfig,
-123:     });
-124:     const expectedNewStackHeight = 19; // 10 + (123456789 % 20)
-125:     // Act
-126:     view.draw();
-127:     // Assert
-128:     expect(columns[0].stackCounter).toBe(0);
-129:     expect(columns[0].stackHeight).toBe(expectedNewStackHeight);
-130:   });
-131:   it("applies glow effect to the last character", () => {
-132:     // Arrange
-133:     columns[0].stackCounter = columns[0].stackHeight - 1;
-134:     const view = createMatrixRenderer({
-135:       ctx: mockCtx,
-136:       canvas: mockCanvas,
-137:       columns,
-138:       ...defaultConfig,
-139:     });
-140:     // Act
-141:     view.draw();
-142:     // Assert
-143:     expect(mockCtx.save).toHaveBeenCalled();
-144:     expect(mockCtx.shadowColor).toBe("#00ff00");
-145:     expect(mockCtx.shadowBlur).toBe(10);
-146:     expect(mockCtx.restore).toHaveBeenCalled();
-147:   });
-148:   it("skips drawing for columns with negative stack counter", () => {
-149:     // Arrange
-150:     columns[0].stackCounter = -1;
-151:     const view = createMatrixRenderer({
-152:       ctx: mockCtx,
-153:       canvas: mockCanvas,
-154:       columns,
-155:       ...defaultConfig,
-156:     });
-157:     // Act
-158:     view.draw();
-159:     // Assert
-160:     expect(mockCtx.fillText).not.toHaveBeenCalled();
-161:   });
-162: });
-````
-
 ## File: src/__tests__/Animations/SlideUpInScroll.test.tsx
 ````typescript
  1: import { render, screen } from "@testing-library/react";
@@ -20980,6 +21389,131 @@ vitest.setup.ts
 97: });
 ````
 
+## File: src/__tests__/Kontakt/ContactForm.test.tsx
+````typescript
+  1: /**
+  2:  * @vitest-environment jsdom
+  3:  */
+  4: import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+  5: import ContactForm from "@/components/Kontakt/ContactForm.component";
+  6: import emailjs from "@emailjs/browser";
+  7: // The component loads the SDK with a dynamic import and calls its default export
+  8: const emailjsMock = vi.hoisted(() => ({
+  9:   send: vi.fn(() => Promise.resolve({ status: 200, text: "OK" })),
+ 10:   init: vi.fn(),
+ 11: }));
+ 12: vi.mock("@emailjs/browser", () => ({
+ 13:   default: emailjsMock,
+ 14:   ...emailjsMock,
+ 15: }));
+ 16: describe("ContactForm", () => {
+ 17:   const fulltNavn = "Fullt navn";
+ 18:   const telefonNummer = "Telefonnummer";
+ 19:   const hvaOnskerDu = "Hva ønsker du å si?";
+ 20:   const sendSkjemaText = "Send skjema";
+ 21:   beforeEach(() => {
+ 22:     vi.clearAllMocks();
+ 23:   });
+ 24:   const fillFormWithValidData = () => {
+ 25:     fireEvent.change(screen.getByLabelText(fulltNavn), {
+ 26:       target: { value: "Bruker Test" },
+ 27:     });
+ 28:     fireEvent.change(screen.getByLabelText(telefonNummer), {
+ 29:       target: { value: "12345678" },
+ 30:     });
+ 31:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
+ 32:       target: { value: "Test melding" },
+ 33:     });
+ 34:   };
+ 35:   it("renders the component", () => {
+ 36:     // Arrange
+ 37:     const expectedTestId = "kontaktcontent";
+ 38:     // Act
+ 39:     render(<ContactForm />);
+ 40:     // Assert
+ 41:     expect(screen.getByTestId(expectedTestId)).toBeInTheDocument();
+ 42:   });
+ 43:   it("submits the form successfully and disables submit button while submitting", async () => {
+ 44:     // Arrange
+ 45:     render(<ContactForm />);
+ 46:     const submitButton = screen.getByText(sendSkjemaText);
+ 47:     // Act
+ 48:     fillFormWithValidData();
+ 49:     fireEvent.click(submitButton);
+ 50:     // Assert - Initial state
+ 51:     expect(submitButton).toBeDisabled();
+ 52:     // Assert - Final state
+ 53:     await waitFor(() => {
+ 54:       expect(screen.getByText("Takk for din beskjed")).toBeInTheDocument();
+ 55:     });
+ 56:     expect(emailjs.send).toHaveBeenCalledTimes(1);
+ 57:   });
+ 58:   it("displays error message on form submission failure", async () => {
+ 59:     // Arrange
+ 60:     vi.mocked(emailjs.send).mockRejectedValueOnce(new Error("Test error"));
+ 61:     render(<ContactForm />);
+ 62:     // Act
+ 63:     fillFormWithValidData();
+ 64:     fireEvent.click(screen.getByText(sendSkjemaText));
+ 65:     // Assert
+ 66:     await waitFor(() => {
+ 67:       expect(
+ 68:         screen.getByText("Feil under sending av skjema"),
+ 69:       ).toBeInTheDocument();
+ 70:     });
+ 71:     expect(emailjs.send).toHaveBeenCalledTimes(1);
+ 72:   });
+ 73:   it("displays validation errors for empty fields", async () => {
+ 74:     // Arrange
+ 75:     render(<ContactForm />);
+ 76:     const expectedErrors = {
+ 77:       name: "Fullt navn er påkrevd",
+ 78:       phone: "Telefonnummer er påkrevd",
+ 79:       message: "Beskjed er påkrevd",
+ 80:     };
+ 81:     // Act
+ 82:     fireEvent.click(screen.getByText(sendSkjemaText));
+ 83:     // Assert
+ 84:     await waitFor(() => {
+ 85:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
+ 86:     });
+ 87:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
+ 88:     expect(screen.getByText(expectedErrors.message)).toBeInTheDocument();
+ 89:     expect(emailjs.send).not.toHaveBeenCalled();
+ 90:   });
+ 91:   it("displays validation errors for invalid inputs", async () => {
+ 92:     // Arrange
+ 93:     render(<ContactForm />);
+ 94:     const invalidInputs = {
+ 95:       name: "User123", // Invalid name format
+ 96:       phone: "123", // Invalid phone number
+ 97:       message: "Test melding",
+ 98:     };
+ 99:     const expectedErrors = {
+100:       name: "Vennligst bruk norske bokstaver",
+101:       phone: "Vennligst oppgi et gyldig telefonnummer",
+102:     };
+103:     // Act
+104:     fireEvent.change(screen.getByLabelText(fulltNavn), {
+105:       target: { value: invalidInputs.name },
+106:     });
+107:     fireEvent.change(screen.getByLabelText(telefonNummer), {
+108:       target: { value: invalidInputs.phone },
+109:     });
+110:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
+111:       target: { value: invalidInputs.message },
+112:     });
+113:     fireEvent.click(screen.getByText(sendSkjemaText));
+114:     // Assert
+115:     await waitFor(() => {
+116:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
+117:     });
+118:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
+119:     expect(emailjs.send).not.toHaveBeenCalled();
+120:   });
+121: });
+````
+
 ## File: src/__tests__/lib/structuredData.test.ts
 ````typescript
  1: import {
@@ -21035,368 +21569,6 @@ vitest.setup.ts
 51:     expect(JSON.parse(serialized)).toStrictEqual(data);
 52:   });
 53: });
-````
-
-## File: src/__tests__/Prosjekter/page.test.tsx
-````typescript
-  1: import React from "react";
-  2: import { render, screen, waitFor } from "@testing-library/react";
-  3: const createDelayedPromise = <T,>(data: T, delay: number): Promise<T> =>
-  4:   new Promise((resolve) => setTimeout(() => resolve(data), delay));
-  5: // Define the project type
-  6: interface ProjectType {
-  7:   id: string;
-  8:   name: string;
-  9:   description: string;
- 10:   subdescription: string;
- 11:   projectimage: { asset: { _ref: string } };
- 12:   urlwww: unknown[];
- 13:   urlgithub: unknown[];
- 14: }
- 15: // Stand-ins for the data source and child components used by TestProsjekterPage
- 16: const mockGetProjects = vi.fn();
- 17: const MockPageHeader = ({ children }: { children: React.ReactNode }) => (
- 18:   <h1>{children}</h1>
- 19: );
- 20: const MockProsjektCard = (props: { name: string }) => (
- 21:   <div data-testid="project-card">{props.name}</div>
- 22: );
- 23: const MockRotatingLoader = () => (
- 24:   <div data-testid="rotating-loader">Loading...</div>
- 25: );
- 26: // Create a test component that simulates the page behavior without async server components
- 27: function TestProsjekterPage() {
- 28:   const [projects, setProjects] = React.useState<ProjectType[]>([]);
- 29:   const [loading, setLoading] = React.useState(true);
- 30:   React.useEffect(() => {
- 31:     mockGetProjects().then((data: ProjectType[]) => {
- 32:       setProjects(data);
- 33:       setLoading(false);
- 34:     });
- 35:   }, []);
- 36:   return (
- 37:     <main aria-label="Innhold portefølje" className="mt-32 bg-graybg">
- 38:       <MockPageHeader>Prosjekter</MockPageHeader>
- 39:       {loading ? (
- 40:         <MockRotatingLoader />
- 41:       ) : (
- 42:         <div className="container mx-auto">
- 43:           <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 xl:grid-cols-2 gap-8">
- 44:             {projects.map((project) => (
- 45:               <MockProsjektCard key={project.id} {...project} />
- 46:             ))}
- 47:           </div>
- 48:         </div>
- 49:       )}
- 50:     </main>
- 51:   );
- 52: }
- 53: describe("ProsjekterPage", () => {
- 54:   beforeEach(() => {
- 55:     vi.clearAllMocks();
- 56:   });
- 57:   it("renders projects from server component", async () => {
- 58:     // Arrange - Set up test data and conditions
- 59:     const mockProjects = [
- 60:       {
- 61:         id: "1",
- 62:         name: "Test Project 1",
- 63:         description: "Test Description 1",
- 64:         subdescription: "Test Subdescription 1",
- 65:         projectimage: { asset: { _ref: "test1" } },
- 66:         urlwww: [],
- 67:         urlgithub: [],
- 68:       },
- 69:       {
- 70:         id: "2",
- 71:         name: "Test Project 2",
- 72:         description: "Test Description 2",
- 73:         subdescription: "Test Subdescription 2",
- 74:         projectimage: { asset: { _ref: "test2" } },
- 75:         urlwww: [],
- 76:         urlgithub: [],
- 77:       },
- 78:     ];
- 79:     mockGetProjects.mockResolvedValue(mockProjects);
- 80:     // Act - Perform the action being tested
- 81:     render(<TestProsjekterPage />);
- 82:     // Assert - Verify the results
- 83:     expect(screen.getByText("Prosjekter")).toBeInTheDocument();
- 84:     // Wait for projects to load and render
- 85:     const projectCards = await screen.findAllByTestId("project-card");
- 86:     expect(projectCards).toHaveLength(2);
- 87:     expect(projectCards[0]).toHaveTextContent("Test Project 1");
- 88:     expect(projectCards[1]).toHaveTextContent("Test Project 2");
- 89:     // Test that projects are rendered within the main content area
- 90:     const main = screen.getByRole("main");
- 91:     expect(main).toContainElement(projectCards[0]);
- 92:     expect(main).toContainElement(projectCards[1]);
- 93:   });
- 94:   it("uses Suspense boundary for loading state", async () => {
- 95:     // Arrange - Set up test data and conditions
- 96:     const delayedPromise = createDelayedPromise([], 100);
- 97:     mockGetProjects.mockImplementation(() => delayedPromise);
- 98:     // Act - Perform the action being tested
- 99:     render(<TestProsjekterPage />);
-100:     // Assert - Verify the results
-101:     expect(screen.getByTestId("rotating-loader")).toBeInTheDocument();
-102:     expect(screen.getByText("Prosjekter")).toBeInTheDocument();
-103:     const main = screen.getByRole("main");
-104:     expect(main).toHaveAttribute("aria-label", "Innhold portefølje");
-105:     expect(main).toContainElement(screen.getByText("Prosjekter"));
-106:     // Wait for loading to complete
-107:     await waitFor(() => {
-108:       expect(screen.queryByTestId("rotating-loader")).not.toBeInTheDocument();
-109:     });
-110:   });
-111: });
-````
-
-## File: src/__tests__/UI/Tabs.test.tsx
-````typescript
-  1: /**
-  2:  * @vitest-environment jsdom
-  3:  */
-  4: import React from "react";
-  5: import { render, screen, fireEvent } from "@testing-library/react";
-  6: import userEvent from "@testing-library/user-event";
-  7: import Tabs from "@/components/UI/Tabs.component";
-  8: // Component that throws an error immediately
-  9: const ImmediateCrash = () => {
- 10:   throw new Error("Immediate crash!");
- 11: };
- 12: const mockTabs = [
- 13:   {
- 14:     id: "tab1",
- 15:     label: "Normal Tab",
- 16:     content: <div>Normal content</div>,
- 17:   },
- 18:   {
- 19:     id: "tab2",
- 20:     label: "Crashing Tab",
- 21:     content: <ImmediateCrash />,
- 22:   },
- 23: ];
- 24: const keyboardTestTabs = [
- 25:   {
- 26:     id: "tab1",
- 27:     label: "First Tab",
- 28:     content: <div>First content</div>,
- 29:   },
- 30:   {
- 31:     id: "tab2",
- 32:     label: "Second Tab",
- 33:     content: <div>Second content</div>,
- 34:   },
- 35:   {
- 36:     id: "tab3",
- 37:     label: "Third Tab",
- 38:     content: <div>Third content</div>,
- 39:   },
- 40: ];
- 41: describe("Tabs", () => {
- 42:   const renderTabs = (orientation?: "horizontal" | "vertical") =>
- 43:     render(<Tabs tabs={mockTabs} orientation={orientation} />);
- 44:   it("renders tabs with correct layout in vertical orientation", () => {
- 45:     // Arrange
- 46:     const orientation = undefined; // default vertical orientation
- 47:     // Act
- 48:     renderTabs(orientation);
- 49:     const tabList = screen.getByRole("tablist");
- 50:     // Assert
- 51:     expect(tabList).toHaveClass("sm:flex-col");
- 52:   });
- 53:   it("renders tabs with correct layout in horizontal orientation", () => {
- 54:     // Arrange
- 55:     const orientation = "horizontal";
- 56:     // Act
- 57:     renderTabs(orientation);
- 58:     const tabList = screen.getByRole("tablist");
- 59:     // Assert
- 60:     expect(tabList).toHaveClass("flex-row");
- 61:     expect(tabList).not.toHaveClass("sm:flex-col");
- 62:   });
- 63:   it("applies correct ARIA attributes to tabs", () => {
- 64:     // Arrange
- 65:     const expectedAttributes = mockTabs.map((tab, index) => ({
- 66:       tab,
- 67:       isSelected: index === 0,
- 68:       controlsId: `tabpanel-${tab.id}`,
- 69:     }));
- 70:     // Act
- 71:     renderTabs();
- 72:     // Assert
- 73:     expectedAttributes.forEach(({ tab, isSelected, controlsId }) => {
- 74:       const tabElement = screen.getByRole("tab", { name: tab.label });
- 75:       expect(tabElement).toHaveAttribute(
- 76:         "aria-selected",
- 77:         isSelected.toString(),
- 78:       );
- 79:       expect(tabElement).toHaveAttribute("aria-controls", controlsId);
- 80:     });
- 81:   });
- 82:   it("switches tab content when clicking tabs", () => {
- 83:     // Arrange
- 84:     renderTabs();
- 85:     const initialContent = "Normal content";
- 86:     // Act & Assert - Initial state
- 87:     expect(screen.getByText(initialContent)).toBeInTheDocument();
- 88:     // Act & Assert - Click handling
- 89:     const crashingTab = screen.getByRole("tab", { name: "Crashing Tab" });
- 90:     expect(() => {
- 91:       fireEvent.click(crashingTab);
- 92:       render(<ImmediateCrash />);
- 93:     }).toThrow("Immediate crash!");
- 94:   });
- 95:   it("applies correct border styles to tabs", () => {
- 96:     // Arrange
- 97:     renderTabs();
- 98:     // Act
- 99:     const tabs = screen.getAllByRole("tab");
-100:     // Assert
-101:     expect(tabs[0]).not.toHaveClass("border-t");
-102:     expect(tabs[1]).toHaveClass("border-t", "border-gray-600");
-103:   });
-104:   it("renders an empty tablist without a panel when there are no tabs", () => {
-105:     // Arrange
-106:     const noTabs: React.ComponentProps<typeof Tabs>["tabs"] = [];
-107:     // Act
-108:     render(<Tabs tabs={noTabs} />);
-109:     // Assert
-110:     expect(screen.queryAllByRole("tab")).toHaveLength(0);
-111:     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
-112:   });
-113:   it("renders tab panels with correct attributes", () => {
-114:     // Arrange
-115:     const expectedAttributes = {
-116:       id: "tabpanel-tab1",
-117:       labelledBy: "tab-tab1",
-118:       className: "px-8",
-119:     };
-120:     // Act
-121:     renderTabs();
-122:     const activePanel = screen.getByRole("tabpanel");
-123:     // Assert
-124:     expect(activePanel).toHaveAttribute("id", expectedAttributes.id);
-125:     expect(activePanel).toHaveAttribute(
-126:       "aria-labelledby",
-127:       expectedAttributes.labelledBy,
-128:     );
-129:     expect(activePanel).toHaveClass(expectedAttributes.className);
-130:   });
-131: });
-132: describe("Tabs Keyboard Navigation (WAI-ARIA APG)", () => {
-133:   const renderKeyboardTabs = (orientation?: "horizontal" | "vertical") =>
-134:     render(<Tabs tabs={keyboardTestTabs} orientation={orientation} />);
-135:   /** Helper: press keys from a starting tab and assert focus lands on expected index */
-136:   async function pressKeysAndExpectFocus(
-137:     orientation: "horizontal" | "vertical",
-138:     startIndex: number,
-139:     keys: string[],
-140:     expectedFocusIndex: number,
-141:   ) {
-142:     // Arrange
-143:     const user = userEvent.setup();
-144:     renderKeyboardTabs(orientation);
-145:     const tabs = screen.getAllByRole("tab");
-146:     // Act
-147:     if (startIndex > 0) fireEvent.click(tabs[startIndex]);
-148:     tabs[startIndex].focus();
-149:     for (const key of keys) {
-150:       await user.keyboard(key);
-151:     }
-152:     // Assert
-153:     expect(document.activeElement).toBe(tabs[expectedFocusIndex]);
-154:     expect(tabs[expectedFocusIndex]).toHaveAttribute("aria-selected", "true");
-155:   }
-156:   it("sets tabIndex=0 on active tab and tabIndex=-1 on inactive tabs", () => {
-157:     // Arrange
-158:     renderKeyboardTabs();
-159:     // Act
-160:     const tabs = screen.getAllByRole("tab");
-161:     // Assert
-162:     expect(tabs[0]).toHaveAttribute("tabIndex", "0");
-163:     expect(tabs[1]).toHaveAttribute("tabIndex", "-1");
-164:     expect(tabs[2]).toHaveAttribute("tabIndex", "-1");
-165:   });
-166:   it("ArrowDown moves to next tab in vertical orientation", async () => {
-167:     // Arrange, Act & Assert
-168:     await pressKeysAndExpectFocus("vertical", 0, ["{ArrowDown}"], 1);
-169:   });
-170:   it("ArrowUp moves to previous tab in vertical orientation", async () => {
-171:     // Arrange, Act & Assert
-172:     await pressKeysAndExpectFocus(
-173:       "vertical",
-174:       0,
-175:       ["{ArrowDown}", "{ArrowUp}"],
-176:       0,
-177:     );
-178:   });
-179:   it("ArrowRight moves to next tab in horizontal orientation", async () => {
-180:     // Arrange, Act & Assert
-181:     await pressKeysAndExpectFocus("horizontal", 0, ["{ArrowRight}"], 1);
-182:   });
-183:   it("ArrowLeft moves to previous tab in horizontal orientation", async () => {
-184:     // Arrange, Act & Assert
-185:     await pressKeysAndExpectFocus(
-186:       "horizontal",
-187:       0,
-188:       ["{ArrowRight}", "{ArrowLeft}"],
-189:       0,
-190:     );
-191:   });
-192:   it("wraps focus from last tab to first tab on ArrowDown", async () => {
-193:     // Arrange, Act & Assert
-194:     await pressKeysAndExpectFocus("vertical", 2, ["{ArrowDown}"], 0);
-195:   });
-196:   it("wraps focus from first tab to last tab on ArrowUp", async () => {
-197:     // Arrange, Act & Assert
-198:     await pressKeysAndExpectFocus("vertical", 0, ["{ArrowUp}"], 2);
-199:   });
-200:   it("Home key moves focus to first tab from any position", async () => {
-201:     // Arrange, Act & Assert
-202:     await pressKeysAndExpectFocus(
-203:       "vertical",
-204:       0,
-205:       ["{ArrowDown}", "{ArrowDown}", "{Home}"],
-206:       0,
-207:     );
-208:   });
-209:   it("End key moves focus to last tab", async () => {
-210:     // Arrange, Act & Assert
-211:     await pressKeysAndExpectFocus("vertical", 0, ["{End}"], 2);
-212:   });
-213:   it("keeps focus on the current tab for keys outside the pattern", async () => {
-214:     // Arrange, Act & Assert
-215:     await pressKeysAndExpectFocus("vertical", 1, ["x"], 1);
-216:   });
-217:   it("sets aria-orientation=vertical on tablist for vertical tabs", () => {
-218:     // Arrange & Act
-219:     renderKeyboardTabs("vertical");
-220:     // Assert
-221:     expect(screen.getByRole("tablist")).toHaveAttribute(
-222:       "aria-orientation",
-223:       "vertical",
-224:     );
-225:   });
-226:   it("sets aria-orientation=horizontal on tablist for horizontal tabs", () => {
-227:     // Arrange & Act
-228:     renderKeyboardTabs("horizontal");
-229:     // Assert
-230:     expect(screen.getByRole("tablist")).toHaveAttribute(
-231:       "aria-orientation",
-232:       "horizontal",
-233:     );
-234:   });
-235:   it("tab panel is focusable with tabIndex=0", () => {
-236:     // Arrange
-237:     renderKeyboardTabs();
-238:     // Act
-239:     const tabpanel = screen.getByRole("tabpanel");
-240:     // Assert
-241:     expect(tabpanel).toHaveAttribute("tabIndex", "0");
-242:   });
-243: });
 ````
 
 ## File: src/e2e/playwright/api.spec.ts
@@ -22115,131 +22287,6 @@ vitest.setup.ts
 56: });
 ````
 
-## File: src/__tests__/Kontakt/ContactForm.test.tsx
-````typescript
-  1: /**
-  2:  * @vitest-environment jsdom
-  3:  */
-  4: import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-  5: import ContactForm from "@/components/Kontakt/ContactForm.component";
-  6: import emailjs from "@emailjs/browser";
-  7: // The component loads the SDK with a dynamic import and calls its default export
-  8: const emailjsMock = vi.hoisted(() => ({
-  9:   send: vi.fn(() => Promise.resolve({ status: 200, text: "OK" })),
- 10:   init: vi.fn(),
- 11: }));
- 12: vi.mock("@emailjs/browser", () => ({
- 13:   default: emailjsMock,
- 14:   ...emailjsMock,
- 15: }));
- 16: describe("ContactForm", () => {
- 17:   const fulltNavn = "Fullt navn";
- 18:   const telefonNummer = "Telefonnummer";
- 19:   const hvaOnskerDu = "Hva ønsker du å si?";
- 20:   const sendSkjemaText = "Send skjema";
- 21:   beforeEach(() => {
- 22:     vi.clearAllMocks();
- 23:   });
- 24:   const fillFormWithValidData = () => {
- 25:     fireEvent.change(screen.getByLabelText(fulltNavn), {
- 26:       target: { value: "Bruker Test" },
- 27:     });
- 28:     fireEvent.change(screen.getByLabelText(telefonNummer), {
- 29:       target: { value: "12345678" },
- 30:     });
- 31:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
- 32:       target: { value: "Test melding" },
- 33:     });
- 34:   };
- 35:   it("renders the component", () => {
- 36:     // Arrange
- 37:     const expectedTestId = "kontaktcontent";
- 38:     // Act
- 39:     render(<ContactForm />);
- 40:     // Assert
- 41:     expect(screen.getByTestId(expectedTestId)).toBeInTheDocument();
- 42:   });
- 43:   it("submits the form successfully and disables submit button while submitting", async () => {
- 44:     // Arrange
- 45:     render(<ContactForm />);
- 46:     const submitButton = screen.getByText(sendSkjemaText);
- 47:     // Act
- 48:     fillFormWithValidData();
- 49:     fireEvent.click(submitButton);
- 50:     // Assert - Initial state
- 51:     expect(submitButton).toBeDisabled();
- 52:     // Assert - Final state
- 53:     await waitFor(() => {
- 54:       expect(screen.getByText("Takk for din beskjed")).toBeInTheDocument();
- 55:     });
- 56:     expect(emailjs.send).toHaveBeenCalledTimes(1);
- 57:   });
- 58:   it("displays error message on form submission failure", async () => {
- 59:     // Arrange
- 60:     vi.mocked(emailjs.send).mockRejectedValueOnce(new Error("Test error"));
- 61:     render(<ContactForm />);
- 62:     // Act
- 63:     fillFormWithValidData();
- 64:     fireEvent.click(screen.getByText(sendSkjemaText));
- 65:     // Assert
- 66:     await waitFor(() => {
- 67:       expect(
- 68:         screen.getByText("Feil under sending av skjema"),
- 69:       ).toBeInTheDocument();
- 70:     });
- 71:     expect(emailjs.send).toHaveBeenCalledTimes(1);
- 72:   });
- 73:   it("displays validation errors for empty fields", async () => {
- 74:     // Arrange
- 75:     render(<ContactForm />);
- 76:     const expectedErrors = {
- 77:       name: "Fullt navn er påkrevd",
- 78:       phone: "Telefonnummer er påkrevd",
- 79:       message: "Beskjed er påkrevd",
- 80:     };
- 81:     // Act
- 82:     fireEvent.click(screen.getByText(sendSkjemaText));
- 83:     // Assert
- 84:     await waitFor(() => {
- 85:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
- 86:     });
- 87:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
- 88:     expect(screen.getByText(expectedErrors.message)).toBeInTheDocument();
- 89:     expect(emailjs.send).not.toHaveBeenCalled();
- 90:   });
- 91:   it("displays validation errors for invalid inputs", async () => {
- 92:     // Arrange
- 93:     render(<ContactForm />);
- 94:     const invalidInputs = {
- 95:       name: "User123", // Invalid name format
- 96:       phone: "123", // Invalid phone number
- 97:       message: "Test melding",
- 98:     };
- 99:     const expectedErrors = {
-100:       name: "Vennligst bruk norske bokstaver",
-101:       phone: "Vennligst oppgi et gyldig telefonnummer",
-102:     };
-103:     // Act
-104:     fireEvent.change(screen.getByLabelText(fulltNavn), {
-105:       target: { value: invalidInputs.name },
-106:     });
-107:     fireEvent.change(screen.getByLabelText(telefonNummer), {
-108:       target: { value: invalidInputs.phone },
-109:     });
-110:     fireEvent.change(screen.getByLabelText(hvaOnskerDu), {
-111:       target: { value: invalidInputs.message },
-112:     });
-113:     fireEvent.click(screen.getByText(sendSkjemaText));
-114:     // Assert
-115:     await waitFor(() => {
-116:       expect(screen.getByText(expectedErrors.name)).toBeInTheDocument();
-117:     });
-118:     expect(screen.getByText(expectedErrors.phone)).toBeInTheDocument();
-119:     expect(emailjs.send).not.toHaveBeenCalled();
-120:   });
-121: });
-````
-
 ## File: src/components/Animations/SlideUpInScroll.component.tsx
 ````typescript
  1: "use client";
@@ -22303,53 +22350,6 @@ vitest.setup.ts
 59:   );
 60: };
 61: export default SlideUpInScroll;
-````
-
-## File: src/types/testing-library.d.ts
-````typescript
- 1: // Vitest gets the jest-dom matcher types from "@testing-library/jest-dom/vitest" in tsconfig.json.
- 2: // Augment Chai assertions for Cypress
- 3: declare global {
- 4:   namespace Chai {
- 5:     interface Assertion {
- 6:       toBeInTheDocument(): Assertion;
- 7:       toHaveTextContent(text: string): Assertion;
- 8:       toBeVisible(): Assertion;
- 9:       toBeDisabled(): Assertion;
-10:       toBeEnabled(): Assertion;
-11:       toHaveAttribute(attr: string, value?: string): Assertion;
-12:       toHaveClass(...classNames: string[]): Assertion;
-13:       toHaveStyle(css: React.CSSProperties): Assertion;
-14:       toHaveBeenCalled(): Assertion;
-15:       toHaveBeenCalledWith(...args: unknown[]): Assertion;
-16:       toHaveBeenCalledTimes(n: number): Assertion;
-17:       toBe(expected: unknown): Assertion;
-18:       toEqual(expected: unknown): Assertion;
-19:       toStrictEqual(expected: unknown): Assertion;
-20:       toBeNull(): Assertion;
-21:       toBeDefined(): Assertion;
-22:       toBeGreaterThan(n: number): Assertion;
-23:       toBeLessThanOrEqual(n: number): Assertion;
-24:       toMatch(pattern: RegExp | string): Assertion;
-25:       toThrow(error?: string | Error | RegExp): Assertion;
-26:       toContain(item: unknown): Assertion;
-27:       toContainElement(element: HTMLElement): Assertion;
-28:       toContainHTML(html: string): Assertion;
-29:       toHaveLength(length: number): Assertion;
-30:       rejects: {
-31:         toThrow(error?: string | Error | RegExp): Promise<void>;
-32:       };
-33:     }
-34:     interface ExpectStatic {
-35:       any<T>(classType: new (...args: unknown[]) => T): unknown;
-36:     }
-37:   }
-38:   // Add canvas mocking support
-39:   interface HTMLCanvasElement {
-40:     getContext(contextId: "2d"): CanvasRenderingContext2D | null;
-41:   }
-42: }
-43: export {};
 ````
 
 ## File: pnpm-workspace.yaml
@@ -22610,7 +22610,7 @@ vitest.setup.ts
 61:     "@typescript-eslint/parser": "^8.72.1",
 62:     "@typescript-eslint/utils": "^8.72.1",
 63:     "@vitejs/plugin-react": "^6.3.0",
-64:     "@vitest/coverage-v8": "^5.1.0",
+64:     "@vitest/coverage-v8": "^5.1.2",
 65:     "axe-core": "^4.13.0",
 66:     "cypress": "15.21.2",
 67:     "cypress-axe": "^1.7.0",
@@ -22635,7 +22635,7 @@ vitest.setup.ts
 86:     "stylelint-config-standard": "^40.0.0",
 87:     "tailwindcss": "^4.3.5",
 88:     "typescript": "^7.0.2",
-89:     "vitest": "^5.1.0",
+89:     "vitest": "^5.1.2",
 90:     "wait-on": "^9.1.0"
 91:   },
 92:   "browserslist": [
