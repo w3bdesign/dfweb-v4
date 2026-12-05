@@ -65,7 +65,6 @@ Sanity.io and Typescript.
 - Person and WebSite JSON-LD structured data shared across pages
 - Lighthouse results shown above are measurements, not a guarantee for every run
 - Automated Lighthouse CI testing integrated with GitHub Actions
-- React Hook Form with Typescript and Zod for efficient form handling and validation
 - Error handling with react-error-boundary for improved user experience and
   easier debugging
 - AI-friendly repository documentation with automated updates (Repomix with
@@ -84,7 +83,6 @@ Sanity.io and Typescript.
   ([`tailwind.config.ts`](tailwind.config.ts:1)) — brand/matrix colors, semantic
   colors, surface palette, glow shadows, and custom animations all driven by
   CSS variables defined in [`globals.css`](src/app/globals.css:33)
-- Animated reusable input fields
 - Matrix-inspired animated cursor with dynamic trailing effect with fading
   Matrix characters
 - Skeleton loaders with shimmer effects for smooth loading states and improved Lighthouse performance
@@ -178,15 +176,10 @@ validation.
 | `NEXT_PUBLIC_SANITY_PROJECT_ID` | Sanity project; defaults to `41s7iutf` |
 | `NEXT_PUBLIC_SANITY_DATASET` | Sanity dataset; defaults to `production` |
 | `NEXT_PUBLIC_SANITY_API_VERSION` | Sanity API version; defaults to `2026-05-01` |
-| `NEXT_PUBLIC_EMAIL_API_KEY` | EmailJS public key, required to send the contact form |
-| `NEXT_PUBLIC_EMAIL_TEMPLATE_KEY` | EmailJS template ID, required to send the contact form |
-| `NEXT_PUBLIC_EMAIL_SERVICE_KEY` | EmailJS service ID, required to send the contact form |
 | `REVALIDATE_SECRET` | Server-only secret for the Sanity revalidation webhook |
 
-The EmailJS identifiers are intentionally public and bundled into the browser.
-Never put private keys in `NEXT_PUBLIC_*` variables. Configure allowed origins
-and any supported anti-abuse controls in the EmailJS dashboard. The form sends
-through EmailJS, not a custom server endpoint, and requires JavaScript.
+Never put private keys in `NEXT_PUBLIC_*` variables, as they are bundled into
+the browser.
 
 Generate a strong random value for `REVALIDATE_SECRET` and configure the same
 value in the deployment environment and Sanity webhook. Without it, the
