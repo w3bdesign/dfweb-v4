@@ -3419,6 +3419,147 @@ vitest.setup.ts
 386: - [Testing Library Documentation](https://testing-library.com/docs/)
 ````
 
+## File: DOCS/TEST-STRATEGY.md
+````markdown
+  1: # Test Strategy
+  2: 
+  3: This document describes how dfweb-v4 is tested: what we test, with which tool, where it runs and what must be green before merging. Hard rules are listed in the Enforced Rules table in [`AGENTS.md`](../AGENTS.md); this document explains why they exist.
+  4: 
+  5: ## 1. Scope and quality goals
+  6: 
+  7: **In scope:** the Next.js app in `src/` (pages, components, hooks, `lib`), the API routes in `src/app/api/`, the CSP and security headers in `next.config.ts`, and the CI pipelines.
+  8: 
+  9: **Out of scope:** the Sanity Studio in `studio/` (it has its own tooling) and the behaviour of third-party services (see section 9).
+ 10: 
+ 11: | Goal | Target | Measured by |
+ 12: | --- | --- | --- |
+ 13: | Correctness | Every route returns the documented status codes | Vitest route tests, Playwright `api.spec.ts` |
+ 14: | Security | The revalidate secret cannot be bypassed; structured data cannot terminate its script | Vitest (`revalidate.test.ts`, `structuredData.test.ts`), Semgrep |
+ 15: | Accessibility | No axe violations on any page, full keyboard support | cypress-axe, pa11y, Vitest keyboard tests |
+ 16: | Performance | Lighthouse budgets in `lighthouserc.json` and `.github/workflows/budget.json` | Lighthouse CI |
+ 17: | Regression safety | Coverage at or above the floor in `vitest.config.mts` | Vitest coverage in CircleCI, Codecov |
+ 18: 
+ 19: ## 2. Test layers
+ 20: 
+ 21: | Layer | Tool | Owns these risks | Runs in |
+ 22: | --- | --- | --- | --- |
+ 23: | Static | TypeScript (`next build`), Prettier, Stylelint, ESLint | Type errors, style drift | `lint.yml`, every E2E workflow (build step) |
+ 24: | Architecture | Vitest (`src/__tests__/architecture`) | Layer violations, naming, test code leaking into production | `lint.yml`, CircleCI |
+ 25: | Unit / component | Vitest + React Testing Library (jsdom) | Component logic, rendering states, hooks, CMS data mapping | CircleCI (`pnpm test`) |
+ 26: | API / integration | Vitest with `@vitest-environment node` + `NextRequest` | Revalidate route status codes, authentication and cache invalidation | CircleCI (`pnpm test`) |
+ 27: | Component (browser) | Cypress component tests (`src/e2e/cypress/component`) | Rendering in a real browser engine | Cypress workflow |
+ 28: | Smoke + a11y | Cypress + cypress-axe (`src/e2e/cypress/e2e`) | A page fails to load, axe violations | `cypress.yml` (Chrome, Firefox, Edge) |
+ 29: | User journeys + HTTP | Playwright (`src/e2e/playwright`) | Broken flows, network failure handling, real HTTP pipeline | `playwright.yml` (Chromium, Firefox) |
+ 30: | Accessibility audit | pa11y | WCAG issues axe can miss on the built site | `pa11y.yml` |
+ 31: | Performance | Lighthouse CI | Performance, SEO and best-practice regressions | `lighthouse.yml` |
+ 32: | Security | Semgrep, CodeQL, Trivy, Gitleaks, Snyk | Vulnerable code patterns, CVEs, leaked secrets | `security.yml`, `codeql.yml`, `snyk-scan.yml` |
+ 33: 
+ 34: The pyramid is deliberately bottom-heavy: most checks are fast Vitest tests. E2E tests cover only what needs a real browser or server.
+ 35: 
+ 36: ## 3. Risk matrix
+ 37: 
+ 38: Likelihood and impact are rated 1 (low) to 3 (high). Risk = likelihood × impact.
+ 39: 
+ 40: | Area | Risk | L | I | Risk | Covered by |
+ 41: | --- | --- | --- | --- | --- | --- |
+ 42: | Contact form | User can't send the form, or gets no feedback on failure | 2 | 3 | **6** | Playwright `kontakt.spec.ts` (200, 500, abort, in-flight state), Vitest `ContactForm.test.tsx` |
+ 43: | Contact form | Invalid values reach EmailJS | 2 | 2 | 4 | Client-side Zod schema, Vitest `ContactForm.test.tsx`, Playwright validation cases |
+ 44: | Structured data | Invalid JSON or script injection in metadata | 1 | 3 | 3 | Vitest `structuredData.test.ts`, `StructuredData.test.tsx` |
+ 45: | Revalidate webhook | Unauthenticated cache purge (DoS / content tampering) | 1 | 3 | 3 | Vitest `revalidate.test.ts` (all 401 branches), Playwright negative cases |
+ 46: | Revalidate webhook | Wrong revalidation mode, so stale content stays live | 2 | 2 | 4 | Vitest `revalidate.test.ts` (mocked `next/cache`) |
+ 47: | CMS content fetching | Sanity is down or returns an unexpected shape, so a page crashes | 2 | 3 | **6** | Vitest `content.test.ts`, route `error.tsx` tests, ErrorBoundary tests |
+ 48: | Navigation / a11y | Keyboard trap, missing labels, contrast regressions | 2 | 2 | 4 | cypress-axe per page, pa11y, Vitest `KeyboardNavigation.test.tsx` |
+ 49: | Navigation / a11y | Broken links or mobile menu | 1 | 2 | 2 | Cypress `layout.cy.ts`, Vitest `Header`/`MobileMenu` tests |
+ 50: | Performance | Bundle growth or LCP regression | 2 | 2 | 4 | Lighthouse CI budgets |
+ 51: | Animations | Animation ignores `prefers-reduced-motion` or blocks interaction | 2 | 1 | 2 | Vitest animation tests (`FadeIn`, `Grow`, `MatrixCursor` …) |
+ 52: 
+ 53: Items with risk ≥ 6 must have tests at two layers (unit/API **and** E2E).
+ 54: 
+ 55: ## 4. Why both Cypress and Playwright
+ 56: 
+ 57: The two tools overlap, so each has a fixed job to avoid writing the same test twice:
+ 58: 
+ 59: | Tool | Responsibility |
+ 60: | --- | --- |
+ 61: | **Playwright** | Cross-browser user journeys, network mocking (`page.route`) and API/HTTP tests (the `request` fixture). |
+ 62: | **Cypress** | Component tests, accessibility (cypress-axe) and one smoke check per page. |
+ 63: 
+ 64: New tests go to the tool that owns the concern. Existing Cypress tests that predate this split are kept, but new journey or network tests belong in Playwright.
+ 65: 
+ 66: ## 5. Entry and exit criteria for merging
+ 67: 
+ 68: **Entry (a PR is ready for review when):**
+ 69: 
+ 70: - The change has tests at the layer(s) from section 2 that own the affected risk.
+ 71: - Every new Vitest test has `// Arrange`, `// Act`, `// Assert` comments.
+ 72: - Bug fixes include a regression test (section 7).
+ 73: 
+ 74: **Exit (a PR may be merged when all of these are green):**
+ 75: 
+ 76: | Check | Where |
+ 77: | --- | --- |
+ 78: | `pnpm format:check`, `pnpm lint:css`, architecture tests | `lint.yml` |
+ 79: | `pnpm test` with coverage at or above **statements 99, branches 91, functions 98, lines 99** | CircleCI |
+ 80: | `next build` (no type errors) | Playwright, Cypress, pa11y and Lighthouse workflows |
+ 81: | Playwright tests | `playwright.yml` |
+ 82: | Cypress smoke + a11y | `cypress.yml` |
+ 83: | pa11y and Lighthouse budgets | `pa11y.yml`, `lighthouse.yml` |
+ 84: | No new HIGH/CRITICAL security findings | `security.yml`, `codeql.yml` |
+ 85: 
+ 86: Coverage scope: `src/components/**`, `src/app/api/**` and `src/lib/structuredData.ts` (Matrix animation excluded). Never lower the floor; raise it when coverage improves.
+ 87: 
+ 88: The contact form sends directly through the browser EmailJS SDK and requires
+ 89: JavaScript. There is no custom form endpoint or CSRF token lifecycle to test.
+ 90: Client-side validation is a usability feature, not a server-side security boundary;
+ 91: EmailJS dashboard controls govern abuse prevention.
+ 92: 
+ 93: ## 6. Test data and mocking
+ 94: 
+ 95: - **Fixtures** live in `src/__mocks__/` (shared JSON for projects, hero, links, …) and next to the tests (for example `src/__tests__/Index/fixtures/`).
+ 96: - **Sanity:** Vitest mocks `@/lib/sanity/client` so no test calls the real CMS.
+ 97: - **EmailJS:** Vitest mocks `@emailjs/browser`. Playwright intercepts `**/api.emailjs.com/**` with `page.route`, so no real email is ever sent.
+ 98: - **`next/cache`:** mocked in the revalidate tests so the revalidation mode can be asserted.
+ 99: - **Secrets:** tests generate `REVALIDATE_SECRET` with `randomBytes` at runtime. Never commit a secret literal (Semgrep blocks it).
+100: - **Test inputs** use Norwegian data (names with æøå, 8-digit phone numbers) to match production validation.
+101: 
+102: ## 7. Defect management
+103: 
+104: **Severity** describes technical impact (set by the reporter). **Priority** describes how soon we fix it (set during triage). They are independent: a typo on the front page can be S4/P2, and a crash in a hidden dev page can be S2/P3.
+105: 
+106: | Severity | Meaning | Example |
+107: | --- | --- | --- |
+108: | S1 Critical | Site down, security hole, data loss | Revalidation authentication bypassed |
+109: | S2 Major | Core journey broken, no workaround | Contact form can't be sent |
+110: | S3 Minor | Broken with a workaround, or a single-page a11y/visual defect | Focus ring missing on one button |
+111: | S4 Trivial | Cosmetic | Typo, console warning |
+112: 
+113: | Priority | Meaning |
+114: | --- | --- |
+115: | P1 | Fix now, blocks release |
+116: | P2 | Next release |
+117: | P3 | Backlog |
+118: | P4 | Won't fix / nice to have |
+119: 
+120: **Lifecycle:** New → Triaged (severity + priority set) → In progress → In review (fix + regression test) → Done (merged and deployed). It goes to Won't fix only with a written reason.
+121: 
+122: **Rule:** every fixed bug gets a regression test that fails without the fix and passes with it. Link the test in the issue (the bug report template has a field for it).
+123: 
+124: ## 8. Environments
+125: 
+126: - **Local:** `pnpm test`, `pnpm dev` + `pnpm exec playwright test` / `pnpm cypress:open`.
+127: - **CI:** GitHub Actions for lint, E2E, a11y, performance and security. CircleCI for Vitest + coverage upload to Codecov.
+128: - E2E runs against a production build (`pnpm build`) wherever the workflow allows it, so the tests see the same CSP and bundling as production.
+129: 
+130: ## 9. Deliberately not tested
+131: 
+132: | What | Why |
+133: | --- | --- |
+134: | `Matrix.component.tsx` (canvas animation) | Purely visual canvas drawing with `requestAnimationFrame`; jsdom has no real canvas, so assertions would only test the mocks. Its helpers (`Matrix.utils`, renderer) *are* tested, and the component is excluded from coverage on purpose. |
+135: | The Sanity API itself | Third-party service with its own SLA. We test our handling of its responses (success, empty, error) with mocks, not Sanity's uptime or query engine. |
+136: | The EmailJS API itself | Same reasoning. We mock it and test our success, error and network-failure handling. Sending real emails from CI would cost quota and spam the inbox. |
+137: | Revalidate success paths in E2E | `REVALIDATE_SECRET` isn't set in CI, so E2E checks only the rejection paths. The success paths are covered by Vitest. |
+````
+
 ## File: public/favicon.svg
 ````xml
 1: <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" version="1.1" viewBox="0 0 160 145" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:1.41421"><path d="M11.142,45.302l45.301,-45.302c14.82,14.819 14.82,38.846 0,53.665l-45.301,45.303c-14.82,-14.82 -14.82,-38.847 0,-53.666l0,0Z" style="fill:#095684;fill-rule:nonzero"/><path d="M56.411,90.635l-14.562,-14.562l-30.74,-30.739c-10.09,10.091 -13.303,24.446 -9.654,37.261c1.712,6.006 4.923,11.676 9.654,16.405l45.302,45.301c14.819,-14.818 14.819,-38.846 0,-53.666l0,0Z" style="fill:#23b99a;fill-rule:nonzero"/><path d="M147.903,45.302l-45.301,-45.302c-14.819,14.819 -14.819,38.846 0,53.665l45.301,45.303c14.82,-14.82 14.82,-38.847 0,-53.666l0,0Z" style="fill:#23b99a;fill-rule:nonzero"/><path d="M102.635,90.635l14.562,-14.562l30.74,-30.739c10.089,10.091 13.302,24.446 9.653,37.261c-1.711,6.006 -4.924,11.676 -9.653,16.405l-45.302,45.301c-14.82,-14.818 -14.82,-38.846 0,-53.666l0,0Z" style="fill:#095684;fill-rule:nonzero"/><path d="M11.141,45.302l45.302,-45.302c14.82,14.819 14.82,38.846 0,53.665l-45.302,45.303c-14.819,-14.82 -14.819,-38.847 0,-53.666l0,0Z" style="fill:#095684;fill-rule:nonzero"/><path d="M56.411,90.635l-14.563,-14.562l-30.739,-30.739c-10.09,10.091 -13.303,24.446 -9.654,37.261c1.712,6.006 4.923,11.676 9.654,16.405l45.302,45.301c14.819,-14.818 14.819,-38.846 -0.001,-53.666l0,0Z" style="fill:#23b99a;fill-rule:nonzero"/><path d="M147.903,45.302l-45.301,-45.302c-14.82,14.819 -14.82,38.846 0,53.665l45.301,45.303c14.82,-14.82 14.82,-38.847 0,-53.666l0,0Z" style="fill:#23b99a;fill-rule:nonzero"/><path d="M102.635,90.635l14.561,-14.562l30.741,-30.739c10.089,10.091 13.302,24.446 9.652,37.261c-1.71,6.006 -4.923,11.676 -9.652,16.405l-45.303,45.301c-14.82,-14.818 -14.82,-38.846 0,-53.666l0,0Z" style="fill:#095684;fill-rule:nonzero"/></svg>
@@ -8942,6 +9083,18 @@ vitest.setup.ts
 8: }
 ````
 
+## File: src/app/kontakt/page.tsx
+````typescript
+1: import ContactForm from "@/components/Kontakt/ContactForm.component";
+2: import { Metadata } from "next/types";
+3: export const metadata: Metadata = {
+4:   title: "Kontakt - Dfweb",
+5: };
+6: export default function PostIndex() {
+7:   return <ContactForm />;
+8: }
+````
+
 ## File: src/app/prosjekter/error.tsx
 ````typescript
  1: "use client";
@@ -11052,6 +11205,152 @@ vitest.setup.ts
 19: export type FormData = z.infer<typeof formSchema>;
 ````
 
+## File: src/components/Kontakt/ContactForm.component.tsx
+````typescript
+  1: "use client";
+  2: import React, { useState } from "react";
+  3: import { useForm } from "react-hook-form";
+  4: import { zodResolver } from "@hookform/resolvers/zod";
+  5: import PageHeader from "@/components/UI/PageHeader.component";
+  6: import Button from "@/components/UI/Button.component";
+  7: import InputField from "@/components/UI/InputField.component";
+  8: import { formSchema, FormData } from "./config/formConfig";
+  9: interface ContactFormProps {
+ 10:   onSubmit?: (data: FormData) => Promise<string>;
+ 11:   initialResponse?: string;
+ 12: }
+ 13: /**
+ 14:  * ContactForm component - A complete contact form with EmailJS integration
+ 15:  * Handles both the form UI and submission logic in a single, clear component
+ 16:  */
+ 17: const ContactForm: React.FC<ContactFormProps> = ({
+ 18:   onSubmit: onSubmitProp,
+ 19:   initialResponse = "",
+ 20: }) => {
+ 21:   const [submittedResponse, setSubmittedResponse] = useState<string | null>(
+ 22:     null,
+ 23:   );
+ 24:   const serverResponse = submittedResponse ?? initialResponse;
+ 25:   const {
+ 26:     register,
+ 27:     handleSubmit,
+ 28:     formState: { errors, isSubmitting },
+ 29:   } = useForm<FormData>({
+ 30:     resolver: zodResolver(formSchema),
+ 31:   });
+ 32:   /**
+ 33:    * Default form submission handler using EmailJS.
+ 34:    * Dynamically imports @emailjs/browser only when the user submits,
+ 35:    * reducing the initial bundle size (Vercel React Best Practices Rule 2.2).
+ 36:    */
+ 37:   const defaultOnSubmit = async (data: FormData): Promise<string> => {
+ 38:     const EMAIL_API_KEY = process.env.NEXT_PUBLIC_EMAIL_API_KEY ?? "changeme";
+ 39:     const TEMPLATE_KEY =
+ 40:       process.env.NEXT_PUBLIC_EMAIL_TEMPLATE_KEY ?? "changeme";
+ 41:     const SERVICE_KEY = process.env.NEXT_PUBLIC_EMAIL_SERVICE_KEY ?? "changeme";
+ 42:     try {
+ 43:       const emailjs = (await import("@emailjs/browser")).default;
+ 44:       emailjs.init(EMAIL_API_KEY);
+ 45:       await emailjs.send(SERVICE_KEY, TEMPLATE_KEY, data);
+ 46:       return "Takk for din beskjed";
+ 47:     } catch {
+ 48:       return "Feil under sending av skjema";
+ 49:     }
+ 50:   };
+ 51:   const handleFormSubmit = async (data: FormData): Promise<void> => {
+ 52:     const submitHandler = onSubmitProp ?? defaultOnSubmit;
+ 53:     const message = await submitHandler(data);
+ 54:     setSubmittedResponse(message);
+ 55:   };
+ 56:   return (
+ 57:     <main data-testid="kontaktcontent" id="maincontent">
+ 58:       <div className="mt-32 bg-graybg">
+ 59:         <PageHeader>Kontakt</PageHeader>
+ 60:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
+ 61:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
+ 62:             <div className="p-4 mx-auto md:h-full mt-4 flex flex-col justify-center items-center min-h-[470px]">
+ 63:               <div className="p-2 md:p-6 pt-8">
+ 64:                 {serverResponse ? (
+ 65:                   <div aria-live="polite" aria-atomic="true">
+ 66:                     <h3 className="m-2 h-32 text-xl text-center text-gray-300">
+ 67:                       {serverResponse}
+ 68:                     </h3>
+ 69:                   </div>
+ 70:                 ) : (
+ 71:                   <div className="bg-gray-800 p-4 md:p-6 rounded-lg pt-8">
+ 72:                     <form
+ 73:                       id="contact-form"
+ 74:                       className="text-center"
+ 75:                       onSubmit={handleSubmit(handleFormSubmit)}
+ 76:                       aria-label="Contact Form"
+ 77:                       data-tool-name="submit_contact_form"
+ 78:                       data-tool-description="Submit a contact form to Dfweb with name, phone number, and message"
+ 79:                       data-tool-schema='{"type":"object","properties":{"navn":{"type":"string","description":"Full name","minLength":2,"maxLength":100,"pattern":"^[a-zA-ZæøåÆØÅ ]+$"},"telefon":{"type":"string","description":"Norwegian phone number (8 digits)","pattern":"^\\d{8}$"},"tekst":{"type":"string","description":"Message text","minLength":10,"maxLength":1000}},"required":["navn","telefon","tekst"],"additionalProperties":false}'
+ 80:                       data-tool-confirmation="required"
+ 81:                     >
+ 82:                       <fieldset>
+ 83:                         <legend className="text-center mx-auto text-xl mt-4 sr-only">
+ 84:                           Kontaktskjema
+ 85:                         </legend>
+ 86:                         <InputField<FormData>
+ 87:                           name="navn"
+ 88:                           label="Fullt navn"
+ 89:                           htmlFor="navn"
+ 90:                           register={register}
+ 91:                           error={errors.navn?.message}
+ 92:                           isRequired
+ 93:                           title="Vennligst bruk norske bokstaver"
+ 94:                           autoComplete="name"
+ 95:                           spellCheck={false}
+ 96:                         />
+ 97:                         <br />
+ 98:                         <InputField<FormData>
+ 99:                           name="telefon"
+100:                           label="Telefonnummer"
+101:                           htmlFor="telefon"
+102:                           register={register}
+103:                           error={errors.telefon?.message}
+104:                           isRequired
+105:                           title="Vennligst oppgi et gyldig telefonnummer"
+106:                           autoComplete="tel"
+107:                           inputMode="tel"
+108:                           spellCheck={false}
+109:                         />
+110:                         <br />
+111:                         <InputField<FormData>
+112:                           name="tekst"
+113:                           label="Hva ønsker du å si?"
+114:                           htmlFor="tekst"
+115:                           register={register}
+116:                           error={errors.tekst?.message}
+117:                           isRequired
+118:                           type="textarea"
+119:                           spellCheck={true}
+120:                         />
+121:                         <br />
+122:                       </fieldset>
+123:                       <div className="-mt-4">
+124:                         <Button
+125:                           loading={isSubmitting}
+126:                           data-testid="submit-button"
+127:                         >
+128:                           Send skjema
+129:                         </Button>
+130:                       </div>
+131:                     </form>
+132:                   </div>
+133:                 )}
+134:               </div>
+135:             </div>
+136:           </div>
+137:         </div>
+138:       </div>
+139:     </main>
+140:   );
+141: };
+142: export default ContactForm;
+````
+
 ## File: src/components/Layout/DesktopNavigation.component.tsx
 ````typescript
  1: import React from "react";
@@ -11456,6 +11755,21 @@ vitest.setup.ts
 48:   </MotionDiv>
 49: );
 50: export default NavigationLink;
+````
+
+## File: src/components/Layout/StructuredData.component.tsx
+````typescript
+ 1: import {
+ 2:   getStructuredData,
+ 3:   serializeStructuredData,
+ 4: } from "@/lib/structuredData";
+ 5: export default function StructuredData() {
+ 6:   return (
+ 7:     <script id="portfolio-structured-data" type="application/ld+json">
+ 8:       {serializeStructuredData(getStructuredData())}
+ 9:     </script>
+10:   );
+11: }
 ````
 
 ## File: src/components/UI/Button.component.tsx
@@ -12959,6 +13273,40 @@ vitest.setup.ts
 40: export function urlFor(source: NonNullable<Project["projectimage"]>) {
 41:   return builder.image(source);
 42: }
+````
+
+## File: src/lib/structuredData.ts
+````typescript
+ 1: /** Public portfolio identity, shared by the Person and WebSite graph nodes. */
+ 2: export function getStructuredData() {
+ 3:   const url = "https://www.dfweb.no";
+ 4:   const personId = `${url}/#person`;
+ 5:   return {
+ 6:     "@context": "https://schema.org",
+ 7:     "@graph": [
+ 8:       {
+ 9:         "@type": "Person",
+10:         "@id": personId,
+11:         name: "Daniel Fjeldstad",
+12:         url: `${url}/`,
+13:         jobTitle: "Frontendutvikler",
+14:         sameAs: ["https://github.com/w3bdesign"],
+15:       },
+16:       {
+17:         "@type": "WebSite",
+18:         "@id": `${url}/#website`,
+19:         name: "Dfweb",
+20:         url: `${url}/`,
+21:         inLanguage: "nb-NO",
+22:         author: { "@id": personId },
+23:       },
+24:     ],
+25:   };
+26: }
+27: /** Escape less-than signs so JSON cannot terminate its containing script. */
+28: export function serializeStructuredData(data: Record<string, unknown>): string {
+29:   return JSON.stringify(data).replace(/</g, "\\u003c");
+30: }
 ````
 
 ## File: src/stories/components/Animations/FadeIn.stories.tsx
@@ -20523,6 +20871,66 @@ vitest.setup.ts
 1: {}
 ````
 
+## File: vitest.config.mts
+````typescript
+ 1: import path from "node:path";
+ 2: import react from "@vitejs/plugin-react";
+ 3: import { configDefaults, defineConfig } from "vitest/config";
+ 4: 
+ 5: const root = import.meta.dirname;
+ 6: const fromRoot = (p: string) => path.resolve(root, p);
+ 7: 
+ 8: export default defineConfig({
+ 9:   plugins: [react()],
+10:   resolve: {
+11:     // Specific entries come first, because the first match wins.
+12:     alias: [
+13:       {
+14:         find: /^@portabletext\/react$/,
+15:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
+16:       },
+17:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
+18:       {
+19:         find: /^server-only$/,
+20:         replacement: fromRoot("src/__mocks__/server-only.ts"),
+21:       },
+22:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
+23:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
+24:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
+25:     ],
+26:   },
+27:   test: {
+28:     environment: "jsdom",
+29:     globals: true,
+30:     setupFiles: ["./vitest.setup.ts"],
+31:     include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
+32:     exclude: [...configDefaults.exclude, "src/e2e/**"],
+33:     coverage: {
+34:       provider: "v8",
+35:       // Components, API routes and structured data are covered by the test suite.
+36:       include: [
+37:         "src/components/**/*.{js,jsx,ts,tsx}",
+38:         "src/app/api/**/*.{js,ts}",
+39:         "src/lib/structuredData.ts",
+40:       ],
+41:       exclude: [
+42:         "src/components/Animations/Matrix.component.{js,jsx,ts,tsx}",
+43:         "src/components/Animations/types/**",
+44:       ],
+45:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
+46:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
+47:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
+48:       thresholds: {
+49:         statements: 99,
+50:         branches: 91,
+51:         functions: 98,
+52:         lines: 99,
+53:       },
+54:     },
+55:   },
+56: });
+````
+
 ## File: vitest.setup.ts
 ````typescript
   1: import "@testing-library/jest-dom/vitest";
@@ -20777,147 +21185,6 @@ vitest.setup.ts
 64:           format: table
 ````
 
-## File: DOCS/TEST-STRATEGY.md
-````markdown
-  1: # Test Strategy
-  2: 
-  3: This document describes how dfweb-v4 is tested: what we test, with which tool, where it runs and what must be green before merging. Hard rules are listed in the Enforced Rules table in [`AGENTS.md`](../AGENTS.md); this document explains why they exist.
-  4: 
-  5: ## 1. Scope and quality goals
-  6: 
-  7: **In scope:** the Next.js app in `src/` (pages, components, hooks, `lib`), the API routes in `src/app/api/`, the CSP and security headers in `next.config.ts`, and the CI pipelines.
-  8: 
-  9: **Out of scope:** the Sanity Studio in `studio/` (it has its own tooling) and the behaviour of third-party services (see section 9).
- 10: 
- 11: | Goal | Target | Measured by |
- 12: | --- | --- | --- |
- 13: | Correctness | Every route returns the documented status codes | Vitest route tests, Playwright `api.spec.ts` |
- 14: | Security | The revalidate secret cannot be bypassed; structured data cannot terminate its script | Vitest (`revalidate.test.ts`, `structuredData.test.ts`), Semgrep |
- 15: | Accessibility | No axe violations on any page, full keyboard support | cypress-axe, pa11y, Vitest keyboard tests |
- 16: | Performance | Lighthouse budgets in `lighthouserc.json` and `.github/workflows/budget.json` | Lighthouse CI |
- 17: | Regression safety | Coverage at or above the floor in `vitest.config.mts` | Vitest coverage in CircleCI, Codecov |
- 18: 
- 19: ## 2. Test layers
- 20: 
- 21: | Layer | Tool | Owns these risks | Runs in |
- 22: | --- | --- | --- | --- |
- 23: | Static | TypeScript (`next build`), Prettier, Stylelint, ESLint | Type errors, style drift | `lint.yml`, every E2E workflow (build step) |
- 24: | Architecture | Vitest (`src/__tests__/architecture`) | Layer violations, naming, test code leaking into production | `lint.yml`, CircleCI |
- 25: | Unit / component | Vitest + React Testing Library (jsdom) | Component logic, rendering states, hooks, CMS data mapping | CircleCI (`pnpm test`) |
- 26: | API / integration | Vitest with `@vitest-environment node` + `NextRequest` | Revalidate route status codes, authentication and cache invalidation | CircleCI (`pnpm test`) |
- 27: | Component (browser) | Cypress component tests (`src/e2e/cypress/component`) | Rendering in a real browser engine | Cypress workflow |
- 28: | Smoke + a11y | Cypress + cypress-axe (`src/e2e/cypress/e2e`) | A page fails to load, axe violations | `cypress.yml` (Chrome, Firefox, Edge) |
- 29: | User journeys + HTTP | Playwright (`src/e2e/playwright`) | Broken flows, network failure handling, real HTTP pipeline | `playwright.yml` (Chromium, Firefox) |
- 30: | Accessibility audit | pa11y | WCAG issues axe can miss on the built site | `pa11y.yml` |
- 31: | Performance | Lighthouse CI | Performance, SEO and best-practice regressions | `lighthouse.yml` |
- 32: | Security | Semgrep, CodeQL, Trivy, Gitleaks, Snyk | Vulnerable code patterns, CVEs, leaked secrets | `security.yml`, `codeql.yml`, `snyk-scan.yml` |
- 33: 
- 34: The pyramid is deliberately bottom-heavy: most checks are fast Vitest tests. E2E tests cover only what needs a real browser or server.
- 35: 
- 36: ## 3. Risk matrix
- 37: 
- 38: Likelihood and impact are rated 1 (low) to 3 (high). Risk = likelihood × impact.
- 39: 
- 40: | Area | Risk | L | I | Risk | Covered by |
- 41: | --- | --- | --- | --- | --- | --- |
- 42: | Contact form | User can't send the form, or gets no feedback on failure | 2 | 3 | **6** | Playwright `kontakt.spec.ts` (200, 500, abort, in-flight state), Vitest `ContactForm.test.tsx` |
- 43: | Contact form | Invalid values reach EmailJS | 2 | 2 | 4 | Client-side Zod schema, Vitest `ContactForm.test.tsx`, Playwright validation cases |
- 44: | Structured data | Invalid JSON or script injection in metadata | 1 | 3 | 3 | Vitest `structuredData.test.ts`, `StructuredData.test.tsx` |
- 45: | Revalidate webhook | Unauthenticated cache purge (DoS / content tampering) | 1 | 3 | 3 | Vitest `revalidate.test.ts` (all 401 branches), Playwright negative cases |
- 46: | Revalidate webhook | Wrong revalidation mode, so stale content stays live | 2 | 2 | 4 | Vitest `revalidate.test.ts` (mocked `next/cache`) |
- 47: | CMS content fetching | Sanity is down or returns an unexpected shape, so a page crashes | 2 | 3 | **6** | Vitest `content.test.ts`, route `error.tsx` tests, ErrorBoundary tests |
- 48: | Navigation / a11y | Keyboard trap, missing labels, contrast regressions | 2 | 2 | 4 | cypress-axe per page, pa11y, Vitest `KeyboardNavigation.test.tsx` |
- 49: | Navigation / a11y | Broken links or mobile menu | 1 | 2 | 2 | Cypress `layout.cy.ts`, Vitest `Header`/`MobileMenu` tests |
- 50: | Performance | Bundle growth or LCP regression | 2 | 2 | 4 | Lighthouse CI budgets |
- 51: | Animations | Animation ignores `prefers-reduced-motion` or blocks interaction | 2 | 1 | 2 | Vitest animation tests (`FadeIn`, `Grow`, `MatrixCursor` …) |
- 52: 
- 53: Items with risk ≥ 6 must have tests at two layers (unit/API **and** E2E).
- 54: 
- 55: ## 4. Why both Cypress and Playwright
- 56: 
- 57: The two tools overlap, so each has a fixed job to avoid writing the same test twice:
- 58: 
- 59: | Tool | Responsibility |
- 60: | --- | --- |
- 61: | **Playwright** | Cross-browser user journeys, network mocking (`page.route`) and API/HTTP tests (the `request` fixture). |
- 62: | **Cypress** | Component tests, accessibility (cypress-axe) and one smoke check per page. |
- 63: 
- 64: New tests go to the tool that owns the concern. Existing Cypress tests that predate this split are kept, but new journey or network tests belong in Playwright.
- 65: 
- 66: ## 5. Entry and exit criteria for merging
- 67: 
- 68: **Entry (a PR is ready for review when):**
- 69: 
- 70: - The change has tests at the layer(s) from section 2 that own the affected risk.
- 71: - Every new Vitest test has `// Arrange`, `// Act`, `// Assert` comments.
- 72: - Bug fixes include a regression test (section 7).
- 73: 
- 74: **Exit (a PR may be merged when all of these are green):**
- 75: 
- 76: | Check | Where |
- 77: | --- | --- |
- 78: | `pnpm format:check`, `pnpm lint:css`, architecture tests | `lint.yml` |
- 79: | `pnpm test` with coverage at or above **statements 99, branches 91, functions 98, lines 99** | CircleCI |
- 80: | `next build` (no type errors) | Playwright, Cypress, pa11y and Lighthouse workflows |
- 81: | Playwright tests | `playwright.yml` |
- 82: | Cypress smoke + a11y | `cypress.yml` |
- 83: | pa11y and Lighthouse budgets | `pa11y.yml`, `lighthouse.yml` |
- 84: | No new HIGH/CRITICAL security findings | `security.yml`, `codeql.yml` |
- 85: 
- 86: Coverage scope: `src/components/**`, `src/app/api/**` and `src/lib/structuredData.ts` (Matrix animation excluded). Never lower the floor; raise it when coverage improves.
- 87: 
- 88: The contact form sends directly through the browser EmailJS SDK and requires
- 89: JavaScript. There is no custom form endpoint or CSRF token lifecycle to test.
- 90: Client-side validation is a usability feature, not a server-side security boundary;
- 91: EmailJS dashboard controls govern abuse prevention.
- 92: 
- 93: ## 6. Test data and mocking
- 94: 
- 95: - **Fixtures** live in `src/__mocks__/` (shared JSON for projects, hero, links, …) and next to the tests (for example `src/__tests__/Index/fixtures/`).
- 96: - **Sanity:** Vitest mocks `@/lib/sanity/client` so no test calls the real CMS.
- 97: - **EmailJS:** Vitest mocks `@emailjs/browser`. Playwright intercepts `**/api.emailjs.com/**` with `page.route`, so no real email is ever sent.
- 98: - **`next/cache`:** mocked in the revalidate tests so the revalidation mode can be asserted.
- 99: - **Secrets:** tests generate `REVALIDATE_SECRET` with `randomBytes` at runtime. Never commit a secret literal (Semgrep blocks it).
-100: - **Test inputs** use Norwegian data (names with æøå, 8-digit phone numbers) to match production validation.
-101: 
-102: ## 7. Defect management
-103: 
-104: **Severity** describes technical impact (set by the reporter). **Priority** describes how soon we fix it (set during triage). They are independent: a typo on the front page can be S4/P2, and a crash in a hidden dev page can be S2/P3.
-105: 
-106: | Severity | Meaning | Example |
-107: | --- | --- | --- |
-108: | S1 Critical | Site down, security hole, data loss | Revalidation authentication bypassed |
-109: | S2 Major | Core journey broken, no workaround | Contact form can't be sent |
-110: | S3 Minor | Broken with a workaround, or a single-page a11y/visual defect | Focus ring missing on one button |
-111: | S4 Trivial | Cosmetic | Typo, console warning |
-112: 
-113: | Priority | Meaning |
-114: | --- | --- |
-115: | P1 | Fix now, blocks release |
-116: | P2 | Next release |
-117: | P3 | Backlog |
-118: | P4 | Won't fix / nice to have |
-119: 
-120: **Lifecycle:** New → Triaged (severity + priority set) → In progress → In review (fix + regression test) → Done (merged and deployed). It goes to Won't fix only with a written reason.
-121: 
-122: **Rule:** every fixed bug gets a regression test that fails without the fix and passes with it. Link the test in the issue (the bug report template has a field for it).
-123: 
-124: ## 8. Environments
-125: 
-126: - **Local:** `pnpm test`, `pnpm dev` + `pnpm exec playwright test` / `pnpm cypress:open`.
-127: - **CI:** GitHub Actions for lint, E2E, a11y, performance and security. CircleCI for Vitest + coverage upload to Codecov.
-128: - E2E runs against a production build (`pnpm build`) wherever the workflow allows it, so the tests see the same CSP and bundling as production.
-129: 
-130: ## 9. Deliberately not tested
-131: 
-132: | What | Why |
-133: | --- | --- |
-134: | `Matrix.component.tsx` (canvas animation) | Purely visual canvas drawing with `requestAnimationFrame`; jsdom has no real canvas, so assertions would only test the mocks. Its helpers (`Matrix.utils`, renderer) *are* tested, and the component is excluded from coverage on purpose. |
-135: | The Sanity API itself | Third-party service with its own SLA. We test our handling of its responses (success, empty, error) with mocks, not Sanity's uptime or query engine. |
-136: | The EmailJS API itself | Same reasoning. We mock it and test our success, error and network-failure handling. Sending real emails from CI would cost quota and spam the inbox. |
-137: | Revalidate success paths in E2E | `REVALIDATE_SECRET` isn't set in CI, so E2E checks only the rejection paths. The success paths are covered by Vitest. |
-````
-
 ## File: src/__tests__/Animations/TestAnimation.test.tsx
 ````typescript
  1: /**
@@ -20992,18 +21259,6 @@ vitest.setup.ts
 19: });
 ````
 
-## File: src/app/kontakt/page.tsx
-````typescript
-1: import ContactForm from "@/components/Kontakt/ContactForm.component";
-2: import { Metadata } from "next/types";
-3: export const metadata: Metadata = {
-4:   title: "Kontakt - Dfweb",
-5: };
-6: export default function PostIndex() {
-7:   return <ContactForm />;
-8: }
-````
-
 ## File: src/components/Animations/types/Animations.types.ts
 ````typescript
  1: import { ReactNode } from "react";
@@ -21024,167 +21279,6 @@ vitest.setup.ts
 16:   easing?: [number, number, number, number];
 17:   children: ReactNode;
 18: }
-````
-
-## File: src/components/Kontakt/ContactForm.component.tsx
-````typescript
-  1: "use client";
-  2: import React, { useState } from "react";
-  3: import { useForm } from "react-hook-form";
-  4: import { zodResolver } from "@hookform/resolvers/zod";
-  5: import PageHeader from "@/components/UI/PageHeader.component";
-  6: import Button from "@/components/UI/Button.component";
-  7: import InputField from "@/components/UI/InputField.component";
-  8: import { formSchema, FormData } from "./config/formConfig";
-  9: interface ContactFormProps {
- 10:   onSubmit?: (data: FormData) => Promise<string>;
- 11:   initialResponse?: string;
- 12: }
- 13: /**
- 14:  * ContactForm component - A complete contact form with EmailJS integration
- 15:  * Handles both the form UI and submission logic in a single, clear component
- 16:  */
- 17: const ContactForm: React.FC<ContactFormProps> = ({
- 18:   onSubmit: onSubmitProp,
- 19:   initialResponse = "",
- 20: }) => {
- 21:   const [submittedResponse, setSubmittedResponse] = useState<string | null>(
- 22:     null,
- 23:   );
- 24:   const serverResponse = submittedResponse ?? initialResponse;
- 25:   const {
- 26:     register,
- 27:     handleSubmit,
- 28:     formState: { errors, isSubmitting },
- 29:   } = useForm<FormData>({
- 30:     resolver: zodResolver(formSchema),
- 31:   });
- 32:   /**
- 33:    * Default form submission handler using EmailJS.
- 34:    * Dynamically imports @emailjs/browser only when the user submits,
- 35:    * reducing the initial bundle size (Vercel React Best Practices Rule 2.2).
- 36:    */
- 37:   const defaultOnSubmit = async (data: FormData): Promise<string> => {
- 38:     const EMAIL_API_KEY = process.env.NEXT_PUBLIC_EMAIL_API_KEY ?? "changeme";
- 39:     const TEMPLATE_KEY =
- 40:       process.env.NEXT_PUBLIC_EMAIL_TEMPLATE_KEY ?? "changeme";
- 41:     const SERVICE_KEY = process.env.NEXT_PUBLIC_EMAIL_SERVICE_KEY ?? "changeme";
- 42:     try {
- 43:       const emailjs = (await import("@emailjs/browser")).default;
- 44:       emailjs.init(EMAIL_API_KEY);
- 45:       await emailjs.send(SERVICE_KEY, TEMPLATE_KEY, data);
- 46:       return "Takk for din beskjed";
- 47:     } catch {
- 48:       return "Feil under sending av skjema";
- 49:     }
- 50:   };
- 51:   const handleFormSubmit = async (data: FormData): Promise<void> => {
- 52:     const submitHandler = onSubmitProp ?? defaultOnSubmit;
- 53:     const message = await submitHandler(data);
- 54:     setSubmittedResponse(message);
- 55:   };
- 56:   return (
- 57:     <main data-testid="kontaktcontent" id="maincontent">
- 58:       <div className="mt-32 bg-graybg">
- 59:         <PageHeader>Kontakt</PageHeader>
- 60:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
- 61:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
- 62:             <div className="p-4 mx-auto md:h-full mt-4 flex flex-col justify-center items-center min-h-[470px]">
- 63:               <div className="p-2 md:p-6 pt-8">
- 64:                 {serverResponse ? (
- 65:                   <div aria-live="polite" aria-atomic="true">
- 66:                     <h3 className="m-2 h-32 text-xl text-center text-gray-300">
- 67:                       {serverResponse}
- 68:                     </h3>
- 69:                   </div>
- 70:                 ) : (
- 71:                   <div className="bg-gray-800 p-4 md:p-6 rounded-lg pt-8">
- 72:                     <form
- 73:                       id="contact-form"
- 74:                       className="text-center"
- 75:                       onSubmit={handleSubmit(handleFormSubmit)}
- 76:                       aria-label="Contact Form"
- 77:                       data-tool-name="submit_contact_form"
- 78:                       data-tool-description="Submit a contact form to Dfweb with name, phone number, and message"
- 79:                       data-tool-schema='{"type":"object","properties":{"navn":{"type":"string","description":"Full name","minLength":2,"maxLength":100,"pattern":"^[a-zA-ZæøåÆØÅ ]+$"},"telefon":{"type":"string","description":"Norwegian phone number (8 digits)","pattern":"^\\d{8}$"},"tekst":{"type":"string","description":"Message text","minLength":10,"maxLength":1000}},"required":["navn","telefon","tekst"],"additionalProperties":false}'
- 80:                       data-tool-confirmation="required"
- 81:                     >
- 82:                       <fieldset>
- 83:                         <legend className="text-center mx-auto text-xl mt-4 sr-only">
- 84:                           Kontaktskjema
- 85:                         </legend>
- 86:                         <InputField<FormData>
- 87:                           name="navn"
- 88:                           label="Fullt navn"
- 89:                           htmlFor="navn"
- 90:                           register={register}
- 91:                           error={errors.navn?.message}
- 92:                           isRequired
- 93:                           title="Vennligst bruk norske bokstaver"
- 94:                           autoComplete="name"
- 95:                           spellCheck={false}
- 96:                         />
- 97:                         <br />
- 98:                         <InputField<FormData>
- 99:                           name="telefon"
-100:                           label="Telefonnummer"
-101:                           htmlFor="telefon"
-102:                           register={register}
-103:                           error={errors.telefon?.message}
-104:                           isRequired
-105:                           title="Vennligst oppgi et gyldig telefonnummer"
-106:                           autoComplete="tel"
-107:                           inputMode="tel"
-108:                           spellCheck={false}
-109:                         />
-110:                         <br />
-111:                         <InputField<FormData>
-112:                           name="tekst"
-113:                           label="Hva ønsker du å si?"
-114:                           htmlFor="tekst"
-115:                           register={register}
-116:                           error={errors.tekst?.message}
-117:                           isRequired
-118:                           type="textarea"
-119:                           spellCheck={true}
-120:                         />
-121:                         <br />
-122:                       </fieldset>
-123:                       <div className="-mt-4">
-124:                         <Button
-125:                           loading={isSubmitting}
-126:                           data-testid="submit-button"
-127:                         >
-128:                           Send skjema
-129:                         </Button>
-130:                       </div>
-131:                     </form>
-132:                   </div>
-133:                 )}
-134:               </div>
-135:             </div>
-136:           </div>
-137:         </div>
-138:       </div>
-139:     </main>
-140:   );
-141: };
-142: export default ContactForm;
-````
-
-## File: src/components/Layout/StructuredData.component.tsx
-````typescript
- 1: import {
- 2:   getStructuredData,
- 3:   serializeStructuredData,
- 4: } from "@/lib/structuredData";
- 5: export default function StructuredData() {
- 6:   return (
- 7:     <script id="portfolio-structured-data" type="application/ld+json">
- 8:       {serializeStructuredData(getStructuredData())}
- 9:     </script>
-10:   );
-11: }
 ````
 
 ## File: src/components/Prosjekter/ProsjektCard.component.tsx
@@ -21301,40 +21395,6 @@ vitest.setup.ts
 20:     expect(response.status()).toBe(401);
 21:   });
 22: });
-````
-
-## File: src/lib/structuredData.ts
-````typescript
- 1: /** Public portfolio identity, shared by the Person and WebSite graph nodes. */
- 2: export function getStructuredData() {
- 3:   const url = "https://www.dfweb.no";
- 4:   const personId = `${url}/#person`;
- 5:   return {
- 6:     "@context": "https://schema.org",
- 7:     "@graph": [
- 8:       {
- 9:         "@type": "Person",
-10:         "@id": personId,
-11:         name: "Daniel Fjeldstad",
-12:         url: `${url}/`,
-13:         jobTitle: "Frontendutvikler",
-14:         sameAs: ["https://github.com/w3bdesign"],
-15:       },
-16:       {
-17:         "@type": "WebSite",
-18:         "@id": `${url}/#website`,
-19:         name: "Dfweb",
-20:         url: `${url}/`,
-21:         inLanguage: "nb-NO",
-22:         author: { "@id": personId },
-23:       },
-24:     ],
-25:   };
-26: }
-27: /** Escape less-than signs so JSON cannot terminate its containing script. */
-28: export function serializeStructuredData(data: Record<string, unknown>): string {
-29:   return JSON.stringify(data).replace(/</g, "\\u003c");
-30: }
 ````
 
 ## File: studio/.snyk
@@ -21458,66 +21518,6 @@ vitest.setup.ts
 73: /plans
 74: /DOCS/IMPROVEMENT
 75: *.log
-````
-
-## File: vitest.config.mts
-````typescript
- 1: import path from "node:path";
- 2: import react from "@vitejs/plugin-react";
- 3: import { configDefaults, defineConfig } from "vitest/config";
- 4: 
- 5: const root = import.meta.dirname;
- 6: const fromRoot = (p: string) => path.resolve(root, p);
- 7: 
- 8: export default defineConfig({
- 9:   plugins: [react()],
-10:   resolve: {
-11:     // Specific entries come first, because the first match wins.
-12:     alias: [
-13:       {
-14:         find: /^@portabletext\/react$/,
-15:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
-16:       },
-17:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
-18:       {
-19:         find: /^server-only$/,
-20:         replacement: fromRoot("src/__mocks__/server-only.ts"),
-21:       },
-22:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
-23:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
-24:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
-25:     ],
-26:   },
-27:   test: {
-28:     environment: "jsdom",
-29:     globals: true,
-30:     setupFiles: ["./vitest.setup.ts"],
-31:     include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
-32:     exclude: [...configDefaults.exclude, "src/e2e/**"],
-33:     coverage: {
-34:       provider: "v8",
-35:       // Components, API routes and structured data are covered by the test suite.
-36:       include: [
-37:         "src/components/**/*.{js,jsx,ts,tsx}",
-38:         "src/app/api/**/*.{js,ts}",
-39:         "src/lib/structuredData.ts",
-40:       ],
-41:       exclude: [
-42:         "src/components/Animations/Matrix.component.{js,jsx,ts,tsx}",
-43:         "src/components/Animations/types/**",
-44:       ],
-45:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
-46:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
-47:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
-48:       thresholds: {
-49:         statements: 99,
-50:         branches: 91,
-51:         functions: 98,
-52:         lines: 99,
-53:       },
-54:     },
-55:   },
-56: });
 ````
 
 ## File: src/__tests__/Animations/SlideUpInScroll.test.tsx
@@ -22137,71 +22137,6 @@ vitest.setup.ts
 50:   - dompurify@3.5.1
 ````
 
-## File: src/components/Animations/SlideUpInScroll.component.tsx
-````typescript
- 1: "use client";
- 2: import { useMemo } from "react";
- 3: import { Variants } from "motion/react";
- 4: import * as m from "motion/react-m";
- 5: import { ISlideUpProps } from "./types/Animations.types";
- 6: /** ease-out-quart: fast start, smooth exponential deceleration, no overshoot */
- 7: const EASE_OUT_QUART: [number, number, number, number] = [0.25, 1, 0.5, 1];
- 8: /**
- 9:  * Creates fade/slide-in variants with an optional stagger delay for coordinated group animations.
-10:  * @param {number} delay - Delay in seconds before the animation starts
-11:  * @returns {Variants} Motion variants with the specified delay
-12:  */
-13: function createSlideUpVariants(delay: number): Variants {
-14:   return {
-15:     offscreen: {
-16:       y: 15,
-17:       opacity: 0,
-18:     },
-19:     onscreen: {
-20:       y: 0,
-21:       opacity: 1,
-22:       transition: {
-23:         ease: EASE_OUT_QUART,
-24:         duration: 0.6,
-25:         delay,
-26:       },
-27:     },
-28:   };
-29: }
-30: /**
-31:  * Fade and slide content up when it becomes visible in viewport
-32:  * @function SlideUpInScroll
-33:  * @param {ReactNode} children - Children content to render
-34:  * @param {string} cssClass - CSS classes to apply to component
-35:  * @param {"some" | "all" | number} viewAmount - Amount of component needed to be visible before animating
-36:  * @param {boolean} instant - Whether to animate instantly without scroll trigger
-37:  * @param {number} delay - Stagger delay in seconds for coordinated group animations
-38:  * @returns {JSX.Element} - Rendered component
-39:  */
-40: const SlideUpInScroll = ({
-41:   children,
-42:   cssClass,
-43:   viewAmount,
-44:   instant,
-45:   delay = 0,
-46: }: ISlideUpProps) => {
-47:   const variants = useMemo(() => createSlideUpVariants(delay), [delay]);
-48:   return (
-49:     <m.div
-50:       initial="offscreen"
-51:       animate={instant ? "onscreen" : undefined}
-52:       whileInView={instant ? undefined : "onscreen"}
-53:       viewport={instant ? undefined : { once: true, amount: viewAmount ?? 0.2 }}
-54:       className={cssClass}
-55:       data-testid="slideupinscroll"
-56:     >
-57:       <m.div variants={variants}>{children}</m.div>
-58:     </m.div>
-59:   );
-60: };
-61: export default SlideUpInScroll;
-````
-
 ## File: README.md
 ````markdown
   1: # Dfweb.no Portfolio Version 4
@@ -22419,6 +22354,71 @@ vitest.setup.ts
 213:   - Tests will fail if AAA pattern is not followed
 ````
 
+## File: src/components/Animations/SlideUpInScroll.component.tsx
+````typescript
+ 1: "use client";
+ 2: import { useMemo } from "react";
+ 3: import { Variants } from "motion/react";
+ 4: import * as m from "motion/react-m";
+ 5: import { ISlideUpProps } from "./types/Animations.types";
+ 6: /** ease-out-quart: fast start, smooth exponential deceleration, no overshoot */
+ 7: const EASE_OUT_QUART: [number, number, number, number] = [0.25, 1, 0.5, 1];
+ 8: /**
+ 9:  * Creates fade/slide-in variants with an optional stagger delay for coordinated group animations.
+10:  * @param {number} delay - Delay in seconds before the animation starts
+11:  * @returns {Variants} Motion variants with the specified delay
+12:  */
+13: function createSlideUpVariants(delay: number): Variants {
+14:   return {
+15:     offscreen: {
+16:       y: 15,
+17:       opacity: 0,
+18:     },
+19:     onscreen: {
+20:       y: 0,
+21:       opacity: 1,
+22:       transition: {
+23:         ease: EASE_OUT_QUART,
+24:         duration: 0.6,
+25:         delay,
+26:       },
+27:     },
+28:   };
+29: }
+30: /**
+31:  * Fade and slide content up when it becomes visible in viewport
+32:  * @function SlideUpInScroll
+33:  * @param {ReactNode} children - Children content to render
+34:  * @param {string} cssClass - CSS classes to apply to component
+35:  * @param {"some" | "all" | number} viewAmount - Amount of component needed to be visible before animating
+36:  * @param {boolean} instant - Whether to animate instantly without scroll trigger
+37:  * @param {number} delay - Stagger delay in seconds for coordinated group animations
+38:  * @returns {JSX.Element} - Rendered component
+39:  */
+40: const SlideUpInScroll = ({
+41:   children,
+42:   cssClass,
+43:   viewAmount,
+44:   instant,
+45:   delay = 0,
+46: }: ISlideUpProps) => {
+47:   const variants = useMemo(() => createSlideUpVariants(delay), [delay]);
+48:   return (
+49:     <m.div
+50:       initial="offscreen"
+51:       animate={instant ? "onscreen" : undefined}
+52:       whileInView={instant ? undefined : "onscreen"}
+53:       viewport={instant ? undefined : { once: true, amount: viewAmount ?? 0.2 }}
+54:       className={cssClass}
+55:       data-testid="slideupinscroll"
+56:     >
+57:       <m.div variants={variants}>{children}</m.div>
+58:     </m.div>
+59:   );
+60: };
+61: export default SlideUpInScroll;
+````
+
 ## File: src/app/layout.tsx
 ````typescript
  1: import type { Metadata } from "next";
@@ -22629,7 +22629,7 @@ vitest.setup.ts
 67:     "cypress-axe": "^1.7.0",
 68:     "eslint": "10.9.1",
 69:     "eslint-config-next": "16.3.3",
-70:     "eslint-config-prettier": "^10.1.8",
+70:     "eslint-config-prettier": "^10.1.9",
 71:     "eslint-plugin-jsx-a11y": "^6.10.2",
 72:     "eslint-plugin-prettier": "^5.5.7",
 73:     "eslint-plugin-react": "^7.37.5",
