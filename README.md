@@ -60,7 +60,6 @@ Sanity.io and Typescript.
 - React testing library for unit testing
 - Cypress for E2E testing
 - Playwright for cross-browser E2E testing
-- Contact form sent directly from the browser with EmailJS (requires JavaScript)
 - Polymorphic components
 - Automatic sitemap generation in [`src/app/sitemap.ts`](src/app/sitemap.ts)
 - Person and WebSite JSON-LD structured data shared across pages
