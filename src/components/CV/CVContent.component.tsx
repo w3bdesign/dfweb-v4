@@ -55,7 +55,12 @@ const CVContent = ({ cvData }: { cvData: Cv }) => {
                     <Tabs tabs={tabs} />
                   </div>
                   <div className="mx-auto text-center mt-8">
-                    <Button href="./cv2.pdf" renderAs="a" type="button">
+                    <Button
+                      href="/Daniel-Fjeldstad-CV.pdf"
+                      download="Daniel-Fjeldstad-CV.pdf"
+                      renderAs="a"
+                      type="button"
+                    >
                       Last ned PDF
                     </Button>
                   </div>
@@ -63,7 +68,12 @@ const CVContent = ({ cvData }: { cvData: Cv }) => {
 
                 {/* Mobile: download button only */}
                 <div className="flex sm:hidden justify-center py-8">
-                  <Button href="./cv2.pdf" renderAs="a" type="button">
+                  <Button
+                    href="/Daniel-Fjeldstad-CV.pdf"
+                    download="Daniel-Fjeldstad-CV.pdf"
+                    renderAs="a"
+                    type="button"
+                  >
                     Last ned PDF
                   </Button>
                 </div>
