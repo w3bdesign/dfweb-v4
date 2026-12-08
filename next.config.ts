@@ -50,15 +50,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async redirects() {
-    return [
-      {
-        source: "/cv2.pdf",
-        destination: "/Daniel-Fjeldstad-CV.pdf",
-        permanent: true,
-      },
-    ];
-  },
   async headers() {
     return [
       {
