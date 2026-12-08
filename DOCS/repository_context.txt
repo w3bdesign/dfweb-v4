@@ -498,55 +498,6 @@ vitest.setup.ts
 15: ]
 ````
 
-## File: .github/workflows/cypress.yml
-````yaml
- 1: name: Cypress Tests
- 2: on: [push]
- 3: permissions:
- 4:   contents: read
- 5: jobs:
- 6:   cypress-run:
- 7:     runs-on: ubuntu-24.04
- 8:     timeout-minutes: 30   
- 9:     strategy:
-10:       fail-fast: false
-11:       matrix:
-12:         browser: [chrome, firefox, edge]
-13:     steps:
-14:       - name: Checkout
-15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-16:       - name: Install pnpm
-17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
-18:       - name: Setup Node.js
-19:         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-20:         with:
-21:           node-version: 26
-22:           cache: "pnpm"
-23:           cache-dependency-path: pnpm-lock.yaml
-24:       - name: Cache Cypress binary
-25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-26:         with:
-27:           path: ~/.cache/Cypress
-28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
-29:       - name: Install dependencies
-30:         run: pnpm install --frozen-lockfile --ignore-scripts
-31:       - name: Verify and install Cypress binary
-32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
-33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
-34:         # NOT a package-manager install running third-party lifecycle scripts.
-35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
-36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
-37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
-38:       - name: Build the project
-39:         run: pnpm build
-40:       - name: Start the application
-41:         run: pnpm dev &
-42:       - name: Wait for the application to be ready
-43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
-44:       - name: Run Cypress tests
-45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
-````
-
 ## File: .github/workflows/lighthouse.yml
 ````yaml
  1: name: Lighthouse CI
@@ -5716,6 +5667,158 @@ vitest.setup.ts
 44: });
 ````
 
+## File: src/__tests__/Animations/SlideUpInScroll.test.tsx
+````typescript
+ 1: import { render, screen } from "@testing-library/react";
+ 2: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
+ 3: import React from "react";
+ 4: // Mock framer-motion
+ 5: vi.mock("motion/react-m", () => ({
+ 6:   div: ({
+ 7:     children,
+ 8:     className,
+ 9:     "data-testid": testId,
+10:   }: {
+11:     children: React.ReactNode;
+12:     className: string;
+13:     "data-testid": string;
+14:   }) => (
+15:     <div className={className} data-testid={testId}>
+16:       {children}
+17:     </div>
+18:   ),
+19: }));
+20: vi.mock("motion/react", () => ({
+21:   Variants: {},
+22: }));
+23: /**
+24:  * Helper to render SlideUpInScroll and assert element + content are present.
+25:  */
+26: function renderAndAssertSlideUpInScroll(
+27:   props: Partial<React.ComponentProps<typeof SlideUpInScroll>> = {},
+28:   testContent = "Test content",
+29: ) {
+30:   // Arrange & Act
+31:   const result = render(
+32:     <SlideUpInScroll {...props}>
+33:       <div>{testContent}</div>
+34:     </SlideUpInScroll>,
+35:   );
+36:   // Assert
+37:   const element = screen.getByTestId("slideupinscroll");
+38:   expect(element).toBeInTheDocument();
+39:   expect(screen.getByText(testContent)).toBeInTheDocument();
+40:   return { element, ...result };
+41: }
+42: describe("SlideUpInScroll", () => {
+43:   it("renders children content", () => {
+44:     // Arrange
+45:     const testContent = "Test content";
+46:     // Act
+47:     render(
+48:       <SlideUpInScroll>
+49:         <div>{testContent}</div>
+50:       </SlideUpInScroll>,
+51:     );
+52:     // Assert
+53:     expect(screen.getByText(testContent)).toBeInTheDocument();
+54:   });
+55:   it("applies custom CSS class", () => {
+56:     // Arrange
+57:     const testClass = "test-class";
+58:     // Act
+59:     render(
+60:       <SlideUpInScroll cssClass={testClass}>
+61:         <div>Test content</div>
+62:       </SlideUpInScroll>,
+63:     );
+64:     // Assert
+65:     expect(screen.getByTestId("slideupinscroll")).toHaveClass(testClass);
+66:   });
+67:   it("configures viewport with default amount when viewAmount not provided", () => {
+68:     // Arrange & Act & Assert
+69:     renderAndAssertSlideUpInScroll();
+70:   });
+71:   it("configures viewport with custom amount when viewAmount provided", () => {
+72:     // Arrange & Act & Assert
+73:     renderAndAssertSlideUpInScroll({ viewAmount: 0.5 });
+74:   });
+75:   it("configures for instant animation when instant prop is true", () => {
+76:     // Arrange & Act & Assert
+77:     renderAndAssertSlideUpInScroll({ instant: true });
+78:   });
+79:   it("handles all viewport amount types", () => {
+80:     // Arrange
+81:     const amounts: Array<"some" | "all" | number> = ["some", "all", 0.7];
+82:     amounts.forEach((amount) => {
+83:       // Act
+84:       const { unmount } = render(
+85:         <SlideUpInScroll viewAmount={amount}>
+86:           <div>Test content</div>
+87:         </SlideUpInScroll>,
+88:       );
+89:       // Assert
+90:       const element = screen.getByTestId("slideupinscroll");
+91:       expect(element).toBeInTheDocument();
+92:       expect(screen.getByText("Test content")).toBeInTheDocument();
+93:       // Cleanup
+94:       unmount();
+95:     });
+96:   });
+97: });
+````
+
+## File: src/__tests__/Animations/TestAnimation.test.tsx
+````typescript
+ 1: /**
+ 2:  * @vitest-environment jsdom
+ 3:  */
+ 4: import React from "react";
+ 5: import { render, screen } from "@testing-library/react";
+ 6: import { mockIntersectionObserver } from "jsdom-testing-mocks";
+ 7: import PageTransition from "@/components/Animations/PageTransition.component";
+ 8: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
+ 9: mockIntersectionObserver();
+10: type AnimationComponent = typeof PageTransition | typeof SlideUpInScroll;
+11: /**
+12:  * Reusable tests for animation components.
+13:  *
+14:  * @param {AnimationComponent} Component - The animation component to test.
+15:  * @param {string} testId - The test ID for the component.
+16:  * @param {string} expectedAttribute - The expected attribute value for the component.
+17:  * @return {void} This function does not return anything.
+18:  */
+19: function testAnimationComponent(
+20:   Component: AnimationComponent,
+21:   testId: string,
+22:   expectedAttribute: string,
+23: ) {
+24:   describe(`${Component.name}`, () => {
+25:     // Arrange - Set up test data and conditions
+26:     const testContent = Component.name;
+27:     it(`loads and can be displayed`, () => {
+28:       // Arrange - Set up test data and conditions
+29:       const expectedTestId = testId;
+30:       // Act - Perform the action being tested
+31:       render(<Component delay={1}>{testContent}</Component>);
+32:       const element = screen.getByTestId(expectedTestId);
+33:       expect(element).toBeInTheDocument();
+34:     });
+35:     it(`Framer motion sets ${expectedAttribute}`, () => {
+36:       // Arrange - Set up test data and conditions
+37:       const expectedTestId = testId;
+38:       // Act - Perform the action being tested
+39:       render(<Component delay={1}>{testContent}</Component>);
+40:       const element = screen.getByTestId(expectedTestId);
+41:       // Assert - Verify the results
+42:       expect(element).toContainHTML(expectedAttribute);
+43:     });
+44:   });
+45: }
+46: testAnimationComponent(PageTransition, "pagetransition", "opacity: 0");
+47: testAnimationComponent(SlideUpInScroll, "slideupinscroll", "translateY");
+````
+
 ## File: src/__tests__/api/revalidate.test.ts
 ````typescript
   1: /**
@@ -9887,6 +9990,28 @@ vitest.setup.ts
 30: }
 ````
 
+## File: src/components/Animations/types/Animations.types.ts
+````typescript
+ 1: import { ReactNode } from "react";
+ 2: export interface IAnimateProps {
+ 3:   children: ReactNode;
+ 4:   cssClass?: string;
+ 5: }
+ 6: export interface ISlideUpProps {
+ 7:   children: ReactNode;
+ 8:   cssClass?: string;
+ 9:   viewAmount?: "some" | "all" | number;
+10:   instant?: boolean;
+11:   delay?: number;
+12: }
+13: export interface IGrowProps {
+14:   duration?: number;
+15:   delay?: number;
+16:   easing?: [number, number, number, number];
+17:   children: ReactNode;
+18: }
+````
+
 ## File: src/components/Animations/animation-utils.ts
 ````typescript
  1: import type { RefObject } from "react";
@@ -10615,6 +10740,71 @@ vitest.setup.ts
 40:     </div>
 41:   );
 42: }
+````
+
+## File: src/components/Animations/SlideUpInScroll.component.tsx
+````typescript
+ 1: "use client";
+ 2: import { useMemo } from "react";
+ 3: import { Variants } from "motion/react";
+ 4: import * as m from "motion/react-m";
+ 5: import { ISlideUpProps } from "./types/Animations.types";
+ 6: /** ease-out-quart: fast start, smooth exponential deceleration, no overshoot */
+ 7: const EASE_OUT_QUART: [number, number, number, number] = [0.25, 1, 0.5, 1];
+ 8: /**
+ 9:  * Creates fade/slide-in variants with an optional stagger delay for coordinated group animations.
+10:  * @param {number} delay - Delay in seconds before the animation starts
+11:  * @returns {Variants} Motion variants with the specified delay
+12:  */
+13: function createSlideUpVariants(delay: number): Variants {
+14:   return {
+15:     offscreen: {
+16:       y: 15,
+17:       opacity: 0,
+18:     },
+19:     onscreen: {
+20:       y: 0,
+21:       opacity: 1,
+22:       transition: {
+23:         ease: EASE_OUT_QUART,
+24:         duration: 0.6,
+25:         delay,
+26:       },
+27:     },
+28:   };
+29: }
+30: /**
+31:  * Fade and slide content up when it becomes visible in viewport
+32:  * @function SlideUpInScroll
+33:  * @param {ReactNode} children - Children content to render
+34:  * @param {string} cssClass - CSS classes to apply to component
+35:  * @param {"some" | "all" | number} viewAmount - Amount of component needed to be visible before animating
+36:  * @param {boolean} instant - Whether to animate instantly without scroll trigger
+37:  * @param {number} delay - Stagger delay in seconds for coordinated group animations
+38:  * @returns {JSX.Element} - Rendered component
+39:  */
+40: const SlideUpInScroll = ({
+41:   children,
+42:   cssClass,
+43:   viewAmount,
+44:   instant,
+45:   delay = 0,
+46: }: ISlideUpProps) => {
+47:   const variants = useMemo(() => createSlideUpVariants(delay), [delay]);
+48:   return (
+49:     <m.div
+50:       initial="offscreen"
+51:       animate={instant ? "onscreen" : undefined}
+52:       whileInView={instant ? undefined : "onscreen"}
+53:       viewport={instant ? undefined : { once: true, amount: viewAmount ?? 0.2 }}
+54:       className={cssClass}
+55:       data-testid="slideupinscroll"
+56:     >
+57:       <m.div variants={variants}>{children}</m.div>
+58:     </m.div>
+59:   );
+60: };
+61: export default SlideUpInScroll;
 ````
 
 ## File: src/components/CV/EducationTabContent.component.tsx
@@ -11829,6 +12019,96 @@ vitest.setup.ts
  9:     </script>
 10:   );
 11: }
+````
+
+## File: src/components/Prosjekter/ProsjektCard.component.tsx
+````typescript
+ 1: "use client";
+ 2: import React from "react";
+ 3: import Image from "next/image";
+ 4: import Button from "@/components/UI/Button.component";
+ 5: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
+ 6: import { urlFor } from "@/lib/sanity/client";
+ 7: import type { Project } from "@/types/sanity.types";
+ 8: interface ProsjektCardProps extends Project {
+ 9:   /** Stagger delay in seconds for coordinated group animations */
+10:   staggerDelay?: number;
+11: }
+12: /**
+13:  * Renders a card displaying information about a single project.
+14:  * Uses the Project type definition from Sanity types.
+15:  *
+16:  * @param {ProsjektCardProps} props - The project data object with optional stagger delay.
+17:  * @param {string} props.name - The name of the project.
+18:  * @param {string} [props.description] - A brief description of the project (optional).
+19:  * @param {string} [props.subdescription] - Additional description of the project (optional).
+20:  * @param {SanityImageObject} [props.projectimage] - The Sanity image object for the project (optional).
+21:  * @param {Array<{url: string}>} [props.urlwww] - Array of website URL objects for the project (optional).
+22:  * @param {Array<{url: string}>} [props.urlgithub] - Array of GitHub URL objects for the project (optional).
+23:  * @param {number} [props.staggerDelay=0] - Stagger delay in seconds for coordinated group animations.
+24:  * @returns {JSX.Element} The rendered ProsjektCard component.
+25:  */
+26: const ProsjektCard: React.FC<ProsjektCardProps> = ({
+27:   name,
+28:   description,
+29:   subdescription,
+30:   projectimage,
+31:   urlwww,
+32:   urlgithub,
+33:   staggerDelay = 0,
+34: }) => {
+35:   return (
+36:     <div
+37:       className="bg-slate-700 shadow-sm hover:shadow-lg transition-[box-shadow,border-color] duration-300 rounded-sm overflow-hidden mx-4 md:m-0 border border-matrix-dark/10 hover:border-matrix-dark/25"
+38:       data-testid="project-card"
+39:     >
+40:       <SlideUpInScroll viewAmount={0.3} delay={staggerDelay}>
+41:         <div className="relative w-full md:h-60">
+42:           <div className="w-full h-full p-5 md:pb-[15px] relative overflow-hidden flex justify-center md:h-[350px]">
+43:             {projectimage && (
+44:               <Image
+45:                 className="transition-[box-shadow,filter] duration-300 ease-in-out hover:shadow-md hover:brightness-90"
+46:                 width={600}
+47:                 height={300}
+48:                 src={urlFor(projectimage)
+49:                   .width(600)
+50:                   .fit("max")
+51:                   .quality(100)
+52:                   .auto("format")
+53:                   .url()}
+54:                 quality={100}
+55:                 alt={`Skjermbilde av prosjektet ${name}`}
+56:                 sizes="(max-width: 768px) 100vw, 600px"
+57:               />
+58:             )}
+59:           </div>
+60:         </div>
+61:         <div className="md:mt-[4.5rem] md:p-2 flex flex-col justify-between min-h-[250px] xl:min-h-[275px]">
+62:           <h2 className="lg:mt-4 text-xl text-center font-bold py-2 text-slate-100">
+63:             {name}
+64:           </h2>
+65:           <h3 className="text-base px-4 text-gray-300">{description}</h3>
+66:           <p className="mt-4 text-sm mt-2 px-4 text-gray-300">
+67:             {subdescription}
+68:           </p>
+69:           <div className="flex justify-center mt-4">
+70:             {urlwww && urlwww.length > 0 && (
+71:               <Button href={urlwww?.[0]?.url} renderAs="a">
+72:                 Besøk
+73:               </Button>
+74:             )}
+75:             {urlgithub && urlgithub.length > 0 && (
+76:               <Button href={urlgithub?.[0]?.url} renderAs="a">
+77:                 GitHub
+78:               </Button>
+79:             )}
+80:           </div>
+81:         </div>
+82:       </SlideUpInScroll>
+83:     </div>
+84:   );
+85: };
+86: export default ProsjektCard;
 ````
 
 ## File: src/components/UI/Button.component.tsx
@@ -13848,6 +14128,85 @@ vitest.setup.ts
 6:   component: RotatingLoader,
 7: } as Meta;
 8: export const Default: Story = () => <RotatingLoader />;
+````
+
+## File: src/stories/components/Animations/SlideUpInScroll.stories.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { Meta, Story } from "@ladle/react";
+ 3: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
+ 4: import { ISlideUpProps } from "@/components/Animations/types/Animations.types";
+ 5: export default {
+ 6:   title: "Animations/SlideUpInScroll",
+ 7:   component: SlideUpInScroll,
+ 8: } as Meta;
+ 9: const Card = () => (
+10:   <div className="bg-gray-700 p-6 rounded-lg shadow-lg">
+11:     <h2 className="text-2xl text-white mb-4">Animated Card</h2>
+12:     <p className="text-gray-300">
+13:       This card demonstrates the SlideUpInScroll animation component.
+14:     </p>
+15:   </div>
+16: );
+17: const storyWrapper = (storyArgs: ISlideUpProps) => (
+18:   <div className="min-h-[150vh] bg-gray-800 p-8">
+19:     <div className="text-white mb-[100vh]">
+20:       ⬇️ Scroll down to see the animation
+21:     </div>
+22:     <SlideUpInScroll {...storyArgs} />
+23:   </div>
+24: );
+25: export const Default: Story<ISlideUpProps> = () =>
+26:   storyWrapper({
+27:     children: <Card />,
+28:     viewAmount: 0.2,
+29:   });
+30: export const InstantAnimation: Story<ISlideUpProps> = () =>
+31:   storyWrapper({
+32:     children: <Card />,
+33:     instant: true,
+34:   });
+35: export const FullViewTrigger: Story<ISlideUpProps> = () =>
+36:   storyWrapper({
+37:     children: <Card />,
+38:     viewAmount: "all",
+39:   });
+40: export const PartialViewTrigger: Story<ISlideUpProps> = () =>
+41:   storyWrapper({
+42:     children: <Card />,
+43:     viewAmount: "some",
+44:   });
+45: export const CustomViewAmount: Story<ISlideUpProps> = () =>
+46:   storyWrapper({
+47:     children: <Card />,
+48:     viewAmount: 0.5,
+49:   });
+50: export const WithCustomClass: Story<ISlideUpProps> = () =>
+51:   storyWrapper({
+52:     children: <Card />,
+53:     cssClass: "max-w-md mx-auto",
+54:   });
+55: export const LargeContent: Story<ISlideUpProps> = () =>
+56:   storyWrapper({
+57:     children: (
+58:       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+59:         <Card />
+60:         <Card />
+61:         <Card />
+62:       </div>
+63:     ),
+64:     viewAmount: 0.2,
+65:   });
+66: export const TextContent: Story<ISlideUpProps> = () =>
+67:   storyWrapper({
+68:     children: (
+69:       <div className="text-white text-center">
+70:         <h1 className="text-4xl font-bold mb-4">Welcome</h1>
+71:         <p className="text-xl">This is a simple text animation example.</p>
+72:       </div>
+73:     ),
+74:     viewAmount: 0.2,
+75:   });
 ````
 
 ## File: src/stories/components/CV/CVContent.stories.tsx
@@ -21117,6 +21476,55 @@ vitest.setup.ts
 67:           name: Build Next.js project
 ````
 
+## File: .github/workflows/cypress.yml
+````yaml
+ 1: name: Cypress Tests
+ 2: on: [push]
+ 3: permissions:
+ 4:   contents: read
+ 5: jobs:
+ 6:   cypress-run:
+ 7:     runs-on: ubuntu-26.04
+ 8:     timeout-minutes: 30   
+ 9:     strategy:
+10:       fail-fast: false
+11:       matrix:
+12:         browser: [chrome, firefox, edge]
+13:     steps:
+14:       - name: Checkout
+15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+16:       - name: Install pnpm
+17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
+18:       - name: Setup Node.js
+19:         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+20:         with:
+21:           node-version: 26
+22:           cache: "pnpm"
+23:           cache-dependency-path: pnpm-lock.yaml
+24:       - name: Cache Cypress binary
+25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+26:         with:
+27:           path: ~/.cache/Cypress
+28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
+29:       - name: Install dependencies
+30:         run: pnpm install --frozen-lockfile --ignore-scripts
+31:       - name: Verify and install Cypress binary
+32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
+33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
+34:         # NOT a package-manager install running third-party lifecycle scripts.
+35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
+36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
+37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
+38:       - name: Build the project
+39:         run: pnpm build
+40:       - name: Start the application
+41:         run: pnpm dev &
+42:       - name: Wait for the application to be ready
+43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
+44:       - name: Run Cypress tests
+45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
+````
+
 ## File: .github/workflows/snyk-scan.yml
 ````yaml
  1: name: Snyk Security Scan
@@ -21148,79 +21556,6 @@ vitest.setup.ts
 27:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 28:         with:
 29:           args: --file=studio/package.json --policy-path=studio --severity-threshold=high
-````
-
-## File: src/__tests__/Animations/TestAnimation.test.tsx
-````typescript
- 1: /**
- 2:  * @vitest-environment jsdom
- 3:  */
- 4: import React from "react";
- 5: import { render, screen } from "@testing-library/react";
- 6: import { mockIntersectionObserver } from "jsdom-testing-mocks";
- 7: import PageTransition from "@/components/Animations/PageTransition.component";
- 8: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
- 9: mockIntersectionObserver();
-10: type AnimationComponent = typeof PageTransition | typeof SlideUpInScroll;
-11: /**
-12:  * Reusable tests for animation components.
-13:  *
-14:  * @param {AnimationComponent} Component - The animation component to test.
-15:  * @param {string} testId - The test ID for the component.
-16:  * @param {string} expectedAttribute - The expected attribute value for the component.
-17:  * @return {void} This function does not return anything.
-18:  */
-19: function testAnimationComponent(
-20:   Component: AnimationComponent,
-21:   testId: string,
-22:   expectedAttribute: string,
-23: ) {
-24:   describe(`${Component.name}`, () => {
-25:     // Arrange - Set up test data and conditions
-26:     const testContent = Component.name;
-27:     it(`loads and can be displayed`, () => {
-28:       // Arrange - Set up test data and conditions
-29:       const expectedTestId = testId;
-30:       // Act - Perform the action being tested
-31:       render(<Component delay={1}>{testContent}</Component>);
-32:       const element = screen.getByTestId(expectedTestId);
-33:       expect(element).toBeInTheDocument();
-34:     });
-35:     it(`Framer motion sets ${expectedAttribute}`, () => {
-36:       // Arrange - Set up test data and conditions
-37:       const expectedTestId = testId;
-38:       // Act - Perform the action being tested
-39:       render(<Component delay={1}>{testContent}</Component>);
-40:       const element = screen.getByTestId(expectedTestId);
-41:       // Assert - Verify the results
-42:       expect(element).toContainHTML(expectedAttribute);
-43:     });
-44:   });
-45: }
-46: testAnimationComponent(PageTransition, "pagetransition", "opacity: 0");
-47: testAnimationComponent(SlideUpInScroll, "slideupinscroll", "translateY");
-````
-
-## File: src/components/Animations/types/Animations.types.ts
-````typescript
- 1: import { ReactNode } from "react";
- 2: export interface IAnimateProps {
- 3:   children: ReactNode;
- 4:   cssClass?: string;
- 5: }
- 6: export interface ISlideUpProps {
- 7:   children: ReactNode;
- 8:   cssClass?: string;
- 9:   viewAmount?: "some" | "all" | number;
-10:   instant?: boolean;
-11:   delay?: number;
-12: }
-13: export interface IGrowProps {
-14:   duration?: number;
-15:   delay?: number;
-16:   easing?: [number, number, number, number];
-17:   children: ReactNode;
-18: }
 ````
 
 ## File: src/components/CV/CVContent.component.tsx
@@ -21308,96 +21643,6 @@ vitest.setup.ts
 81:   );
 82: };
 83: export default CVContent;
-````
-
-## File: src/components/Prosjekter/ProsjektCard.component.tsx
-````typescript
- 1: "use client";
- 2: import React from "react";
- 3: import Image from "next/image";
- 4: import Button from "@/components/UI/Button.component";
- 5: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
- 6: import { urlFor } from "@/lib/sanity/client";
- 7: import type { Project } from "@/types/sanity.types";
- 8: interface ProsjektCardProps extends Project {
- 9:   /** Stagger delay in seconds for coordinated group animations */
-10:   staggerDelay?: number;
-11: }
-12: /**
-13:  * Renders a card displaying information about a single project.
-14:  * Uses the Project type definition from Sanity types.
-15:  *
-16:  * @param {ProsjektCardProps} props - The project data object with optional stagger delay.
-17:  * @param {string} props.name - The name of the project.
-18:  * @param {string} [props.description] - A brief description of the project (optional).
-19:  * @param {string} [props.subdescription] - Additional description of the project (optional).
-20:  * @param {SanityImageObject} [props.projectimage] - The Sanity image object for the project (optional).
-21:  * @param {Array<{url: string}>} [props.urlwww] - Array of website URL objects for the project (optional).
-22:  * @param {Array<{url: string}>} [props.urlgithub] - Array of GitHub URL objects for the project (optional).
-23:  * @param {number} [props.staggerDelay=0] - Stagger delay in seconds for coordinated group animations.
-24:  * @returns {JSX.Element} The rendered ProsjektCard component.
-25:  */
-26: const ProsjektCard: React.FC<ProsjektCardProps> = ({
-27:   name,
-28:   description,
-29:   subdescription,
-30:   projectimage,
-31:   urlwww,
-32:   urlgithub,
-33:   staggerDelay = 0,
-34: }) => {
-35:   return (
-36:     <div
-37:       className="bg-slate-700 shadow-sm hover:shadow-lg transition-[box-shadow,border-color] duration-300 rounded-sm overflow-hidden mx-4 md:m-0 border border-matrix-dark/10 hover:border-matrix-dark/25"
-38:       data-testid="project-card"
-39:     >
-40:       <SlideUpInScroll viewAmount={0.3} delay={staggerDelay}>
-41:         <div className="relative w-full md:h-60">
-42:           <div className="w-full h-full p-5 md:pb-[15px] relative overflow-hidden flex justify-center md:h-[350px]">
-43:             {projectimage && (
-44:               <Image
-45:                 className="transition-[box-shadow,filter] duration-300 ease-in-out hover:shadow-md hover:brightness-90"
-46:                 width={600}
-47:                 height={300}
-48:                 src={urlFor(projectimage)
-49:                   .width(600)
-50:                   .fit("max")
-51:                   .quality(100)
-52:                   .auto("format")
-53:                   .url()}
-54:                 quality={100}
-55:                 alt={`Skjermbilde av prosjektet ${name}`}
-56:                 sizes="(max-width: 768px) 100vw, 600px"
-57:               />
-58:             )}
-59:           </div>
-60:         </div>
-61:         <div className="md:mt-[4.5rem] md:p-2 flex flex-col justify-between min-h-[250px] xl:min-h-[275px]">
-62:           <h2 className="lg:mt-4 text-xl text-center font-bold py-2 text-slate-100">
-63:             {name}
-64:           </h2>
-65:           <h3 className="text-base px-4 text-gray-300">{description}</h3>
-66:           <p className="mt-4 text-sm mt-2 px-4 text-gray-300">
-67:             {subdescription}
-68:           </p>
-69:           <div className="flex justify-center mt-4">
-70:             {urlwww && urlwww.length > 0 && (
-71:               <Button href={urlwww?.[0]?.url} renderAs="a">
-72:                 Besøk
-73:               </Button>
-74:             )}
-75:             {urlgithub && urlgithub.length > 0 && (
-76:               <Button href={urlgithub?.[0]?.url} renderAs="a">
-77:                 GitHub
-78:               </Button>
-79:             )}
-80:           </div>
-81:         </div>
-82:       </SlideUpInScroll>
-83:     </div>
-84:   );
-85: };
-86: export default ProsjektCard;
 ````
 
 ## File: studio/.snyk
@@ -21566,107 +21811,6 @@ vitest.setup.ts
 62:           severity: CRITICAL,HIGH
 63:           exit-code: 1
 64:           format: table
-````
-
-## File: src/__tests__/Animations/SlideUpInScroll.test.tsx
-````typescript
- 1: import { render, screen } from "@testing-library/react";
- 2: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
- 3: import React from "react";
- 4: // Mock framer-motion
- 5: vi.mock("motion/react-m", () => ({
- 6:   div: ({
- 7:     children,
- 8:     className,
- 9:     "data-testid": testId,
-10:   }: {
-11:     children: React.ReactNode;
-12:     className: string;
-13:     "data-testid": string;
-14:   }) => (
-15:     <div className={className} data-testid={testId}>
-16:       {children}
-17:     </div>
-18:   ),
-19: }));
-20: vi.mock("motion/react", () => ({
-21:   Variants: {},
-22: }));
-23: /**
-24:  * Helper to render SlideUpInScroll and assert element + content are present.
-25:  */
-26: function renderAndAssertSlideUpInScroll(
-27:   props: Partial<React.ComponentProps<typeof SlideUpInScroll>> = {},
-28:   testContent = "Test content",
-29: ) {
-30:   // Arrange & Act
-31:   const result = render(
-32:     <SlideUpInScroll {...props}>
-33:       <div>{testContent}</div>
-34:     </SlideUpInScroll>,
-35:   );
-36:   // Assert
-37:   const element = screen.getByTestId("slideupinscroll");
-38:   expect(element).toBeInTheDocument();
-39:   expect(screen.getByText(testContent)).toBeInTheDocument();
-40:   return { element, ...result };
-41: }
-42: describe("SlideUpInScroll", () => {
-43:   it("renders children content", () => {
-44:     // Arrange
-45:     const testContent = "Test content";
-46:     // Act
-47:     render(
-48:       <SlideUpInScroll>
-49:         <div>{testContent}</div>
-50:       </SlideUpInScroll>,
-51:     );
-52:     // Assert
-53:     expect(screen.getByText(testContent)).toBeInTheDocument();
-54:   });
-55:   it("applies custom CSS class", () => {
-56:     // Arrange
-57:     const testClass = "test-class";
-58:     // Act
-59:     render(
-60:       <SlideUpInScroll cssClass={testClass}>
-61:         <div>Test content</div>
-62:       </SlideUpInScroll>,
-63:     );
-64:     // Assert
-65:     expect(screen.getByTestId("slideupinscroll")).toHaveClass(testClass);
-66:   });
-67:   it("configures viewport with default amount when viewAmount not provided", () => {
-68:     // Arrange & Act & Assert
-69:     renderAndAssertSlideUpInScroll();
-70:   });
-71:   it("configures viewport with custom amount when viewAmount provided", () => {
-72:     // Arrange & Act & Assert
-73:     renderAndAssertSlideUpInScroll({ viewAmount: 0.5 });
-74:   });
-75:   it("configures for instant animation when instant prop is true", () => {
-76:     // Arrange & Act & Assert
-77:     renderAndAssertSlideUpInScroll({ instant: true });
-78:   });
-79:   it("handles all viewport amount types", () => {
-80:     // Arrange
-81:     const amounts: Array<"some" | "all" | number> = ["some", "all", 0.7];
-82:     amounts.forEach((amount) => {
-83:       // Act
-84:       const { unmount } = render(
-85:         <SlideUpInScroll viewAmount={amount}>
-86:           <div>Test content</div>
-87:         </SlideUpInScroll>,
-88:       );
-89:       // Assert
-90:       const element = screen.getByTestId("slideupinscroll");
-91:       expect(element).toBeInTheDocument();
-92:       expect(screen.getByText("Test content")).toBeInTheDocument();
-93:       // Cleanup
-94:       unmount();
-95:     });
-96:   });
-97: });
 ````
 
 ## File: src/lib/sanity/content.ts
@@ -21859,85 +22003,6 @@ vitest.setup.ts
 186:     // Swallow here; the awaited call in the page surfaces the error.
 187:   });
 188: }
-````
-
-## File: src/stories/components/Animations/SlideUpInScroll.stories.tsx
-````typescript
- 1: import React from "react";
- 2: import { Meta, Story } from "@ladle/react";
- 3: import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
- 4: import { ISlideUpProps } from "@/components/Animations/types/Animations.types";
- 5: export default {
- 6:   title: "Animations/SlideUpInScroll",
- 7:   component: SlideUpInScroll,
- 8: } as Meta;
- 9: const Card = () => (
-10:   <div className="bg-gray-700 p-6 rounded-lg shadow-lg">
-11:     <h2 className="text-2xl text-white mb-4">Animated Card</h2>
-12:     <p className="text-gray-300">
-13:       This card demonstrates the SlideUpInScroll animation component.
-14:     </p>
-15:   </div>
-16: );
-17: const storyWrapper = (storyArgs: ISlideUpProps) => (
-18:   <div className="min-h-[150vh] bg-gray-800 p-8">
-19:     <div className="text-white mb-[100vh]">
-20:       ⬇️ Scroll down to see the animation
-21:     </div>
-22:     <SlideUpInScroll {...storyArgs} />
-23:   </div>
-24: );
-25: export const Default: Story<ISlideUpProps> = () =>
-26:   storyWrapper({
-27:     children: <Card />,
-28:     viewAmount: 0.2,
-29:   });
-30: export const InstantAnimation: Story<ISlideUpProps> = () =>
-31:   storyWrapper({
-32:     children: <Card />,
-33:     instant: true,
-34:   });
-35: export const FullViewTrigger: Story<ISlideUpProps> = () =>
-36:   storyWrapper({
-37:     children: <Card />,
-38:     viewAmount: "all",
-39:   });
-40: export const PartialViewTrigger: Story<ISlideUpProps> = () =>
-41:   storyWrapper({
-42:     children: <Card />,
-43:     viewAmount: "some",
-44:   });
-45: export const CustomViewAmount: Story<ISlideUpProps> = () =>
-46:   storyWrapper({
-47:     children: <Card />,
-48:     viewAmount: 0.5,
-49:   });
-50: export const WithCustomClass: Story<ISlideUpProps> = () =>
-51:   storyWrapper({
-52:     children: <Card />,
-53:     cssClass: "max-w-md mx-auto",
-54:   });
-55: export const LargeContent: Story<ISlideUpProps> = () =>
-56:   storyWrapper({
-57:     children: (
-58:       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-59:         <Card />
-60:         <Card />
-61:         <Card />
-62:       </div>
-63:     ),
-64:     viewAmount: 0.2,
-65:   });
-66: export const TextContent: Story<ISlideUpProps> = () =>
-67:   storyWrapper({
-68:     children: (
-69:       <div className="text-white text-center">
-70:         <h1 className="text-4xl font-bold mb-4">Welcome</h1>
-71:         <p className="text-xl">This is a simple text animation example.</p>
-72:       </div>
-73:     ),
-74:     viewAmount: 0.2,
-75:   });
 ````
 
 ## File: studio/schemaTypes/documents/navigation.ts
@@ -22460,71 +22525,6 @@ vitest.setup.ts
 213:   - Tests will fail if AAA pattern is not followed
 ````
 
-## File: src/components/Animations/SlideUpInScroll.component.tsx
-````typescript
- 1: "use client";
- 2: import { useMemo } from "react";
- 3: import { Variants } from "motion/react";
- 4: import * as m from "motion/react-m";
- 5: import { ISlideUpProps } from "./types/Animations.types";
- 6: /** ease-out-quart: fast start, smooth exponential deceleration, no overshoot */
- 7: const EASE_OUT_QUART: [number, number, number, number] = [0.25, 1, 0.5, 1];
- 8: /**
- 9:  * Creates fade/slide-in variants with an optional stagger delay for coordinated group animations.
-10:  * @param {number} delay - Delay in seconds before the animation starts
-11:  * @returns {Variants} Motion variants with the specified delay
-12:  */
-13: function createSlideUpVariants(delay: number): Variants {
-14:   return {
-15:     offscreen: {
-16:       y: 15,
-17:       opacity: 0,
-18:     },
-19:     onscreen: {
-20:       y: 0,
-21:       opacity: 1,
-22:       transition: {
-23:         ease: EASE_OUT_QUART,
-24:         duration: 0.6,
-25:         delay,
-26:       },
-27:     },
-28:   };
-29: }
-30: /**
-31:  * Fade and slide content up when it becomes visible in viewport
-32:  * @function SlideUpInScroll
-33:  * @param {ReactNode} children - Children content to render
-34:  * @param {string} cssClass - CSS classes to apply to component
-35:  * @param {"some" | "all" | number} viewAmount - Amount of component needed to be visible before animating
-36:  * @param {boolean} instant - Whether to animate instantly without scroll trigger
-37:  * @param {number} delay - Stagger delay in seconds for coordinated group animations
-38:  * @returns {JSX.Element} - Rendered component
-39:  */
-40: const SlideUpInScroll = ({
-41:   children,
-42:   cssClass,
-43:   viewAmount,
-44:   instant,
-45:   delay = 0,
-46: }: ISlideUpProps) => {
-47:   const variants = useMemo(() => createSlideUpVariants(delay), [delay]);
-48:   return (
-49:     <m.div
-50:       initial="offscreen"
-51:       animate={instant ? "onscreen" : undefined}
-52:       whileInView={instant ? undefined : "onscreen"}
-53:       viewport={instant ? undefined : { once: true, amount: viewAmount ?? 0.2 }}
-54:       className={cssClass}
-55:       data-testid="slideupinscroll"
-56:     >
-57:       <m.div variants={variants}>{children}</m.div>
-58:     </m.div>
-59:   );
-60: };
-61: export default SlideUpInScroll;
-````
-
 ## File: studio/package.json
 ````json
  1: {
@@ -22648,7 +22648,7 @@ vitest.setup.ts
 63:     "@vitejs/plugin-react": "^6.3.0",
 64:     "@vitest/coverage-v8": "^5.1.2",
 65:     "axe-core": "^4.14.1",
-66:     "cypress": "15.21.2",
+66:     "cypress": "16.4.0",
 67:     "cypress-axe": "^1.7.0",
 68:     "eslint": "10.9.1",
 69:     "eslint-config-next": "16.3.3",
