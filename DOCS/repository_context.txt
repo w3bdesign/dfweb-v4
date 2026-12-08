@@ -91,13 +91,8 @@ public/
   images/
     frontend.png
     mobilbg.webp
-  prosjekter/
-    dfweb.png
-    earthdoom.png
-    lo.png
-    nuxt.png
-    stein.png
   cv2.pdf
+  Daniel-Fjeldstad-CV.pdf
   favicon-16x16.png
   favicon-32x32.png
   favicon.ico
@@ -1009,28 +1004,6 @@ vitest.setup.ts
 81:           else
 82:             echo "No changes detected in repository_context.txt"
 83:           fi
-````
-
-## File: .github/workflows/snyk-scan.yml
-````yaml
- 1: name: Snyk Security Scan
- 2: on: push
- 3: permissions:
- 4:   contents: read
- 5: jobs:
- 6:   security:
- 7:     runs-on: ubuntu-latest
- 8:     steps:
- 9:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-10:       - name: Run Snyk to check for vulnerabilities
-11:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
-12:         env:
-13:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-14:         with:
-15:           # --all-projects is required: the Snyk CLI refuses to run when both
-16:           # pnpm-lock.yaml and pnpm-workspace.yaml are present at the repo root
-17:           # (SNYK-CLI-0000).
-18:           args: --all-projects --severity-threshold=high
 ````
 
 ## File: .github/copilot-instructions.md
@@ -9740,6 +9713,89 @@ vitest.setup.ts
 182: }
 ````
 
+## File: src/app/layout.tsx
+````typescript
+ 1: import type { Metadata } from "next";
+ 2: import { JetBrains_Mono } from "next/font/google";
+ 3: import { SpeedInsights } from "@vercel/speed-insights/next";
+ 4: import "./globals.css";
+ 5: import { getNavigation, getSettings } from "@/lib/sanity/content";
+ 6: import LazyMotionProvider from "@/lib/framer/LazyMotionProvider";
+ 7: import SkipLink from "@/components/UI/SkipLink.component";
+ 8: import Header from "@/components/Layout/Header.component";
+ 9: import Footer from "@/components/Layout/Footer.component";
+10: import StructuredData from "@/components/Layout/StructuredData.component";
+11: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
+12: const jetbrainsMono = JetBrains_Mono({
+13:   subsets: ["latin"],
+14:   display: "swap", // Prevent invisible text during font load (improves FCP)
+15:   preload: true, // Preload font to reduce request chain
+16: });
+17: export const metadata: Metadata = {
+18:   title: "Forside - Dfweb",
+19:   description: "Daniel Fjeldstad | Frontend Web Utvikler | Portefølje",
+20: };
+21: export default async function RootLayout({
+22:   children,
+23: }: Readonly<{
+24:   children: React.ReactNode;
+25: }>) {
+26:   const [navigation, settings] = await Promise.all([
+27:     getNavigation(),
+28:     getSettings(),
+29:   ]);
+30:   const footerCopyrightText = settings?.footerCopyrightText;
+31:   return (
+32:     <html lang="nb">
+33:       <head>
+34:         <meta
+35:           name="viewport"
+36:           content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
+37:         />
+38:         <link
+39:           rel="preconnect"
+40:           href="https://cdn.sanity.io"
+41:           crossOrigin="anonymous"
+42:         />
+43:         <link rel="dns-prefetch" href="https://cdn.sanity.io" />
+44:         <link rel="icon" href="/favicon.ico" />
+45:         <link rel="apple-touch-icon" href="/logo.png" />
+46:         <meta property="og:title" content="Daniel Fjeldstad" />
+47:         <meta name="author" content="Daniel Fjeldstad" />
+48:         <meta property="og:locale" content="nb_NO" />
+49:         <meta
+50:           property="og:description"
+51:           content="Daniel Fjeldstad | Frontend Web Utvikler | Portefølje"
+52:         />
+53:         <meta property="og:url" content="https://www.dfweb.no/" />
+54:         <meta property="og:site_name" content="dfweb.no" />
+55:         <meta name="theme-color" content="#004014" />
+56:       </head>
+57:       <body
+58:         className={`flex flex-col min-h-screen bg-slate-900 leading-relaxed text-slate-300/[0.9] antialiased ${jetbrainsMono.className}`}
+59:       >
+60:         <StructuredData />
+61:         <LazyMotionProvider>
+62:           <SkipLink />
+63:           <ErrorBoundary>
+64:             <div id="main-content" className="grow flex flex-col">
+65:               <Header navigation={navigation} />
+66:               <SpeedInsights />
+67:               <div className="grow">{children}</div>
+68:               <Footer
+69:                 footerCopyrightText={
+70:                   footerCopyrightText ?? "Copyright Daniel Fjeldstad"
+71:                 }
+72:               />
+73:             </div>
+74:           </ErrorBoundary>
+75:         </LazyMotionProvider>
+76:       </body>
+77:     </html>
+78:   );
+79: }
+````
+
 ## File: src/app/loading.tsx
 ````typescript
 1: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
@@ -10559,83 +10615,6 @@ vitest.setup.ts
 40:     </div>
 41:   );
 42: }
-````
-
-## File: src/components/CV/CVContent.component.tsx
-````typescript
- 1: import PageHeader from "@/components/UI/PageHeader.component";
- 2: import Button from "@/components/UI/Button.component";
- 3: import Tabs from "@/components/UI/Tabs.component";
- 4: import QualificationsTabContent from "./QualificationsTabContent.component";
- 5: import ExperienceTabContent from "./ExperienceTabContent.component";
- 6: import EducationTabContent from "./EducationTabContent.component";
- 7: import VolunteerWorkTabContent from "./VolunteerWorkTabContent.component";
- 8: import type { Cv } from "@/types/sanity.types";
- 9: /**
-10:  * CVContent component for rendering the CV page with tabs
-11:  * @param {Object} props - The props for the CVContent component
-12:  * @param {Cv} props.cvData - The CV data from Sanity
-13:  * @returns {JSX.Element} The rendered CVContent component
-14:  */
-15: const CVContent = ({ cvData }: { cvData: Cv }) => {
-16:   const tabs = [
-17:     {
-18:       id: "qualifications",
-19:       label: "Nøkkelkvalifikasjoner",
-20:       content: (
-21:         <QualificationsTabContent qualifications={cvData.keyQualifications} />
-22:       ),
-23:     },
-24:     {
-25:       id: "experience",
-26:       label: "Erfaring",
-27:       content: <ExperienceTabContent experience={cvData.experience} />,
-28:     },
-29:     {
-30:       id: "education",
-31:       label: "Utdanning",
-32:       content: <EducationTabContent education={cvData.education} />,
-33:     },
-34:     {
-35:       id: "volunteerWork",
-36:       label: "Frivillig arbeid",
-37:       content: <VolunteerWorkTabContent volunteerWork={cvData.volunteerWork} />,
-38:     },
-39:   ];
-40:   return (
-41:     <main id="maincontent">
-42:       <div className="mt-32 bg-graybg">
-43:         <PageHeader>CV</PageHeader>
-44:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
-45:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
-46:             <div className="p-4 mx-auto mt-4 flex flex-col items-center">
-47:               <div className="p-4 text-lg rounded-sm md:w-full">
-48:                 {/* Desktop: tabbed CV interface */}
-49:                 <div className="hidden sm:block">
-50:                   <div className="flex justify-center">
-51:                     <Tabs tabs={tabs} />
-52:                   </div>
-53:                   <div className="mx-auto text-center mt-8">
-54:                     <Button href="./cv2.pdf" renderAs="a" type="button">
-55:                       Last ned PDF
-56:                     </Button>
-57:                   </div>
-58:                 </div>
-59:                 {/* Mobile: download button only */}
-60:                 <div className="flex sm:hidden justify-center py-8">
-61:                   <Button href="./cv2.pdf" renderAs="a" type="button">
-62:                     Last ned PDF
-63:                   </Button>
-64:                 </div>
-65:               </div>
-66:             </div>
-67:           </div>
-68:         </div>
-69:       </div>
-70:     </main>
-71:   );
-72: };
-73: export default CVContent;
 ````
 
 ## File: src/components/CV/EducationTabContent.component.tsx
@@ -20617,121 +20596,6 @@ vitest.setup.ts
 376: 3. **DOCS/README.md** - Technical deep dive
 ````
 
-## File: next.config.ts
-````typescript
-  1: import type { NextConfig } from "next";
-  2: const cspDirectives = {
-  3:   "default-src": ["'self'"],
-  4:   "script-src": [
-  5:     "'self'",
-  6:     "'unsafe-eval'",
-  7:     "'unsafe-inline'",
-  8:     "https://va.vercel-scripts.com",
-  9:   ],
- 10:   "style-src": ["'self'", "'unsafe-inline'"],
- 11:   "img-src": ["'self'", "blob:", "data:", "https://cdn.sanity.io"],
- 12:   "font-src": ["'self'"],
- 13:   "object-src": ["'none'"],
- 14:   "base-uri": ["'self'"],
- 15:   "form-action": ["'self'"],
- 16:   "frame-ancestors": ["'self'", "https://presentasjon.dfweb.no"],
- 17:   "connect-src": [
- 18:     "'self'",
- 19:     "https://api.emailjs.com",
- 20:     "https://va.vercel-scripts.com",
- 21:   ],
- 22: };
- 23: const buildCspHeader = (directives: Record<string, string[]>) =>
- 24:   Object.entries(directives)
- 25:     .map(([key, values]) => `${key} ${values.join(" ")};`)
- 26:     .join(" ") + " upgrade-insecure-requests;";
- 27: const nextConfig: NextConfig = {
- 28:   transpilePackages: ["@portabletext/react"],
- 29:   typescript: {
- 30:     // Keep Ladle's development-only sources out of Next.js type checking.
- 31:     tsconfigPath: "tsconfig.build.json",
- 32:   },
- 33:   compiler: {
- 34:     // Remove console.log in production
- 35:     removeConsole: process.env.NODE_ENV === "production",
- 36:   },
- 37:   // Optimize CSS chunking - merge CSS files to reduce network requests
- 38:   experimental: {
- 39:     cssChunking: true, // Merge CSS files when possible (default)
- 40:     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
- 41:   },
- 42:   images: {
- 43:     remotePatterns: [
- 44:       {
- 45:         protocol: "https",
- 46:         hostname: "cdn.sanity.io",
- 47:       },
- 48:     ],
- 49:   },
- 50:   async headers() {
- 51:     return [
- 52:       {
- 53:         source: "/",
- 54:         headers: [
- 55:           {
- 56:             key: "Cache-Control",
- 57:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
- 58:           },
- 59:           {
- 60:             key: "X-Frame-Options",
- 61:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 62:           },
- 63:           { key: "X-Content-Type-Options", value: "nosniff" },
- 64:           {
- 65:             key: "Content-Security-Policy",
- 66:             value: buildCspHeader(cspDirectives),
- 67:           },
- 68:           { key: "Permissions-Policy", value: "tools=(self)" },
- 69:           { key: "Origin-Agent-Cluster", value: "?1" },
- 70:         ],
- 71:       },
- 72:       {
- 73:         source: "/prosjekter",
- 74:         headers: [
- 75:           {
- 76:             key: "Cache-Control",
- 77:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
- 78:           },
- 79:           {
- 80:             key: "X-Frame-Options",
- 81:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 82:           },
- 83:           { key: "X-Content-Type-Options", value: "nosniff" },
- 84:           {
- 85:             key: "Content-Security-Policy",
- 86:             value: buildCspHeader(cspDirectives),
- 87:           },
- 88:           { key: "Permissions-Policy", value: "tools=(self)" },
- 89:           { key: "Origin-Agent-Cluster", value: "?1" },
- 90:         ],
- 91:       },
- 92:       {
- 93:         source: "/:path*",
- 94:         headers: [
- 95:           {
- 96:             key: "X-Frame-Options",
- 97:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 98:           },
- 99:           { key: "X-Content-Type-Options", value: "nosniff" },
-100:           {
-101:             key: "Content-Security-Policy",
-102:             value: buildCspHeader(cspDirectives),
-103:           },
-104:           { key: "Permissions-Policy", value: "tools=(self)" },
-105:           { key: "Origin-Agent-Cluster", value: "?1" },
-106:         ],
-107:       },
-108:     ];
-109:   },
-110: };
-111: export default nextConfig;
-````
-
 ## File: playwright.config.ts
 ````typescript
  1: import { defineConfig, devices } from "@playwright/test";
@@ -20808,55 +20672,6 @@ vitest.setup.ts
 6: };
 7: 
 8: export default config;
-````
-
-## File: renovate.json
-````json
- 1: {
- 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
- 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
- 4:   "schedule": ["before 6am on saturday"],
- 5:   "timezone": "Europe/Oslo",
- 6:   "minimumReleaseAge": "7 days",
- 7:   "internalChecksFilter": "strict",
- 8:   "prHourlyLimit": 5,
- 9:   "prConcurrentLimit": 10,
-10:   "ignoreTests": true,
-11:   "packageRules": [
-12:     {
-13:       "rangeStrategy": "bump",
-14:       "matchDepTypes": [
-15:         "dependencies",
-16:         "devDependencies",
-17:         "optionalDependencies",
-18:         "peerDependencies"
-19:       ]
-20:     },
-21:     {
-22:       "matchUpdateTypes": ["minor", "pin", "digest"],
-23:       "automerge": true,
-24:       "ignoreTests": false,
-25:       "matchDepTypes": [
-26:         "dependencies",
-27:         "devDependencies",
-28:         "optionalDependencies",
-29:         "peerDependencies"
-30:       ]
-31:     },
-32:     {
-33:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
-34:       "automerge": true,
-35:       "automergeType": "branch",
-36:       "ignoreTests": false,
-37:       "matchDepTypes": [
-38:         "dependencies",
-39:         "devDependencies",
-40:         "optionalDependencies",
-41:         "peerDependencies"
-42:       ]
-43:     }
-44:   ]
-45: }
 ````
 
 ## File: repomix.config.json
@@ -21302,72 +21117,37 @@ vitest.setup.ts
 67:           name: Build Next.js project
 ````
 
-## File: .github/workflows/security.yml
+## File: .github/workflows/snyk-scan.yml
 ````yaml
- 1: name: OWASP Security Scan
- 2: on:
- 3:   pull_request:
- 4:   push:
- 5:     branches: [main]
- 6: permissions:
- 7:   contents: read
- 8: jobs:
- 9:   secrets:
-10:     name: Secret Detection
-11:     runs-on: ubuntu-latest
-12:     permissions:
-13:       contents: read
-14:       pull-requests: write
-15:     steps:
-16:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-17:         with:
-18:           fetch-depth: 0
-19:       - name: Run gitleaks
-20:         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-21:         env:
-22:           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-23:   sast:
-24:     name: SAST - Semgrep
-25:     runs-on: ubuntu-latest
-26:     permissions:
-27:       contents: read
-28:     container:
-29:       image: semgrep/semgrep:1.187.0
-30:     steps:
-31:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-32:       - name: Run Semgrep with OWASP rules
-33:         run: |
-34:           semgrep scan \
-35:             --config .semgrep/ \
-36:             --config "p/owasp-top-ten" \
-37:             --config "p/javascript" \
-38:             --config "p/typescript" \
-39:             --config "p/react" \
-40:             --severity ERROR \
-41:             --error \
-42:             --verbose
-43:         # --config .semgrep/         → Custom rules (owasp-top10, react, nextjs)
-44:         # --config "p/owasp-top-ten" → Semgrep registry OWASP rules (auto-updated)
-45:         # --config "p/javascript"    → Semgrep registry JS rules (auto-updated)
-46:         # --config "p/typescript"    → Semgrep registry TS rules (auto-updated)
-47:         # --config "p/react"         → Semgrep registry React rules (auto-updated)
-48:         # --severity ERROR           → Only report ERROR-level findings (ignore WARNINGs)
-49:         # --error                    → Exit code 1 if findings (fails the job)
-50:   dependencies:
-51:     name: Dependency Scan
-52:     runs-on: ubuntu-latest
-53:     permissions:
-54:       contents: read
-55:     steps:
-56:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-57:       - name: Run Trivy vulnerability scanner
-58:         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-59:         with:
-60:           scan-type: fs
-61:           scan-ref: .
-62:           severity: CRITICAL,HIGH
-63:           exit-code: 1
-64:           format: table
+ 1: name: Snyk Security Scan
+ 2: on: push
+ 3: permissions:
+ 4:   contents: read
+ 5: jobs:
+ 6:   security:
+ 7:     runs-on: ubuntu-latest
+ 8:     steps:
+ 9:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+10:       - name: Snyk - Next.js app (blocking)
+11:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
+12:         env:
+13:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+14:         with:
+15:           # --all-projects is required: the Snyk CLI refuses to run when both
+16:           # pnpm-lock.yaml and pnpm-workspace.yaml are present at the repo root
+17:           # (SNYK-CLI-0000). The Sanity Studio is scanned separately below.
+18:           # --fail-on=upgradable only fails when a fix is actually available.
+19:           args: --all-projects --exclude=studio --severity-threshold=high --fail-on=upgradable
+20:       - name: Snyk - Sanity Studio (report only)
+21:         # The Studio is an admin tool deployed with `sanity deploy`; its
+22:         # dependencies are build tooling and never ship with the site, so
+23:         # findings are reported without failing the build.
+24:         continue-on-error: true
+25:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
+26:         env:
+27:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+28:         with:
+29:           args: --file=studio/package.json --policy-path=studio --severity-threshold=high
 ````
 
 ## File: src/__tests__/Animations/TestAnimation.test.tsx
@@ -21441,6 +21221,93 @@ vitest.setup.ts
 16:   easing?: [number, number, number, number];
 17:   children: ReactNode;
 18: }
+````
+
+## File: src/components/CV/CVContent.component.tsx
+````typescript
+ 1: import PageHeader from "@/components/UI/PageHeader.component";
+ 2: import Button from "@/components/UI/Button.component";
+ 3: import Tabs from "@/components/UI/Tabs.component";
+ 4: import QualificationsTabContent from "./QualificationsTabContent.component";
+ 5: import ExperienceTabContent from "./ExperienceTabContent.component";
+ 6: import EducationTabContent from "./EducationTabContent.component";
+ 7: import VolunteerWorkTabContent from "./VolunteerWorkTabContent.component";
+ 8: import type { Cv } from "@/types/sanity.types";
+ 9: /**
+10:  * CVContent component for rendering the CV page with tabs
+11:  * @param {Object} props - The props for the CVContent component
+12:  * @param {Cv} props.cvData - The CV data from Sanity
+13:  * @returns {JSX.Element} The rendered CVContent component
+14:  */
+15: const CVContent = ({ cvData }: { cvData: Cv }) => {
+16:   const tabs = [
+17:     {
+18:       id: "qualifications",
+19:       label: "Nøkkelkvalifikasjoner",
+20:       content: (
+21:         <QualificationsTabContent qualifications={cvData.keyQualifications} />
+22:       ),
+23:     },
+24:     {
+25:       id: "experience",
+26:       label: "Erfaring",
+27:       content: <ExperienceTabContent experience={cvData.experience} />,
+28:     },
+29:     {
+30:       id: "education",
+31:       label: "Utdanning",
+32:       content: <EducationTabContent education={cvData.education} />,
+33:     },
+34:     {
+35:       id: "volunteerWork",
+36:       label: "Frivillig arbeid",
+37:       content: <VolunteerWorkTabContent volunteerWork={cvData.volunteerWork} />,
+38:     },
+39:   ];
+40:   return (
+41:     <main id="maincontent">
+42:       <div className="mt-32 bg-graybg">
+43:         <PageHeader>CV</PageHeader>
+44:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
+45:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
+46:             <div className="p-4 mx-auto mt-4 flex flex-col items-center">
+47:               <div className="p-4 text-lg rounded-sm md:w-full">
+48:                 {/* Desktop: tabbed CV interface */}
+49:                 <div className="hidden sm:block">
+50:                   <div className="flex justify-center">
+51:                     <Tabs tabs={tabs} />
+52:                   </div>
+53:                   <div className="mx-auto text-center mt-8">
+54:                     <Button
+55:                       href="/Daniel-Fjeldstad-CV.pdf"
+56:                       download="Daniel-Fjeldstad-CV.pdf"
+57:                       renderAs="a"
+58:                       type="button"
+59:                     >
+60:                       Last ned PDF
+61:                     </Button>
+62:                   </div>
+63:                 </div>
+64:                 {/* Mobile: download button only */}
+65:                 <div className="flex sm:hidden justify-center py-8">
+66:                   <Button
+67:                     href="/Daniel-Fjeldstad-CV.pdf"
+68:                     download="Daniel-Fjeldstad-CV.pdf"
+69:                     renderAs="a"
+70:                     type="button"
+71:                   >
+72:                     Last ned PDF
+73:                   </Button>
+74:                 </div>
+75:               </div>
+76:             </div>
+77:           </div>
+78:         </div>
+79:       </div>
+80:     </main>
+81:   );
+82: };
+83: export default CVContent;
 ````
 
 ## File: src/components/Prosjekter/ProsjektCard.component.tsx
@@ -21575,6 +21442,130 @@ vitest.setup.ts
 38:         created: 2026-12-05T00:00:00.000Z
 39:         expires: 2027-01-05T00:00:00.000Z
 40: patch: {}
+````
+
+## File: renovate.json
+````json
+ 1: {
+ 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+ 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
+ 4:   "schedule": ["before 6am on saturday"],
+ 5:   "timezone": "Europe/Oslo",
+ 6:   "minimumReleaseAge": "7 days",
+ 7:   "internalChecksFilter": "strict",
+ 8:   "osvVulnerabilityAlerts": true,
+ 9:   "vulnerabilityAlerts": {
+10:     "enabled": true,
+11:     "schedule": ["at any time"],
+12:     "minimumReleaseAge": null,
+13:     "labels": ["security"]
+14:   },
+15:   "prHourlyLimit": 5,
+16:   "prConcurrentLimit": 10,
+17:   "ignoreTests": true,
+18:   "packageRules": [
+19:     {
+20:       "rangeStrategy": "bump",
+21:       "matchDepTypes": [
+22:         "dependencies",
+23:         "devDependencies",
+24:         "optionalDependencies",
+25:         "peerDependencies"
+26:       ]
+27:     },
+28:     {
+29:       "matchUpdateTypes": ["minor", "pin", "digest"],
+30:       "automerge": true,
+31:       "ignoreTests": false,
+32:       "matchDepTypes": [
+33:         "dependencies",
+34:         "devDependencies",
+35:         "optionalDependencies",
+36:         "peerDependencies"
+37:       ]
+38:     },
+39:     {
+40:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
+41:       "automerge": true,
+42:       "automergeType": "branch",
+43:       "ignoreTests": false,
+44:       "matchDepTypes": [
+45:         "dependencies",
+46:         "devDependencies",
+47:         "optionalDependencies",
+48:         "peerDependencies"
+49:       ]
+50:     }
+51:   ]
+52: }
+````
+
+## File: .github/workflows/security.yml
+````yaml
+ 1: name: OWASP Security Scan
+ 2: on:
+ 3:   pull_request:
+ 4:   push:
+ 5:     branches: [main]
+ 6: permissions:
+ 7:   contents: read
+ 8: jobs:
+ 9:   secrets:
+10:     name: Secret Detection
+11:     runs-on: ubuntu-latest
+12:     permissions:
+13:       contents: read
+14:       pull-requests: write
+15:     steps:
+16:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+17:         with:
+18:           fetch-depth: 0
+19:       - name: Run gitleaks
+20:         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+21:         env:
+22:           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+23:   sast:
+24:     name: SAST - Semgrep
+25:     runs-on: ubuntu-latest
+26:     permissions:
+27:       contents: read
+28:     container:
+29:       image: semgrep/semgrep:1.187.0
+30:     steps:
+31:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+32:       - name: Run Semgrep with OWASP rules
+33:         run: |
+34:           semgrep scan \
+35:             --config .semgrep/ \
+36:             --config "p/owasp-top-ten" \
+37:             --config "p/javascript" \
+38:             --config "p/typescript" \
+39:             --config "p/react" \
+40:             --severity ERROR \
+41:             --error \
+42:             --verbose
+43:         # --config .semgrep/         → Custom rules (owasp-top10, react, nextjs)
+44:         # --config "p/owasp-top-ten" → Semgrep registry OWASP rules (auto-updated)
+45:         # --config "p/javascript"    → Semgrep registry JS rules (auto-updated)
+46:         # --config "p/typescript"    → Semgrep registry TS rules (auto-updated)
+47:         # --config "p/react"         → Semgrep registry React rules (auto-updated)
+48:         # --severity ERROR           → Only report ERROR-level findings (ignore WARNINGs)
+49:         # --error                    → Exit code 1 if findings (fails the job)
+50:   dependencies:
+51:     name: Dependency Scan
+52:     runs-on: ubuntu-latest
+53:     permissions:
+54:       contents: read
+55:     steps:
+56:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+57:       - name: Run Trivy vulnerability scanner
+58:         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+59:         with:
+60:           scan-type: fs
+61:           scan-ref: .
+62:           severity: CRITICAL,HIGH
+63:           exit-code: 1
+64:           format: table
 ````
 
 ## File: src/__tests__/Animations/SlideUpInScroll.test.tsx
@@ -22083,6 +22074,121 @@ vitest.setup.ts
 130: })
 ````
 
+## File: next.config.ts
+````typescript
+  1: import type { NextConfig } from "next";
+  2: const cspDirectives = {
+  3:   "default-src": ["'self'"],
+  4:   "script-src": [
+  5:     "'self'",
+  6:     "'unsafe-eval'",
+  7:     "'unsafe-inline'",
+  8:     "https://va.vercel-scripts.com",
+  9:   ],
+ 10:   "style-src": ["'self'", "'unsafe-inline'"],
+ 11:   "img-src": ["'self'", "blob:", "data:", "https://cdn.sanity.io"],
+ 12:   "font-src": ["'self'"],
+ 13:   "object-src": ["'none'"],
+ 14:   "base-uri": ["'self'"],
+ 15:   "form-action": ["'self'"],
+ 16:   "frame-ancestors": ["'self'", "https://presentasjon.dfweb.no"],
+ 17:   "connect-src": [
+ 18:     "'self'",
+ 19:     "https://api.emailjs.com",
+ 20:     "https://va.vercel-scripts.com",
+ 21:   ],
+ 22: };
+ 23: const buildCspHeader = (directives: Record<string, string[]>) =>
+ 24:   Object.entries(directives)
+ 25:     .map(([key, values]) => `${key} ${values.join(" ")};`)
+ 26:     .join(" ") + " upgrade-insecure-requests;";
+ 27: const nextConfig: NextConfig = {
+ 28:   transpilePackages: ["@portabletext/react"],
+ 29:   typescript: {
+ 30:     // Keep Ladle's development-only sources out of Next.js type checking.
+ 31:     tsconfigPath: "tsconfig.build.json",
+ 32:   },
+ 33:   compiler: {
+ 34:     // Remove console.log in production
+ 35:     removeConsole: process.env.NODE_ENV === "production",
+ 36:   },
+ 37:   // Optimize CSS chunking - merge CSS files to reduce network requests
+ 38:   experimental: {
+ 39:     cssChunking: true, // Merge CSS files when possible (default)
+ 40:     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
+ 41:   },
+ 42:   images: {
+ 43:     remotePatterns: [
+ 44:       {
+ 45:         protocol: "https",
+ 46:         hostname: "cdn.sanity.io",
+ 47:       },
+ 48:     ],
+ 49:   },
+ 50:   async headers() {
+ 51:     return [
+ 52:       {
+ 53:         source: "/",
+ 54:         headers: [
+ 55:           {
+ 56:             key: "Cache-Control",
+ 57:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
+ 58:           },
+ 59:           {
+ 60:             key: "X-Frame-Options",
+ 61:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 62:           },
+ 63:           { key: "X-Content-Type-Options", value: "nosniff" },
+ 64:           {
+ 65:             key: "Content-Security-Policy",
+ 66:             value: buildCspHeader(cspDirectives),
+ 67:           },
+ 68:           { key: "Permissions-Policy", value: "tools=(self)" },
+ 69:           { key: "Origin-Agent-Cluster", value: "?1" },
+ 70:         ],
+ 71:       },
+ 72:       {
+ 73:         source: "/prosjekter",
+ 74:         headers: [
+ 75:           {
+ 76:             key: "Cache-Control",
+ 77:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
+ 78:           },
+ 79:           {
+ 80:             key: "X-Frame-Options",
+ 81:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 82:           },
+ 83:           { key: "X-Content-Type-Options", value: "nosniff" },
+ 84:           {
+ 85:             key: "Content-Security-Policy",
+ 86:             value: buildCspHeader(cspDirectives),
+ 87:           },
+ 88:           { key: "Permissions-Policy", value: "tools=(self)" },
+ 89:           { key: "Origin-Agent-Cluster", value: "?1" },
+ 90:         ],
+ 91:       },
+ 92:       {
+ 93:         source: "/:path*",
+ 94:         headers: [
+ 95:           {
+ 96:             key: "X-Frame-Options",
+ 97:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 98:           },
+ 99:           { key: "X-Content-Type-Options", value: "nosniff" },
+100:           {
+101:             key: "Content-Security-Policy",
+102:             value: buildCspHeader(cspDirectives),
+103:           },
+104:           { key: "Permissions-Policy", value: "tools=(self)" },
+105:           { key: "Origin-Agent-Cluster", value: "?1" },
+106:         ],
+107:       },
+108:     ];
+109:   },
+110: };
+111: export default nextConfig;
+````
+
 ## File: pnpm-workspace.yaml
 ````yaml
  1: packages:
@@ -22352,89 +22458,6 @@ vitest.setup.ts
 211:   - Simplified test maintenance and debugging
 212:   - Automated validation through custom ESLint rules
 213:   - Tests will fail if AAA pattern is not followed
-````
-
-## File: src/app/layout.tsx
-````typescript
- 1: import type { Metadata } from "next";
- 2: import { JetBrains_Mono } from "next/font/google";
- 3: import { SpeedInsights } from "@vercel/speed-insights/next";
- 4: import "./globals.css";
- 5: import { getNavigation, getSettings } from "@/lib/sanity/content";
- 6: import LazyMotionProvider from "@/lib/framer/LazyMotionProvider";
- 7: import SkipLink from "@/components/UI/SkipLink.component";
- 8: import Header from "@/components/Layout/Header.component";
- 9: import Footer from "@/components/Layout/Footer.component";
-10: import StructuredData from "@/components/Layout/StructuredData.component";
-11: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
-12: const jetbrainsMono = JetBrains_Mono({
-13:   subsets: ["latin"],
-14:   display: "swap", // Prevent invisible text during font load (improves FCP)
-15:   preload: true, // Preload font to reduce request chain
-16: });
-17: export const metadata: Metadata = {
-18:   title: "Forside - Dfweb",
-19:   description: "Daniel Fjeldstad | Frontend Web Utvikler | Portefølje",
-20: };
-21: export default async function RootLayout({
-22:   children,
-23: }: Readonly<{
-24:   children: React.ReactNode;
-25: }>) {
-26:   const [navigation, settings] = await Promise.all([
-27:     getNavigation(),
-28:     getSettings(),
-29:   ]);
-30:   const footerCopyrightText = settings?.footerCopyrightText;
-31:   return (
-32:     <html lang="nb">
-33:       <head>
-34:         <meta
-35:           name="viewport"
-36:           content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
-37:         />
-38:         <link
-39:           rel="preconnect"
-40:           href="https://cdn.sanity.io"
-41:           crossOrigin="anonymous"
-42:         />
-43:         <link rel="dns-prefetch" href="https://cdn.sanity.io" />
-44:         <link rel="icon" href="/favicon.ico" />
-45:         <link rel="apple-touch-icon" href="/logo.png" />
-46:         <meta property="og:title" content="Daniel Fjeldstad" />
-47:         <meta name="author" content="Daniel Fjeldstad" />
-48:         <meta property="og:locale" content="nb_NO" />
-49:         <meta
-50:           property="og:description"
-51:           content="Daniel Fjeldstad | Frontend Web Utvikler | Portefølje"
-52:         />
-53:         <meta property="og:url" content="https://www.dfweb.no/" />
-54:         <meta property="og:site_name" content="dfweb.no" />
-55:         <meta name="theme-color" content="#004014" />
-56:       </head>
-57:       <body
-58:         className={`flex flex-col min-h-screen bg-slate-900 leading-relaxed text-slate-300/[0.9] antialiased ${jetbrainsMono.className}`}
-59:       >
-60:         <StructuredData />
-61:         <LazyMotionProvider>
-62:           <SkipLink />
-63:           <ErrorBoundary>
-64:             <div id="main-content" className="grow flex flex-col">
-65:               <Header navigation={navigation} />
-66:               <SpeedInsights />
-67:               <div className="grow">{children}</div>
-68:               <Footer
-69:                 footerCopyrightText={
-70:                   footerCopyrightText ?? "Copyright Daniel Fjeldstad"
-71:                 }
-72:               />
-73:             </div>
-74:           </ErrorBoundary>
-75:         </LazyMotionProvider>
-76:       </body>
-77:     </html>
-78:   );
-79: }
 ````
 
 ## File: src/components/Animations/SlideUpInScroll.component.tsx
