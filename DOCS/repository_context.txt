@@ -21574,245 +21574,6 @@ vitest.setup.ts
 83: export default CVContent;
 ````
 
-## File: studio/.snyk
-````
- 1: # Snyk (https://snyk.io) policy file for the Sanity Studio workspace.
- 2: # Mirrors the root `.snyk`; the Snyk CLI resolves the policy relative to the
- 3: # manifest passed via `--file=studio/package.json` in `.github/workflows/snyk-scan.yml`.
- 4: version: v1.25.0
- 5: ignore:
- 6:   SNYK-JS-BRACES-19963945:
- 7:     - "*":
- 8:         reason: >-
- 9:           Uncontrolled Recursion in braces@3.0.3. No patched release exists -
-10:           3.0.3 is the current `latest` on npm, so an override cannot resolve
-11:           it. Reached only through Sanity CLI build tooling
-12:           (sanity > @sanity/cli > @sanity/codegen > chokidar > braces), which
-13:           expands glob patterns from committed config files, never from user
-14:           or network input. Not part of any deployed runtime bundle.
-15:           Revisit when chokidar/micromatch ship a patched braces, or when
-16:           @sanity/codegen moves to chokidar v4 (which drops braces entirely).
-17:         created: 2026-11-06T00:00:00.000Z
-18:         expires: 2027-02-04T00:00:00.000Z
-19:   SNYK-JS-DOMUTILS-23745867:
-20:     - "*":
-21:         reason: &domutils-reason >-
-22:           domutils@3.2.2 (Inefficient Algorithmic Complexity / Allocation of
-23:           Resources Without Limits). Only fixed in domutils 4.1.0+, published
-24:           2026-12-03 - younger than the 48h minimum-release-age / 7-day
-25:           Renovate policy - and an ESM-only major that css-select@5 (CJS) does
-26:           not support. Reached only through build tooling
-27:           (sanity > @sanity/cli > @sanity/cli-build > node-html-parser >
-28:           css-select > domutils), used by renderDocumentWorker to rewrite the
-29:           Studio's own generated index.html at `sanity build` time. Never
-30:           processes user or network input and is not in the deployed bundle.
-31:           Short expiry: revisit once domutils 4.1.x has aged past the release
-32:           policy or node-html-parser/css-select ship a fixed range.
-33:         created: 2026-12-05T00:00:00.000Z
-34:         expires: 2027-01-05T00:00:00.000Z
-35:   SNYK-JS-DOMUTILS-23745872:
-36:     - "*":
-37:         reason: *domutils-reason
-38:         created: 2026-12-05T00:00:00.000Z
-39:         expires: 2027-01-05T00:00:00.000Z
-40: patch: {}
-````
-
-## File: renovate.json
-````json
- 1: {
- 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
- 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
- 4:   "schedule": ["before 6am on saturday"],
- 5:   "timezone": "Europe/Oslo",
- 6:   "minimumReleaseAge": "7 days",
- 7:   "internalChecksFilter": "strict",
- 8:   "osvVulnerabilityAlerts": true,
- 9:   "vulnerabilityAlerts": {
-10:     "enabled": true,
-11:     "schedule": ["at any time"],
-12:     "minimumReleaseAge": null,
-13:     "labels": ["security"]
-14:   },
-15:   "prHourlyLimit": 5,
-16:   "prConcurrentLimit": 10,
-17:   "ignoreTests": true,
-18:   "packageRules": [
-19:     {
-20:       "rangeStrategy": "bump",
-21:       "matchDepTypes": [
-22:         "dependencies",
-23:         "devDependencies",
-24:         "optionalDependencies",
-25:         "peerDependencies"
-26:       ]
-27:     },
-28:     {
-29:       "matchUpdateTypes": ["minor", "pin", "digest"],
-30:       "automerge": true,
-31:       "ignoreTests": false,
-32:       "matchDepTypes": [
-33:         "dependencies",
-34:         "devDependencies",
-35:         "optionalDependencies",
-36:         "peerDependencies"
-37:       ]
-38:     },
-39:     {
-40:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
-41:       "automerge": true,
-42:       "automergeType": "branch",
-43:       "ignoreTests": false,
-44:       "matchDepTypes": [
-45:         "dependencies",
-46:         "devDependencies",
-47:         "optionalDependencies",
-48:         "peerDependencies"
-49:       ]
-50:     }
-51:   ]
-52: }
-````
-
-## File: .circleci/config.yml
-````yaml
- 1: version: 2.1
- 2: orbs:
- 3:   codecov: codecov/codecov@6.1.0
- 4:   node: circleci/node@7.2.1
- 5: jobs:
- 6:   build:
- 7:     working_directory: /home/circleci/dfweb
- 8:     docker:
- 9:       - image: cimg/node:26.13.1-browsers
-10:     steps:
-11:       - checkout
-12:       - restore_cache:
-13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-14:       - run:
-15:           name: Install pnpm package manager
-16:           command: sudo npm i -g pnpm@12.15.0
-17:       - run:
-18:           name: Install Dependencies
-19:           command: pnpm install --frozen-lockfile
-20:       - run:
-21:           name: Chrome key start setup
-22:           command: sudo apt update -y
-23:       - run:
-24:           name: Chrome key finish setup
-25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-26:       - run:
-27:           name: Chrome package download
-28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
-29:       - save_cache:
-30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-31:           paths:
-32:             - ~/.pnpm-store
-33:       - store_artifacts:
-34:           path: /root/.npm/_logs
-35:       - run:
-36:           name: Run Vitest Tests
-37:           command: pnpm test
-38:       - run:
-39:           name: Make sure ~/.gnupg directory exists
-40:           command: mkdir -p ~/.gnupg
-41:       - run:
-42:           name: Fix GPG directory permissions
-43:           command: |
-44:             chmod 700 ~/.gnupg
-45:             chmod 600 ~/.gnupg/* || true
-46:       - run:
-47:           name: Import Codecov GPG key
-48:           command: |
-49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
-50:       - run:
-51:           name: Download and Verify Codecov CLI
-52:           command: |
-53:             curl -Os https://cli.codecov.io/latest/linux/codecov
-54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
-55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
-56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
-57:             shasum -a 256 -c codecov.SHA256SUM
-58:             sudo chmod +x codecov
-59:       - run:
-60:           name: Upload Coverage to Codecov
-61:           command: |
-62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
-63: workflows:
-64:   build-and-test:
-65:     jobs:
-66:       - build:
-67:           name: Build Next.js project
-````
-
-## File: .github/workflows/security.yml
-````yaml
- 1: name: OWASP Security Scan
- 2: on:
- 3:   pull_request:
- 4:   push:
- 5:     branches: [main]
- 6: permissions:
- 7:   contents: read
- 8: jobs:
- 9:   secrets:
-10:     name: Secret Detection
-11:     runs-on: ubuntu-latest
-12:     permissions:
-13:       contents: read
-14:       pull-requests: write
-15:     steps:
-16:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-17:         with:
-18:           fetch-depth: 0
-19:       - name: Run gitleaks
-20:         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-21:         env:
-22:           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-23:   sast:
-24:     name: SAST - Semgrep
-25:     runs-on: ubuntu-latest
-26:     permissions:
-27:       contents: read
-28:     container:
-29:       image: semgrep/semgrep:1.187.0
-30:     steps:
-31:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-32:       - name: Run Semgrep with OWASP rules
-33:         run: |
-34:           semgrep scan \
-35:             --config .semgrep/ \
-36:             --config "p/owasp-top-ten" \
-37:             --config "p/javascript" \
-38:             --config "p/typescript" \
-39:             --config "p/react" \
-40:             --severity ERROR \
-41:             --error \
-42:             --verbose
-43:         # --config .semgrep/         → Custom rules (owasp-top10, react, nextjs)
-44:         # --config "p/owasp-top-ten" → Semgrep registry OWASP rules (auto-updated)
-45:         # --config "p/javascript"    → Semgrep registry JS rules (auto-updated)
-46:         # --config "p/typescript"    → Semgrep registry TS rules (auto-updated)
-47:         # --config "p/react"         → Semgrep registry React rules (auto-updated)
-48:         # --severity ERROR           → Only report ERROR-level findings (ignore WARNINGs)
-49:         # --error                    → Exit code 1 if findings (fails the job)
-50:   dependencies:
-51:     name: Dependency Scan
-52:     runs-on: ubuntu-latest
-53:     permissions:
-54:       contents: read
-55:     steps:
-56:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-57:       - name: Run Trivy vulnerability scanner
-58:         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-59:         with:
-60:           scan-type: fs
-61:           scan-ref: .
-62:           severity: CRITICAL,HIGH
-63:           exit-code: 1
-64:           format: table
-````
-
 ## File: src/lib/sanity/content.ts
 ````typescript
   1: import "server-only";
@@ -22137,6 +21898,245 @@ vitest.setup.ts
 128:     },
 129:   },
 130: })
+````
+
+## File: studio/.snyk
+````
+ 1: # Snyk (https://snyk.io) policy file for the Sanity Studio workspace.
+ 2: # Mirrors the root `.snyk`; the Snyk CLI resolves the policy relative to the
+ 3: # manifest passed via `--file=studio/package.json` in `.github/workflows/snyk-scan.yml`.
+ 4: version: v1.25.0
+ 5: ignore:
+ 6:   SNYK-JS-BRACES-19963945:
+ 7:     - "*":
+ 8:         reason: >-
+ 9:           Uncontrolled Recursion in braces@3.0.3. No patched release exists -
+10:           3.0.3 is the current `latest` on npm, so an override cannot resolve
+11:           it. Reached only through Sanity CLI build tooling
+12:           (sanity > @sanity/cli > @sanity/codegen > chokidar > braces), which
+13:           expands glob patterns from committed config files, never from user
+14:           or network input. Not part of any deployed runtime bundle.
+15:           Revisit when chokidar/micromatch ship a patched braces, or when
+16:           @sanity/codegen moves to chokidar v4 (which drops braces entirely).
+17:         created: 2026-11-06T00:00:00.000Z
+18:         expires: 2027-02-04T00:00:00.000Z
+19:   SNYK-JS-DOMUTILS-23745867:
+20:     - "*":
+21:         reason: &domutils-reason >-
+22:           domutils@3.2.2 (Inefficient Algorithmic Complexity / Allocation of
+23:           Resources Without Limits). Only fixed in domutils 4.1.0+, published
+24:           2026-12-03 - younger than the 48h minimum-release-age / 7-day
+25:           Renovate policy - and an ESM-only major that css-select@5 (CJS) does
+26:           not support. Reached only through build tooling
+27:           (sanity > @sanity/cli > @sanity/cli-build > node-html-parser >
+28:           css-select > domutils), used by renderDocumentWorker to rewrite the
+29:           Studio's own generated index.html at `sanity build` time. Never
+30:           processes user or network input and is not in the deployed bundle.
+31:           Short expiry: revisit once domutils 4.1.x has aged past the release
+32:           policy or node-html-parser/css-select ship a fixed range.
+33:         created: 2026-12-05T00:00:00.000Z
+34:         expires: 2027-01-05T00:00:00.000Z
+35:   SNYK-JS-DOMUTILS-23745872:
+36:     - "*":
+37:         reason: *domutils-reason
+38:         created: 2026-12-05T00:00:00.000Z
+39:         expires: 2027-01-05T00:00:00.000Z
+40: patch: {}
+````
+
+## File: renovate.json
+````json
+ 1: {
+ 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+ 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
+ 4:   "schedule": ["before 6am on saturday"],
+ 5:   "timezone": "Europe/Oslo",
+ 6:   "minimumReleaseAge": "7 days",
+ 7:   "internalChecksFilter": "strict",
+ 8:   "osvVulnerabilityAlerts": true,
+ 9:   "vulnerabilityAlerts": {
+10:     "enabled": true,
+11:     "schedule": ["at any time"],
+12:     "minimumReleaseAge": null,
+13:     "labels": ["security"]
+14:   },
+15:   "prHourlyLimit": 5,
+16:   "prConcurrentLimit": 10,
+17:   "ignoreTests": true,
+18:   "packageRules": [
+19:     {
+20:       "rangeStrategy": "bump",
+21:       "matchDepTypes": [
+22:         "dependencies",
+23:         "devDependencies",
+24:         "optionalDependencies",
+25:         "peerDependencies"
+26:       ]
+27:     },
+28:     {
+29:       "matchUpdateTypes": ["minor", "pin", "digest"],
+30:       "automerge": true,
+31:       "ignoreTests": false,
+32:       "matchDepTypes": [
+33:         "dependencies",
+34:         "devDependencies",
+35:         "optionalDependencies",
+36:         "peerDependencies"
+37:       ]
+38:     },
+39:     {
+40:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
+41:       "automerge": true,
+42:       "automergeType": "branch",
+43:       "ignoreTests": false,
+44:       "matchDepTypes": [
+45:         "dependencies",
+46:         "devDependencies",
+47:         "optionalDependencies",
+48:         "peerDependencies"
+49:       ]
+50:     }
+51:   ]
+52: }
+````
+
+## File: .circleci/config.yml
+````yaml
+ 1: version: 2.1
+ 2: orbs:
+ 3:   codecov: codecov/codecov@6.1.0
+ 4:   node: circleci/node@7.2.1
+ 5: jobs:
+ 6:   build:
+ 7:     working_directory: /home/circleci/dfweb
+ 8:     docker:
+ 9:       - image: cimg/node:26.13.1-browsers
+10:     steps:
+11:       - checkout
+12:       - restore_cache:
+13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+14:       - run:
+15:           name: Install pnpm package manager
+16:           command: sudo npm i -g pnpm@12.15.0
+17:       - run:
+18:           name: Install Dependencies
+19:           command: pnpm install --frozen-lockfile
+20:       - run:
+21:           name: Chrome key start setup
+22:           command: sudo apt update -y
+23:       - run:
+24:           name: Chrome key finish setup
+25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+26:       - run:
+27:           name: Chrome package download
+28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
+29:       - save_cache:
+30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+31:           paths:
+32:             - ~/.pnpm-store
+33:       - store_artifacts:
+34:           path: /root/.npm/_logs
+35:       - run:
+36:           name: Run Vitest Tests
+37:           command: pnpm test
+38:       - run:
+39:           name: Make sure ~/.gnupg directory exists
+40:           command: mkdir -p ~/.gnupg
+41:       - run:
+42:           name: Fix GPG directory permissions
+43:           command: |
+44:             chmod 700 ~/.gnupg
+45:             chmod 600 ~/.gnupg/* || true
+46:       - run:
+47:           name: Import Codecov GPG key
+48:           command: |
+49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
+50:       - run:
+51:           name: Download and Verify Codecov CLI
+52:           command: |
+53:             curl -Os https://cli.codecov.io/latest/linux/codecov
+54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
+55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
+56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
+57:             shasum -a 256 -c codecov.SHA256SUM
+58:             sudo chmod +x codecov
+59:       - run:
+60:           name: Upload Coverage to Codecov
+61:           command: |
+62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
+63: workflows:
+64:   build-and-test:
+65:     jobs:
+66:       - build:
+67:           name: Build Next.js project
+````
+
+## File: .github/workflows/security.yml
+````yaml
+ 1: name: OWASP Security Scan
+ 2: on:
+ 3:   pull_request:
+ 4:   push:
+ 5:     branches: [main]
+ 6: permissions:
+ 7:   contents: read
+ 8: jobs:
+ 9:   secrets:
+10:     name: Secret Detection
+11:     runs-on: ubuntu-latest
+12:     permissions:
+13:       contents: read
+14:       pull-requests: write
+15:     steps:
+16:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+17:         with:
+18:           fetch-depth: 0
+19:       - name: Run gitleaks
+20:         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+21:         env:
+22:           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+23:   sast:
+24:     name: SAST - Semgrep
+25:     runs-on: ubuntu-latest
+26:     permissions:
+27:       contents: read
+28:     container:
+29:       image: semgrep/semgrep:1.187.0
+30:     steps:
+31:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+32:       - name: Run Semgrep with OWASP rules
+33:         run: |
+34:           semgrep scan \
+35:             --config .semgrep/ \
+36:             --config "p/owasp-top-ten" \
+37:             --config "p/javascript" \
+38:             --config "p/typescript" \
+39:             --config "p/react" \
+40:             --severity ERROR \
+41:             --error \
+42:             --verbose
+43:         # --config .semgrep/         → Custom rules (owasp-top10, react, nextjs)
+44:         # --config "p/owasp-top-ten" → Semgrep registry OWASP rules (auto-updated)
+45:         # --config "p/javascript"    → Semgrep registry JS rules (auto-updated)
+46:         # --config "p/typescript"    → Semgrep registry TS rules (auto-updated)
+47:         # --config "p/react"         → Semgrep registry React rules (auto-updated)
+48:         # --severity ERROR           → Only report ERROR-level findings (ignore WARNINGs)
+49:         # --error                    → Exit code 1 if findings (fails the job)
+50:   dependencies:
+51:     name: Dependency Scan
+52:     runs-on: ubuntu-latest
+53:     permissions:
+54:       contents: read
+55:     steps:
+56:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+57:       - name: Run Trivy vulnerability scanner
+58:         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+59:         with:
+60:           scan-type: fs
+61:           scan-ref: .
+62:           severity: CRITICAL,HIGH
+63:           exit-code: 1
+64:           format: table
 ````
 
 ## File: next.config.ts
@@ -22626,7 +22626,7 @@ vitest.setup.ts
 41:     "react": "^19.3.1",
 42:     "react-dom": "^19.3.1",
 43:     "react-error-boundary": "^6.1.6",
-44:     "react-hook-form": "^7.86.0",
+44:     "react-hook-form": "^7.92.0",
 45:     "react-icons": "^5.7.0",
 46:     "zod": "^4.6.7"
 47:   },
