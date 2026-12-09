@@ -84,6 +84,7 @@ DOCS/
   architecture-review-2026-08-24.html
   README.md
   TEST-STRATEGY.md
+  ui-guidelines.md
 public/
   cv/
     page_1.webp
@@ -391,6 +392,7 @@ UTKAST/
 .stylelintrc.json
 .swcrc
 AGENTS.md
+CLAUDE.md
 codecov.yml
 cypress.config.ts
 cypress.d.ts
@@ -17494,6 +17496,62 @@ vitest.setup.ts
 1: ignore-scripts=true
 ````
 
+## File: studio/package.json
+````json
+ 1: {
+ 2:   "name": "dfweb-v4",
+ 3:   "private": true,
+ 4:   "version": "1.0.5",
+ 5:   "main": "package.json",
+ 6:   "scripts": {
+ 7:     "dev": "sanity dev",
+ 8:     "start": "sanity start",
+ 9:     "build": "sanity build",
+10:     "deploy": "sanity deploy",
+11:     "deploy-graphql": "sanity graphql deploy"
+12:   },
+13:   "keywords": [
+14:     "sanity"
+15:   ],
+16:   "dependencies": {
+17:     "react": "^19.3.1",
+18:     "react-dom": "^19.3.1",
+19:     "react-icons": "^5.7.0",
+20:     "sanity": "^6.27.0",
+21:     "styled-components": "^6.7.0"
+22:   },
+23:   "devDependencies": {
+24:     "@types/react": "^19.3.3",
+25:     "eslint": "^10.16.0",
+26:     "prettier": "^3.10.1",
+27:     "typescript": "^7.0.2"
+28:   },
+29:   "overrides": {
+30:     "tar": "8.1.0",
+31:     "adm-zip": ">=0.6.1",
+32:     "smol-toml": ">=1.9.1",
+33:     "brace-expansion": ">=5.1.2",
+34:     "dompurify": ">=3.5.1",
+35:     "esbuild": ">=0.28.2",
+36:     "uuid": ">=14.0.3",
+37:     "js-yaml": ">=5.5.0",
+38:     "nanoid": ">=6.0.2",
+39:     "postcss": ">=8.5.34",
+40:     "source-map-js": ">=1.3.0",
+41:     "undici": ">=8.14.0",
+42:     "vite": ">=8.4.1",
+43:     "ws": ">=8.23.1",
+44:     "minimatch": "11.0.10"
+45:   },
+46:   "prettier": {
+47:     "semi": false,
+48:     "printWidth": 100,
+49:     "bracketSpacing": false,
+50:     "singleQuote": true
+51:   }
+52: }
+````
+
 ## File: studio/README.md
 ````markdown
  1: # Sanity Clean Content Studio
@@ -19742,352 +19800,6 @@ vitest.setup.ts
 24: }
 ````
 
-## File: AGENTS.md
-````markdown
-  1: # AGENTS.md
-  2: 
-  3: This file provides guidance to agents when working with code in this repository.
-  4: 
-  5: ## Non-Obvious Project Patterns
-  6: 
-  7: - **Custom ESLint Plugin**: Local `eslint-plugin-test-rules` in `src/utils/eslint/` holds an AAA rule.
-  8: - **Mandatory AAA Comments**: All tests MUST include `// Arrange`, `// Act`, `// Assert` comments or the Vitest run fails
-  9: - **Test Coverage Exclusion**: Matrix.component.tsx excluded from coverage via package.json script
- 10: - **Custom Test Validation**: `vitest.setup.ts` validates AAA pattern at runtime using `src/utils/test-utils.ts`
- 11: - **Turbopack Development**: Uses `--turbopack` flag for dev server (non-standard Next.js setup)
- 12: - **Component Naming**: Components use `.component.tsx` suffix (not standard React convention)
- 13: - **Custom CSP Headers**: Allows `https://presentasjon.dfweb.no` for iframe embedding in `next.config.ts`
- 14: - **Sanity Defaults**: Hardcoded fallback values in client config (projectId: "41s7iutf", dataset: "production")
- 15: - **E2E Test Structure**: Cypress tests in `src/e2e/cypress/`, Playwright in `src/e2e/playwright/` (not standard locations)
- 16: - **Custom Refresh Script**: `pnpm refresh` does full cleanup including store prune and lock file removal
- 17: - **Supply Chain Security**: Multi-layered defense — see Security section below
- 18: 
- 19: ## Critical Commands
- 20: 
- 21: - **Single Test**: `pnpm exec vitest run -t "test name"` (no built-in script)
- 22: - **Architecture Tests**: `pnpm exec vitest run src/__tests__/architecture --coverage.enabled=false`
- 23: - **Style Checks**: `pnpm format:check`, `pnpm lint:css`
- 24: - **Coverage**: `pnpm test` (scope and thresholds live in `coverage` in `vitest.config.mts`)
- 25: - **E2E**: `start-test dev 3000 cypress:headless` (requires dev server running)
- 26: - **Lighthouse Variants**: `lhci:perf`, `lhci:desktop` for specific performance testing
- 27: 
- 28: ## Testing Gotchas
- 29: 
- 30: - AAA pattern enforced by runtime validation in `vitest.setup.ts`. It checks each file, not each test, so write all three comments in every test
- 31: - Test files outside `src/e2e/` must follow AAA pattern or fail
- 32: - Use `checkAAAPattern()` from `src/utils/test-utils.ts` for AAA validation
- 33: - Matrix component intentionally excluded from test coverage
- 34: - Cypress and Playwright have different ESLint rule overrides
- 35: - Vitest runs on `jsdom` with custom setup in `vitest.setup.ts`; use a `@vitest-environment node` docblock for route tests
- 36: - Custom ESLint rule source lives in `src/utils/eslint/index.ts` (`test-rules/arrange-act-assert`)
- 37: - CSP violations from `next.config.ts` headers surface in the browser console, check there first
- 38: 
- 39: ## Enforced Rules
- 40: 
- 41: Each rule below has a check that fails CI. If you add a hard rule, add its check and a row here.
- 42: 
- 43: | Rule | Check | Runs in |
- 44: | --- | --- | --- |
- 45: | Prettier formatting | `pnpm format:check` | `lint.yml` |
- 46: | CSS style | `pnpm lint:css` | `lint.yml` |
- 47: | `.tsx` files in `src/components` end with `.component.tsx`; files in `src/hooks` start with `use` | `src/__tests__/architecture/naming.test.ts` | `lint.yml`, CircleCI |
- 48: | Imports follow the layer table below | `src/__tests__/architecture/boundaries.test.ts` | `lint.yml`, CircleCI |
- 49: | Production code never imports from `__tests__`, `__mocks__`, `stories` or `e2e` | `boundaries.test.ts` | `lint.yml`, CircleCI |
- 50: | Production code uses `@/` instead of `../` imports | `boundaries.test.ts` | `lint.yml`, CircleCI |
- 51: | Every test file has AAA comments | `vitest.setup.ts` | `lint.yml` (architecture tests only), CircleCI |
- 52: | Coverage stays at or above statements 99, branches 91, functions 98, lines 99 | `coverage.thresholds` in `vitest.config.mts` | CircleCI |
- 53: | No type errors | `next build` | Cypress, Playwright, pa11y and Lighthouse workflows |
- 54: 
- 55: "Production code" means the layers in the table below.
- 56: 
- 57: ### Layer table
- 58: 
- 59: A layer may always import from itself. Keep this table in sync with `ALLOWED_IMPORTS` in `boundaries.test.ts`.
- 60: 
- 61: | Layer | May import from |
- 62: | --- | --- |
- 63: | `src/app` | `components`, `hooks`, `lib`, `utils`, `types` |
- 64: | `src/components` | `hooks`, `lib`, `utils`, `types` |
- 65: | `src/hooks` | `lib`, `utils`, `types` |
- 66: | `src/lib` | `utils`, `types` |
- 67: | `src/utils` | `types` |
- 68: | `src/types` | nothing else |
- 69: 
- 70: Global CSS lives in `src/app` and is loaded by `src/app/layout.tsx` through `globals.css`; components must not import it.
- 71: 
- 72: ## Code Quality Principles
- 73: 
- 74: ### SOLID Principles
- 75: 
- 76: #### Single Responsibility Principle (SRP)
- 77: 
- 78: Each component/function should have one reason to change.
- 79: 
- 80: - **Components**: Separate UI from business logic (e.g., [`Section.component.tsx`](src/components/Index/Section.component.tsx:1) renders UI, logic lives elsewhere)
- 81: - **Functions**: [`content.ts`](src/lib/sanity/content.ts:1) separates data fetching, error handling, and caching into distinct functions
- 82: - **Benefits**: Easier testing, clearer purpose, simpler maintenance
- 83: 
- 84: #### Open/Closed Principle (OCP)
- 85: 
- 86: Software should be open for extension, closed for modification.
- 87: 
- 88: - Use composition and props to extend component behavior (e.g., [`Button.component.tsx`](src/components/UI/Button.component.tsx:27) accepts `renderAs` prop for different elements)
- 89: - Create generic components that can be customized without modifying source
- 90: - **Benefits**: Reduces bugs in existing code, safer feature additions
- 91: 
- 92: #### Liskov Substitution Principle (LSP)
- 93: 
- 94: Components accepting a type should work with any subtype.
- 95: 
- 96: - Ensure prop interfaces are respected by all implementations
- 97: - Don't throw unexpected errors or require undocumented props
- 98: - **Benefits**: Predictable behavior, safer component hierarchies
- 99: 
-100: #### Interface Segregation Principle (ISP)
-101: 
-102: Don't force components to depend on props they don't use.
-103: 
-104: - Create focused prop interfaces (e.g., [`Button.component.tsx`](src/components/UI/Button.component.tsx:3) has targeted props, not a monolithic interface)
-105: - Split large prop types into smaller, composable ones
-106: - **Benefits**: More flexible components, easier to implement and test
-107: 
-108: #### Dependency Inversion Principle (DIP)
-109: 
-110: Depend on abstractions, not concrete implementations.
-111: 
-112: - Use dependency injection for services (e.g., pass clients as props or use context)
-113: - Define abstract types/interfaces, inject implementations
-114: - **Benefits**: Easier testing with mocks, flexible architecture, decoupled code
-115: 
-116: ### DRY Principle (Don't Repeat Yourself)
-117: 
-118: - Extract repeated UI patterns into reusable components
-119: - Share utility functions (e.g., [`test-utils.ts`](src/utils/test-utils.ts:6) for AAA validation)
-120: - Use custom hooks for shared stateful logic
-121: - Avoid duplicating business logic across components
-122: - **Benefits**: Less code, easier maintenance, fewer bugs, better testing
-123: 
-124: ### KISS Principle (Keep It Simple, Stupid)
-125: 
-126: - Use React/Next.js built-in features before custom solutions
-127: - Write self-explanatory code with clear naming
-128: - Avoid over-engineering simple problems
-129: - Break complex components into smaller pieces (see `.component.tsx` pattern)
-130: - Minimize dependencies
-131: - Start simple, add complexity only when necessary
-132: - **Benefits**: Easier to understand, faster development, fewer bugs
-133: 
-134: ### YAGNI Principle (You Aren't Gonna Need It)
-135: 
-136: Don't implement functionality until it's actually needed.
-137: 
-138: - Focus on current requirements, not hypothetical future needs
-139: - Don't create abstraction layers for single implementations
-140: - Avoid premature optimization before measuring performance
-141: - Don't build configuration systems until configurability is required
-142: - Wait for actual use cases before adding flexibility
-143: - **Benefits**: Less code to maintain, faster delivery, lower complexity, easier to change
-144: 
-145: ### Code Quality Summary
-146: 
-147: Following these principles results in:
-148: 
-149: - Maintainable, extendable code
-150: - Fewer bugs and faster debugging
-151: - Better team collaboration
-152: - Professional quality standards
-153: - Easier testing and refactoring
-154: 
-155: ## UI Development Rules
-156: 
-157: Concise rules for building accessible, fast, delightful UIs. Use MUST/SHOULD/NEVER to guide decisions.
-158: 
-159: ### Interactions
-160: 
-161: #### Keyboard
-162: 
-163: - MUST: Full keyboard support per [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
-164: - MUST: Visible focus rings (`:focus-visible`; group with `:focus-within`)
-165: - MUST: Manage focus (trap, move, and return) per APG patterns
-166: 
-167: #### Targets & Input
-168: 
-169: - MUST: Hit target ≥24px (mobile ≥44px) If visual <24px, expand hit area
-170: - MUST: Mobile `<input>` font-size ≥16px or set:
-171:   ```html
-172:   <meta
-173:     name="viewport"
-174:     content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
-175:   />
-176:   ```
-177: - NEVER: Disable browser zoom
-178: - MUST: `touch-action: manipulation` to prevent double-tap zoom; set `-webkit-tap-highlight-color` to match design
-179: 
-180: #### Inputs & Forms (Behavior)
-181: 
-182: - MUST: Hydration-safe inputs (no lost focus/value)
-183: - NEVER: Block paste in `<input>/<textarea>`
-184: - MUST: Loading buttons show spinner and keep original label
-185: - MUST: Enter submits focused text input In `<textarea>`, ⌘/Ctrl+Enter submits; Enter adds newline
-186: - MUST: Keep submit enabled until request starts; then disable, show spinner, use idempotency key
-187: - MUST: Don't block typing; accept free text and validate after
-188: - MUST: Allow submitting incomplete forms to surface validation
-189: - MUST: Errors inline next to fields; on submit, focus first error
-190: - MUST: `autocomplete` + meaningful `name`; correct `type` and `inputmode`
-191: - SHOULD: Disable spellcheck for emails/codes/usernames
-192: - SHOULD: Placeholders end with ellipsis and show example pattern (eg, `+1 (123) 456-7890`, `sk-012345…`)
-193: - MUST: Warn on unsaved changes before navigation
-194: - MUST: Compatible with password managers & 2FA; allow pasting one-time codes
-195: - MUST: Trim values to handle text expansion trailing spaces
-196: - MUST: No dead zones on checkboxes/radios; label+control share one generous hit target
-197: 
-198: #### State & Navigation
-199: 
-200: - MUST: URL reflects state (deep-link filters/tabs/pagination/expanded panels) Prefer libs like [nuqs](https://nuqs.dev)
-201: - MUST: Back/Forward restores scroll
-202: - MUST: Links are links—use `<a>/<Link>` for navigation (support Cmd/Ctrl/middle-click)
-203: 
-204: #### Feedback
-205: 
-206: - SHOULD: Optimistic UI; reconcile on response; on failure show error and rollback or offer Undo
-207: - MUST: Confirm destructive actions or provide Undo window
-208: - MUST: Use polite `aria-live` for toasts/inline validation
-209: - SHOULD: Ellipsis (`…`) for options that open follow-ups (eg, "Rename…")
-210: 
-211: #### Touch/Drag/Scroll
-212: 
-213: - MUST: Design forgiving interactions (generous targets, clear affordances; avoid finickiness)
-214: - MUST: Delay first tooltip in a group; subsequent peers no delay
-215: - MUST: Intentional `overscroll-behavior: contain` in modals/drawers
-216: - MUST: During drag, disable text selection and set `inert` on dragged element/containers
-217: - MUST: No "dead-looking" interactive zones—if it looks clickable, it is
-218: 
-219: #### Autofocus
-220: 
-221: - SHOULD: Autofocus on desktop when there's a single primary input; rarely on mobile (to avoid layout shift)
-222: 
-223: ### Animation
-224: 
-225: - MUST: Honor `prefers-reduced-motion` (provide reduced variant)
-226: - SHOULD: Prefer CSS > Web Animations API > JS libraries
-227: - MUST: Animate compositor-friendly props (`transform`, `opacity`); avoid layout/repaint props (`top/left/width/height`)
-228: - SHOULD: Animate only to clarify cause/effect or add deliberate delight
-229: - SHOULD: Choose easing to match the change (size/distance/trigger)
-230: - MUST: Animations are interruptible and input-driven (avoid autoplay)
-231: - MUST: Correct `transform-origin` (motion starts where it "physically" should)
-232: 
-233: ### Layout
-234: 
-235: - SHOULD: Optical alignment; adjust by ±1px when perception beats geometry
-236: - MUST: Deliberate alignment to grid/baseline/edges/optical centers—no accidental placement
-237: - SHOULD: Balance icon/text lockups (stroke/weight/size/spacing/color)
-238: - MUST: Verify mobile, laptop, ultra-wide (simulate ultra-wide at 50% zoom)
-239: - MUST: Respect safe areas (use env(safe-area-inset-\*))
-240: - MUST: Avoid unwanted scrollbars; fix overflows
-241: 
-242: ### Content & Accessibility
-243: 
-244: - SHOULD: Inline help first; tooltips last resort
-245: - MUST: Skeletons mirror final content to avoid layout shift
-246: - MUST: `<title>` matches current context
-247: - MUST: No dead ends; always offer next step/recovery
-248: - MUST: Design empty/sparse/dense/error states
-249: - SHOULD: Curly quotes (" "); avoid widows/orphans
-250: - MUST: Tabular numbers for comparisons (`font-variant-numeric: tabular-nums` or a mono like Geist Mono)
-251: - MUST: Redundant status cues (not color-only); icons have text labels
-252: - MUST: Don't ship the schema—visuals may omit labels but accessible names still exist
-253: - MUST: Use the ellipsis character `…` (not `...`)
-254: - MUST: `scroll-margin-top` on headings for anchored links; include a "Skip to content" link; hierarchical `<h1–h6>`
-255: - MUST: Resilient to user-generated content (short/avg/very long)
-256: - MUST: Locale-aware dates/times/numbers/currency
-257: - MUST: Accurate names (`aria-label`), decorative elements `aria-hidden`, verify in the Accessibility Tree
-258: - MUST: Icon-only buttons have descriptive `aria-label`
-259: - MUST: Prefer native semantics (`button`, `a`, `label`, `table`) before ARIA
-260: - SHOULD: Right-clicking the nav logo surfaces brand assets
-261: - MUST: Use non-breaking spaces to glue terms: `10&nbsp;MB`, `⌘&nbsp;+&nbsp;K`, `Vercel&nbsp;SDK`
-262: 
-263: ### Performance
-264: 
-265: - SHOULD: Test iOS Low Power Mode and macOS Safari
-266: - MUST: Measure reliably (disable extensions that skew runtime)
-267: - MUST: Track and minimize re-renders (React DevTools/React Scan)
-268: - MUST: Profile with CPU/network throttling
-269: - MUST: Batch layout reads/writes; avoid unnecessary reflows/repaints
-270: - MUST: Mutations (`POST/PATCH/DELETE`) target <500 ms
-271: - SHOULD: Prefer uncontrolled inputs; make controlled loops cheap (keystroke cost)
-272: - MUST: Virtualize large lists (eg, `virtua`)
-273: - MUST: Preload only above-the-fold images; lazy-load the rest
-274: - MUST: Prevent CLS from images (explicit dimensions or reserved space)
-275: 
-276: ### Design
-277: 
-278: - SHOULD: Layered shadows (ambient + direct)
-279: - SHOULD: Crisp edges via semi-transparent borders + shadows
-280: - SHOULD: Nested radii: child ≤ parent; concentric
-281: - SHOULD: Hue consistency: tint borders/shadows/text toward bg hue
-282: - MUST: Accessible charts (color-blind-friendly palettes)
-283: - MUST: Meet contrast—prefer [APCA](https://apcacontrast.com/) over WCAG 2
-284: - MUST: Increase contrast on `:hover/:active/:focus`
-285: - SHOULD: Match browser UI to bg
-286: - SHOULD: Avoid gradient banding (use masks when needed)
-287: 
-288: ## Security — Supply Chain Defense
-289: 
-290: This project uses multi-layered supply chain attack prevention. Agents MUST preserve these measures when modifying configs or workflows.
-291: 
-292: ### Package Installation Defenses
-293: 
-294: | Defense                             | Config File               | Notes                                                                                       |
-295: | ----------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
-296: | `ignore-scripts=true`               | `.npmrc`, `studio/.npmrc` | Blocks post-install scripts; only packages in `allowBuilds` whitelist can run build scripts |
-297: | `allowBuilds` whitelist             | `pnpm-workspace.yaml`     | Explicit opt-in for packages needing native compilation (@swc/core, cypress, esbuild, etc.) |
-298: | `minimum-release-age=2880`          | `.npmrc`                  | Blocks packages less than 48 hours old; use `--ignore-release-age` for exceptions           |
-299: | `block-exotic-subdependencies=true` | `.npmrc`                  | Prevents transitive deps from linking to GitHub commits, tarballs, or non-registry sources  |
-300: | `--frozen-lockfile`                 | All CI workflows          | Prevents lockfile modification during CI installs                                           |
-301: | `engine-strict=true`                | `.npmrc`                  | Fails if Node.js version doesn't match engines field                                        |
-302: | Vulnerability overrides             | `studio/package.json`     | Known CVEs patched via pnpm overrides                                                       |
-303: 
-304: ### Automated Dependency Updates
-305: 
-306: | Defense                        | Config File     | Notes                                                        |
-307: | ------------------------------ | --------------- | ------------------------------------------------------------ |
-308: | 7-day minimum release age      | `renovate.json` | Automated updates wait 7 days (stricter than manual 48h)     |
-309: | OpenSSF Scorecard              | `renovate.json` | `security:openssf-scorecard` preset evaluates package health |
-310: | Automerge only for minor/patch | `renovate.json` | Major updates require manual review                          |
-311: 
-312: ### CI/CD Security
-313: 
-314: | Defense                           | Config File            | Notes                                                             |
-315: | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
-316: | SHA-pinned GitHub Actions         | All workflows          | All `uses:` references pinned to commit SHAs, never floating tags |
-317: | No `pull_request_target`          | All workflows          | NEVER use this trigger — it enables cache poisoning attacks       |
-318: | Least-privilege permissions       | All workflows          | Every workflow specifies minimal `permissions` block              |
-319: | No cache `restore-keys` fallbacks | Workflows with caching | Prevents stale/poisoned cache restoration from other branches     |
-320: | Pinned global installs            | `repomix.yml`          | Global npm packages pinned to exact versions                      |
-321: | Lockfile-backed studio installs   | `snyk-scan.yml`        | Uses `npm ci` with committed `package-lock.json`                  |
-322: 
-323: ### Security Scanning
-324: 
-325: | Tool     | Workflow        | Purpose                                                               |
-326: | -------- | --------------- | --------------------------------------------------------------------- |
-327: | Snyk     | `snyk-scan.yml` | Dependency vulnerability scanning + monitoring                        |
-328: | Trivy    | `security.yml`  | Filesystem vulnerability scanning (CRITICAL/HIGH)                     |
-329: | Semgrep  | `security.yml`  | SAST with OWASP, JS, TS, React rulesets + custom rules in `.semgrep/` |
-330: | CodeQL   | `codeql.yml`    | GitHub native code analysis with security-and-quality queries         |
-331: | Gitleaks | `security.yml`  | Secret detection in commits                                           |
-332: 
-333: ### Rules for Agents
-334: 
-335: - **NEVER** add `pull_request_target` to any workflow
-336: - **NEVER** use floating tags for GitHub Actions (always pin to SHA)
-337: - **NEVER** use `npm install -g <package>` without a pinned version in CI
-338: - **NEVER** add `restore-keys` fallbacks to cache steps in workflows
-339: - **NEVER** remove `ignore-scripts=true` from `.npmrc`
-340: - **ALWAYS** use `--frozen-lockfile` for pnpm installs in CI
-341: - **ALWAYS** add explicit `permissions` blocks to new workflows
-342: - When adding a package that needs build scripts, add it to `allowBuilds` in `pnpm-workspace.yaml`
-````
-
 ## File: codecov.yml
 ````yaml
 1: coverage:
@@ -21834,6 +21546,142 @@ vitest.setup.ts
 29:           args: --file=studio/package.json --policy-path=studio --severity-threshold=high
 ````
 
+## File: DOCS/ui-guidelines.md
+````markdown
+  1: # UI Development Rules
+  2: 
+  3: Concise rules for building accessible, fast, delightful UIs. Use MUST/SHOULD/NEVER to guide decisions.
+  4: 
+  5: ## Interactions
+  6: 
+  7: ### Keyboard
+  8: 
+  9: - MUST: Full keyboard support per [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
+ 10: - MUST: Visible focus rings (`:focus-visible`; group with `:focus-within`)
+ 11: - MUST: Manage focus (trap, move, and return) per APG patterns
+ 12: 
+ 13: ### Targets & Input
+ 14: 
+ 15: - MUST: Hit target ≥24px (mobile ≥44px) If visual <24px, expand hit area
+ 16: - MUST: Mobile `<input>` font-size ≥16px or set:
+ 17:   ```html
+ 18:   <meta
+ 19:     name="viewport"
+ 20:     content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+ 21:   />
+ 22:   ```
+ 23: - NEVER: Disable browser zoom
+ 24: - MUST: `touch-action: manipulation` to prevent double-tap zoom; set `-webkit-tap-highlight-color` to match design
+ 25: 
+ 26: ### Inputs & Forms (Behavior)
+ 27: 
+ 28: - MUST: Hydration-safe inputs (no lost focus/value)
+ 29: - NEVER: Block paste in `<input>/<textarea>`
+ 30: - MUST: Loading buttons show spinner and keep original label
+ 31: - MUST: Enter submits focused text input In `<textarea>`, ⌘/Ctrl+Enter submits; Enter adds newline
+ 32: - MUST: Keep submit enabled until request starts; then disable, show spinner, use idempotency key
+ 33: - MUST: Don't block typing; accept free text and validate after
+ 34: - MUST: Allow submitting incomplete forms to surface validation
+ 35: - MUST: Errors inline next to fields; on submit, focus first error
+ 36: - MUST: `autocomplete` + meaningful `name`; correct `type` and `inputmode`
+ 37: - SHOULD: Disable spellcheck for emails/codes/usernames
+ 38: - SHOULD: Placeholders end with ellipsis and show example pattern (eg, `+1 (123) 456-7890`, `sk-012345…`)
+ 39: - MUST: Warn on unsaved changes before navigation
+ 40: - MUST: Compatible with password managers & 2FA; allow pasting one-time codes
+ 41: - MUST: Trim values to handle text expansion trailing spaces
+ 42: - MUST: No dead zones on checkboxes/radios; label+control share one generous hit target
+ 43: 
+ 44: ### State & Navigation
+ 45: 
+ 46: - MUST: URL reflects state (deep-link filters/tabs/pagination/expanded panels) Prefer libs like [nuqs](https://nuqs.dev)
+ 47: - MUST: Back/Forward restores scroll
+ 48: - MUST: Links are links—use `<a>/<Link>` for navigation (support Cmd/Ctrl/middle-click)
+ 49: 
+ 50: ### Feedback
+ 51: 
+ 52: - SHOULD: Optimistic UI; reconcile on response; on failure show error and rollback or offer Undo
+ 53: - MUST: Confirm destructive actions or provide Undo window
+ 54: - MUST: Use polite `aria-live` for toasts/inline validation
+ 55: - SHOULD: Ellipsis (`…`) for options that open follow-ups (eg, "Rename…")
+ 56: 
+ 57: ### Touch/Drag/Scroll
+ 58: 
+ 59: - MUST: Design forgiving interactions (generous targets, clear affordances; avoid finickiness)
+ 60: - MUST: Delay first tooltip in a group; subsequent peers no delay
+ 61: - MUST: Intentional `overscroll-behavior: contain` in modals/drawers
+ 62: - MUST: During drag, disable text selection and set `inert` on dragged element/containers
+ 63: - MUST: No "dead-looking" interactive zones—if it looks clickable, it is
+ 64: 
+ 65: ### Autofocus
+ 66: 
+ 67: - SHOULD: Autofocus on desktop when there's a single primary input; rarely on mobile (to avoid layout shift)
+ 68: 
+ 69: ## Animation
+ 70: 
+ 71: - MUST: Honor `prefers-reduced-motion` (provide reduced variant)
+ 72: - SHOULD: Prefer CSS > Web Animations API > JS libraries
+ 73: - MUST: Animate compositor-friendly props (`transform`, `opacity`); avoid layout/repaint props (`top/left/width/height`)
+ 74: - SHOULD: Animate only to clarify cause/effect or add deliberate delight
+ 75: - SHOULD: Choose easing to match the change (size/distance/trigger)
+ 76: - MUST: Animations are interruptible and input-driven (avoid autoplay)
+ 77: - MUST: Correct `transform-origin` (motion starts where it "physically" should)
+ 78: 
+ 79: ## Layout
+ 80: 
+ 81: - SHOULD: Optical alignment; adjust by ±1px when perception beats geometry
+ 82: - MUST: Deliberate alignment to grid/baseline/edges/optical centers—no accidental placement
+ 83: - SHOULD: Balance icon/text lockups (stroke/weight/size/spacing/color)
+ 84: - MUST: Verify mobile, laptop, ultra-wide (simulate ultra-wide at 50% zoom)
+ 85: - MUST: Respect safe areas (use env(safe-area-inset-\*))
+ 86: - MUST: Avoid unwanted scrollbars; fix overflows
+ 87: 
+ 88: ## Content & Accessibility
+ 89: 
+ 90: - SHOULD: Inline help first; tooltips last resort
+ 91: - MUST: Skeletons mirror final content to avoid layout shift
+ 92: - MUST: `<title>` matches current context
+ 93: - MUST: No dead ends; always offer next step/recovery
+ 94: - MUST: Design empty/sparse/dense/error states
+ 95: - SHOULD: Curly quotes (" "); avoid widows/orphans
+ 96: - MUST: Tabular numbers for comparisons (`font-variant-numeric: tabular-nums` or a mono like Geist Mono)
+ 97: - MUST: Redundant status cues (not color-only); icons have text labels
+ 98: - MUST: Don't ship the schema—visuals may omit labels but accessible names still exist
+ 99: - MUST: Use the ellipsis character `…` (not `...`)
+100: - MUST: `scroll-margin-top` on headings for anchored links; include a "Skip to content" link; hierarchical `<h1–h6>`
+101: - MUST: Resilient to user-generated content (short/avg/very long)
+102: - MUST: Locale-aware dates/times/numbers/currency
+103: - MUST: Accurate names (`aria-label`), decorative elements `aria-hidden`, verify in the Accessibility Tree
+104: - MUST: Icon-only buttons have descriptive `aria-label`
+105: - MUST: Prefer native semantics (`button`, `a`, `label`, `table`) before ARIA
+106: - SHOULD: Right-clicking the nav logo surfaces brand assets
+107: - MUST: Use non-breaking spaces to glue terms: `10&nbsp;MB`, `⌘&nbsp;+&nbsp;K`, `Vercel&nbsp;SDK`
+108: 
+109: ## Performance
+110: 
+111: - SHOULD: Test iOS Low Power Mode and macOS Safari
+112: - MUST: Measure reliably (disable extensions that skew runtime)
+113: - MUST: Track and minimize re-renders (React DevTools/React Scan)
+114: - MUST: Profile with CPU/network throttling
+115: - MUST: Batch layout reads/writes; avoid unnecessary reflows/repaints
+116: - MUST: Mutations (`POST/PATCH/DELETE`) target <500 ms
+117: - SHOULD: Prefer uncontrolled inputs; make controlled loops cheap (keystroke cost)
+118: - MUST: Virtualize large lists (eg, `virtua`)
+119: - MUST: Preload only above-the-fold images; lazy-load the rest
+120: - MUST: Prevent CLS from images (explicit dimensions or reserved space)
+121: 
+122: ## Design
+123: 
+124: - SHOULD: Layered shadows (ambient + direct)
+125: - SHOULD: Crisp edges via semi-transparent borders + shadows
+126: - SHOULD: Nested radii: child ≤ parent; concentric
+127: - SHOULD: Hue consistency: tint borders/shadows/text toward bg hue
+128: - MUST: Accessible charts (color-blind-friendly palettes)
+129: - MUST: Meet contrast—prefer [APCA](https://apcacontrast.com/) over WCAG 2
+130: - MUST: Increase contrast on `:hover/:active/:focus`
+131: - SHOULD: Match browser UI to bg
+132: - SHOULD: Avoid gradient banding (use masks when needed)
+````
+
 ## File: src/components/CV/CVContent.component.tsx
 ````typescript
  1: import PageHeader from "@/components/UI/PageHeader.component";
@@ -21996,6 +21844,171 @@ vitest.setup.ts
 38:         created: 2026-12-05T00:00:00.000Z
 39:         expires: 2027-01-05T00:00:00.000Z
 40: patch: {}
+````
+
+## File: AGENTS.md
+````markdown
+  1: # AGENTS.md
+  2: 
+  3: This file provides guidance to agents when working with code in this repository.
+  4: 
+  5: Next.js 16 (App Router) + React 19 portfolio site. Content comes from Sanity; the Sanity Studio lives in `studio/`. Package manager is pnpm, Node >= 26.
+  6: 
+  7: ## Architecture
+  8: 
+  9: - `src/app`: routes, layouts and `globals.css`; `src/app/api/revalidate` is called by Sanity webhooks
+ 10: - `src/components`: UI, grouped by page (`Index/`, `CV/`, `Prosjekter/`, `UI/`, `Animations/`)
+ 11: - `src/lib/sanity`: Sanity client (`client.ts`) and data fetching (`content.ts`)
+ 12: - `src/hooks`, `src/utils`, `src/types`: shared logic, helpers, types
+ 13: - `src/__tests__`: Vitest tests; `src/__mocks__`: module mocks wired up as aliases in `vitest.config.mts`
+ 14: - `src/stories`: Ladle stories; `src/e2e`: Cypress and Playwright tests
+ 15: - `studio/`: separate Sanity Studio project using npm with its own `package-lock.json`
+ 16: 
+ 17: ## Non-Obvious Project Patterns
+ 18: 
+ 19: - **Custom ESLint Plugin**: Local `eslint-plugin-test-rules` in `src/utils/eslint/` holds an AAA rule.
+ 20: - **Mandatory AAA Comments**: Test files under `src/__tests__/` MUST include `// Arrange`, `// Act`, `// Assert` comments or the Vitest run fails
+ 21: - **Test Coverage Exclusion**: Matrix.component.tsx excluded from coverage via `coverage.exclude` in `vitest.config.mts`
+ 22: - **Custom Test Validation**: `vitest.setup.ts` validates AAA pattern at runtime using `src/utils/test-utils.ts`
+ 23: - **Turbopack Development**: Uses `--turbopack` flag for dev server (non-standard Next.js setup)
+ 24: - **Component Naming**: Components use `.component.tsx` suffix (not standard React convention)
+ 25: - **Custom CSP Headers**: Allows `https://presentasjon.dfweb.no` for iframe embedding in `next.config.ts`
+ 26: - **Sanity Defaults**: Hardcoded fallback values in client config (projectId: "41s7iutf", dataset: "production")
+ 27: - **E2E Test Structure**: Cypress tests in `src/e2e/cypress/`, Playwright in `src/e2e/playwright/` (not standard locations)
+ 28: - **Custom Refresh Script**: `pnpm refresh` does full cleanup including store prune and lock file removal
+ 29: - **Supply Chain Security**: Multi-layered defense — see Security section below
+ 30: 
+ 31: ## Critical Commands
+ 32: 
+ 33: - **Dev server**: `pnpm dev` (Turbopack, port 3000)
+ 34: - **Build / type check**: `pnpm build`
+ 35: - **Sanity types**: `pnpm typegen` after changing Sanity schemas
+ 36: - **Component stories**: `pnpm ladle`
+ 37: - **Studio**: `cd studio && npm install && npm run dev`
+ 38: - **Single Test**: `pnpm exec vitest run -t "test name"` (no built-in script)
+ 39: - **Architecture Tests**: `pnpm exec vitest run src/__tests__/architecture --coverage.enabled=false`
+ 40: - **Style Checks**: `pnpm format:check`, `pnpm lint:css`
+ 41: - **Coverage**: `pnpm test` (scope and thresholds live in `coverage` in `vitest.config.mts`)
+ 42: - **E2E**: `pnpm e2e` starts the dev server and runs Cypress headless (see Gotchas)
+ 43: - **Lighthouse Variants**: `lhci:perf`, `lhci:desktop` for specific performance testing
+ 44: 
+ 45: ## Environment
+ 46: 
+ 47: Copy `.env.example` to `.env`. Sanity variables fall back to project `41s7iutf` / `production`. The contact form needs the three `NEXT_PUBLIC_EMAIL_*` keys. `REVALIDATE_SECRET` protects `/api/revalidate`.
+ 48: 
+ 49: ## Gotchas
+ 50: 
+ 51: - `pnpm lint` runs `next lint`, which Next.js 16 removed; don't rely on it. Prettier, Stylelint and the architecture tests are the checks that run in CI
+ 52: - `pnpm e2e` calls `start-test`, but `start-server-and-test` is not a dependency. Either add it or run `pnpm dev` and `pnpm cypress:headless` in separate terminals
+ 53: - `pnpm refresh` uses `rm -rf`, so on Windows it needs a POSIX shell such as Git Bash
+ 54: 
+ 55: ## Testing Gotchas
+ 56: 
+ 57: - AAA pattern enforced by runtime validation in `vitest.setup.ts`. It checks each file, not each test, so write all three comments in every test
+ 58: - Only files under `src/__tests__/` are checked; other test files are skipped with a console warning
+ 59: - Matrix component intentionally excluded from test coverage
+ 60: - Cypress and Playwright have different ESLint rule overrides
+ 61: - Vitest runs on `jsdom` with custom setup in `vitest.setup.ts`; use a `@vitest-environment node` docblock for route tests
+ 62: - Custom ESLint rule source lives in `src/utils/eslint/index.ts` (`test-rules/arrange-act-assert`)
+ 63: - CSP violations from `next.config.ts` headers surface in the browser console, check there first
+ 64: 
+ 65: ## Enforced Rules
+ 66: 
+ 67: Each rule below has a check that fails CI. If you add a hard rule, add its check and a row here.
+ 68: 
+ 69: | Rule | Check | Runs in |
+ 70: | --- | --- | --- |
+ 71: | Prettier formatting | `pnpm format:check` | `lint.yml` |
+ 72: | CSS style | `pnpm lint:css` | `lint.yml` |
+ 73: | `.tsx` files in `src/components` end with `.component.tsx`; files in `src/hooks` start with `use` | `src/__tests__/architecture/naming.test.ts` | `lint.yml`, CircleCI |
+ 74: | Imports follow the layer table below | `src/__tests__/architecture/boundaries.test.ts` | `lint.yml`, CircleCI |
+ 75: | Production code never imports from `__tests__`, `__mocks__`, `stories` or `e2e` | `boundaries.test.ts` | `lint.yml`, CircleCI |
+ 76: | Production code uses `@/` instead of `../` imports | `boundaries.test.ts` | `lint.yml`, CircleCI |
+ 77: | Every test file under `src/__tests__/` has AAA comments | `vitest.setup.ts` | `lint.yml` (architecture tests only), CircleCI |
+ 78: | Coverage stays at or above statements 99, branches 91, functions 98, lines 99 | `coverage.thresholds` in `vitest.config.mts` | CircleCI |
+ 79: | No type errors | `next build` | Cypress, Playwright, pa11y and Lighthouse workflows |
+ 80: 
+ 81: "Production code" means the layers in the table below.
+ 82: 
+ 83: ### Layer table
+ 84: 
+ 85: A layer may always import from itself. Keep this table in sync with `ALLOWED_IMPORTS` in `boundaries.test.ts`.
+ 86: 
+ 87: | Layer | May import from |
+ 88: | --- | --- |
+ 89: | `src/app` | `components`, `hooks`, `lib`, `utils`, `types` |
+ 90: | `src/components` | `hooks`, `lib`, `utils`, `types` |
+ 91: | `src/hooks` | `lib`, `utils`, `types` |
+ 92: | `src/lib` | `utils`, `types` |
+ 93: | `src/utils` | `types` |
+ 94: | `src/types` | nothing else |
+ 95: 
+ 96: Global CSS lives in `src/app` and is loaded by `src/app/layout.tsx` through `globals.css`; components must not import it.
+ 97: 
+ 98: ## UI Work
+ 99: 
+100: Before building or changing UI, read `DOCS/ui-guidelines.md` (accessibility, interaction, animation and performance rules).
+101: 
+102: ## Security — Supply Chain Defense
+103: 
+104: This project uses multi-layered supply chain attack prevention. Agents MUST preserve these measures when modifying configs or workflows.
+105: 
+106: ### Package Installation Defenses
+107: 
+108: | Defense                             | Config File               | Notes                                                                                       |
+109: | ----------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
+110: | `ignore-scripts=true`               | `.npmrc`, `studio/.npmrc` | Blocks post-install scripts; only packages in `allowBuilds` whitelist can run build scripts |
+111: | `allowBuilds` whitelist             | `pnpm-workspace.yaml`     | Explicit opt-in for packages needing native compilation (@swc/core, cypress, esbuild, etc.) |
+112: | `minimum-release-age=2880`          | `.npmrc`                  | Blocks packages less than 48 hours old; use `--ignore-release-age` for exceptions           |
+113: | `block-exotic-subdependencies=true` | `.npmrc`                  | Prevents transitive deps from linking to GitHub commits, tarballs, or non-registry sources  |
+114: | `--frozen-lockfile`                 | All CI workflows          | Prevents lockfile modification during CI installs                                           |
+115: | `engine-strict=true`                | `.npmrc`                  | Fails if Node.js version doesn't match engines field                                        |
+116: | Vulnerability overrides             | `studio/package.json`     | Known CVEs patched via pnpm overrides                                                       |
+117: 
+118: ### Automated Dependency Updates
+119: 
+120: | Defense                        | Config File     | Notes                                                        |
+121: | ------------------------------ | --------------- | ------------------------------------------------------------ |
+122: | 7-day minimum release age      | `renovate.json` | Automated updates wait 7 days (stricter than manual 48h)     |
+123: | OpenSSF Scorecard              | `renovate.json` | `security:openssf-scorecard` preset evaluates package health |
+124: | Automerge only for minor/patch | `renovate.json` | Major updates require manual review                          |
+125: 
+126: ### CI/CD Security
+127: 
+128: | Defense                           | Config File            | Notes                                                             |
+129: | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+130: | SHA-pinned GitHub Actions         | All workflows          | All `uses:` references pinned to commit SHAs, never floating tags |
+131: | No `pull_request_target`          | All workflows          | NEVER use this trigger — it enables cache poisoning attacks       |
+132: | Least-privilege permissions       | All workflows          | Every workflow specifies minimal `permissions` block              |
+133: | No cache `restore-keys` fallbacks | Workflows with caching | Prevents stale/poisoned cache restoration from other branches     |
+134: | Pinned global installs            | `repomix.yml`          | Global npm packages pinned to exact versions                      |
+135: | Lockfile-backed studio installs   | `snyk-scan.yml`        | Uses `npm ci` with committed `package-lock.json`                  |
+136: 
+137: ### Security Scanning
+138: 
+139: | Tool     | Workflow        | Purpose                                                               |
+140: | -------- | --------------- | --------------------------------------------------------------------- |
+141: | Snyk     | `snyk-scan.yml` | Dependency vulnerability scanning + monitoring                        |
+142: | Trivy    | `security.yml`  | Filesystem vulnerability scanning (CRITICAL/HIGH)                     |
+143: | Semgrep  | `security.yml`  | SAST with OWASP, JS, TS, React rulesets + custom rules in `.semgrep/` |
+144: | CodeQL   | `codeql.yml`    | GitHub native code analysis with security-and-quality queries         |
+145: | Gitleaks | `security.yml`  | Secret detection in commits                                           |
+146: 
+147: ### Rules for Agents
+148: 
+149: - **NEVER** add `pull_request_target` to any workflow
+150: - **NEVER** use floating tags for GitHub Actions (always pin to SHA)
+151: - **NEVER** use `npm install -g <package>` without a pinned version in CI
+152: - **NEVER** add `restore-keys` fallbacks to cache steps in workflows
+153: - **NEVER** remove `ignore-scripts=true` from `.npmrc`
+154: - **ALWAYS** use `--frozen-lockfile` for pnpm installs in CI
+155: - **ALWAYS** add explicit `permissions` blocks to new workflows
+156: - When adding a package that needs build scripts, add it to `allowBuilds` in `pnpm-workspace.yaml`
+````
+
+## File: CLAUDE.md
+````markdown
+1: @AGENTS.md
 ````
 
 ## File: renovate.json
@@ -22191,62 +22204,6 @@ vitest.setup.ts
 62:           severity: CRITICAL,HIGH
 63:           exit-code: 1
 64:           format: table
-````
-
-## File: studio/package.json
-````json
- 1: {
- 2:   "name": "dfweb-v4",
- 3:   "private": true,
- 4:   "version": "1.0.5",
- 5:   "main": "package.json",
- 6:   "scripts": {
- 7:     "dev": "sanity dev",
- 8:     "start": "sanity start",
- 9:     "build": "sanity build",
-10:     "deploy": "sanity deploy",
-11:     "deploy-graphql": "sanity graphql deploy"
-12:   },
-13:   "keywords": [
-14:     "sanity"
-15:   ],
-16:   "dependencies": {
-17:     "react": "^19.3.1",
-18:     "react-dom": "^19.3.1",
-19:     "react-icons": "^5.7.0",
-20:     "sanity": "^6.27.0",
-21:     "styled-components": "^6.7.0"
-22:   },
-23:   "devDependencies": {
-24:     "@types/react": "^19.3.3",
-25:     "eslint": "^10.16.0",
-26:     "prettier": "^3.10.1",
-27:     "typescript": "^7.0.2"
-28:   },
-29:   "overrides": {
-30:     "tar": "8.1.0",
-31:     "adm-zip": ">=0.6.1",
-32:     "smol-toml": ">=1.9.1",
-33:     "brace-expansion": ">=5.1.2",
-34:     "dompurify": ">=3.5.1",
-35:     "esbuild": ">=0.28.2",
-36:     "uuid": ">=14.0.3",
-37:     "js-yaml": ">=5.5.0",
-38:     "nanoid": ">=6.0.2",
-39:     "postcss": ">=8.5.34",
-40:     "source-map-js": ">=1.3.0",
-41:     "undici": ">=8.14.0",
-42:     "vite": ">=8.4.1",
-43:     "ws": ">=8.23.1",
-44:     "minimatch": "11.0.10"
-45:   },
-46:   "prettier": {
-47:     "semi": false,
-48:     "printWidth": 100,
-49:     "bracketSpacing": false,
-50:     "singleQuote": true
-51:   }
-52: }
 ````
 
 ## File: next.config.ts
