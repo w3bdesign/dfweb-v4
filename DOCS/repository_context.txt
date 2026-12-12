@@ -22067,6 +22067,77 @@ vitest.setup.ts
 52: }
 ````
 
+## File: .circleci/config.yml
+````yaml
+ 1: version: 2.1
+ 2: orbs:
+ 3:   codecov: codecov/codecov@6.1.0
+ 4:   node: circleci/node@7.2.1
+ 5: jobs:
+ 6:   build:
+ 7:     working_directory: /home/circleci/dfweb
+ 8:     docker:
+ 9:       - image: cimg/node:26.14.0-browsers
+10:     steps:
+11:       - checkout
+12:       - restore_cache:
+13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+14:       - run:
+15:           name: Install pnpm package manager
+16:           command: sudo npm i -g pnpm@12.15.0
+17:       - run:
+18:           name: Install Dependencies
+19:           command: pnpm install --frozen-lockfile
+20:       - run:
+21:           name: Chrome key start setup
+22:           command: sudo apt update -y
+23:       - run:
+24:           name: Chrome key finish setup
+25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+26:       - run:
+27:           name: Chrome package download
+28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
+29:       - save_cache:
+30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+31:           paths:
+32:             - ~/.pnpm-store
+33:       - store_artifacts:
+34:           path: /root/.npm/_logs
+35:       - run:
+36:           name: Run Vitest Tests
+37:           command: pnpm test
+38:       - run:
+39:           name: Make sure ~/.gnupg directory exists
+40:           command: mkdir -p ~/.gnupg
+41:       - run:
+42:           name: Fix GPG directory permissions
+43:           command: |
+44:             chmod 700 ~/.gnupg
+45:             chmod 600 ~/.gnupg/* || true
+46:       - run:
+47:           name: Import Codecov GPG key
+48:           command: |
+49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
+50:       - run:
+51:           name: Download and Verify Codecov CLI
+52:           command: |
+53:             curl -Os https://cli.codecov.io/latest/linux/codecov
+54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
+55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
+56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
+57:             shasum -a 256 -c codecov.SHA256SUM
+58:             sudo chmod +x codecov
+59:       - run:
+60:           name: Upload Coverage to Codecov
+61:           command: |
+62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
+63: workflows:
+64:   build-and-test:
+65:     jobs:
+66:       - build:
+67:           name: Build Next.js project
+````
+
 ## File: .github/workflows/security.yml
 ````yaml
  1: name: OWASP Security Scan
@@ -22467,77 +22538,6 @@ vitest.setup.ts
 213:   - Tests will fail if AAA pattern is not followed
 ````
 
-## File: .circleci/config.yml
-````yaml
- 1: version: 2.1
- 2: orbs:
- 3:   codecov: codecov/codecov@6.1.0
- 4:   node: circleci/node@7.2.1
- 5: jobs:
- 6:   build:
- 7:     working_directory: /home/circleci/dfweb
- 8:     docker:
- 9:       - image: cimg/node:26.14.0-browsers
-10:     steps:
-11:       - checkout
-12:       - restore_cache:
-13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-14:       - run:
-15:           name: Install pnpm package manager
-16:           command: sudo npm i -g pnpm@12.15.0
-17:       - run:
-18:           name: Install Dependencies
-19:           command: pnpm install --frozen-lockfile
-20:       - run:
-21:           name: Chrome key start setup
-22:           command: sudo apt update -y
-23:       - run:
-24:           name: Chrome key finish setup
-25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-26:       - run:
-27:           name: Chrome package download
-28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
-29:       - save_cache:
-30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-31:           paths:
-32:             - ~/.pnpm-store
-33:       - store_artifacts:
-34:           path: /root/.npm/_logs
-35:       - run:
-36:           name: Run Vitest Tests
-37:           command: pnpm test
-38:       - run:
-39:           name: Make sure ~/.gnupg directory exists
-40:           command: mkdir -p ~/.gnupg
-41:       - run:
-42:           name: Fix GPG directory permissions
-43:           command: |
-44:             chmod 700 ~/.gnupg
-45:             chmod 600 ~/.gnupg/* || true
-46:       - run:
-47:           name: Import Codecov GPG key
-48:           command: |
-49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
-50:       - run:
-51:           name: Download and Verify Codecov CLI
-52:           command: |
-53:             curl -Os https://cli.codecov.io/latest/linux/codecov
-54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
-55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
-56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
-57:             shasum -a 256 -c codecov.SHA256SUM
-58:             sudo chmod +x codecov
-59:       - run:
-60:           name: Upload Coverage to Codecov
-61:           command: |
-62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
-63: workflows:
-64:   build-and-test:
-65:     jobs:
-66:       - build:
-67:           name: Build Next.js project
-````
-
 ## File: package.json
 ````json
  1: {
@@ -22605,7 +22605,7 @@ vitest.setup.ts
 63:     "@vitejs/plugin-react": "^6.3.0",
 64:     "@vitest/coverage-v8": "^5.1.2",
 65:     "axe-core": "^4.14.1",
-66:     "cypress": "16.4.0",
+66:     "cypress": "16.5.0",
 67:     "cypress-axe": "^1.7.0",
 68:     "eslint": "10.16.0",
 69:     "eslint-config-next": "16.5.0",
