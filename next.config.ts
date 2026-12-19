@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
   },
   images: {
+    qualities: [75, 100],
     remotePatterns: [
       {
         protocol: "https",
