@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { UseFormRegister } from "react-hook-form";
 import InputField from "@/components/UI/InputField.component";
-import { createRegisterOptions } from "@/components/UI/InputField.utils";
+import { createRegisterOptions } from "@/components/UI/utils/InputField.utils";
 
 interface TestFormData {
   testField: string;

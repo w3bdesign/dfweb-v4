@@ -3,7 +3,7 @@ import {
   getRandomInt,
   getRandomCharacter,
   debounce,
-} from "@/components/Animations/Matrix.utils";
+} from "@/components/Animations/utils/Matrix.utils";
 
 describe("Matrix Utils", () => {
   describe("hexToRgb", () => {

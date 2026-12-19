@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
+import {
+  clamp,
+  computeClickScramble,
+  computeRainIntensity,
+  createRainColumns,
+  domeField,
+  matrixColour,
+  resolveCellGlyph,
+  smooth,
+  type RainColumn,
+  type WorldPoint,
+} from "./utils/MatrixDome.utils";
+
+interface MatrixDomeProps {
+  /** Container element to observe for pointer events; defaults to the canvas wrapper. */
+  containerRef?: RefObject<HTMLElement | null>;
+  /** Seconds the intro reveal takes. Default 2.8. */
+  introSeconds?: number;
+}
+
+/**
+ * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
+ * Respects prefers-reduced-motion by rendering a single static frame.
+ */
+const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    const canvas = canvasRef.current;
+    if (!wrapper || !canvas) return;
+
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+
+    const eventTarget = containerRef?.current ?? wrapper;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const start = performance.now();
+
+    let width = 1;
+    let height = 1;
+    let dpr = 1;
+    let cell = 16;
+    let cols = 1;
+    let rows = 1;
+    let aspect = 1;
+    let rain: RainColumn[] = [];
+    const clicks: WorldPoint[] = [];
+    let raf = 0;
+
+    const now = () => (performance.now() - start) / 1000;
+
+    const drawCell = (
+      c: number,
+      r: number,
+      t: number,
+      intro: number,
+      glyphTick: number,
+      scrambleTick: number,
+    ) => {
+      const px = ((c + 0.5) / cols - 0.5) * aspect;
+      const py = 0.5 - (r + 0.5) / rows;
+      const f = domeField(px, py, t, aspect);
+      const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
+      const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
+      const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
+      const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
+      const sc = computeClickScramble(clicks, px, py, t);
+
+      const glyph = resolveCellGlyph({
+        c,
+        r,
+        t,
+        shapeI,
+        rainI,
+        sc,
+        glyphTick,
+        scrambleTick,
+      });
+      if (!glyph) return;
+
+      ctx.shadowBlur = glyph.bright > 0.9 ? 10 : 0;
+      ctx.fillStyle = matrixColour(glyph.bright);
+      ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
+    };
+
+    const draw = (t: number) => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+
+      const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
+      const glyphTick = Math.floor(t * 14);
+      const scrambleTick = Math.floor(t * 22);
+
+      const liveClicks = clicks.filter((p) => t - p.t < 1.4);
+      clicks.length = 0;
+      clicks.push(...liveClicks);
+
+      ctx.shadowColor = "#00ff41";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          drawCell(c, r, t, intro, glyphTick, scrambleTick);
+        }
+      }
+
+      ctx.shadowBlur = 0;
+    };
+
+    const resize = () => {
+      const rect = wrapper.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cell = Math.round(clamp(height / 32, 16, 22));
+      cols = Math.ceil(width / cell);
+      rows = Math.ceil(height / cell);
+      aspect = width / height;
+      ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      rain = createRainColumns(cols, rows);
+      if (reduce) draw(introSeconds + 2);
+    };
+
+    const loop = () => {
+      draw(now());
+      raf = requestAnimationFrame(loop);
+    };
+
+    const toWorld = (e: PointerEvent): WorldPoint => {
+      const rect = wrapper.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      return {
+        x: (x / rect.width - 0.5) * (rect.width / rect.height),
+        y: 0.5 - y / rect.height,
+        t: now(),
+      };
+    };
+
+    const onDown = (e: PointerEvent) => {
+      clicks.push(toWorld(e));
+    };
+
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(wrapper);
+    eventTarget.addEventListener("pointerdown", onDown);
+
+    resize();
+    if (reduce) draw(introSeconds + 2);
+    else raf = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      eventTarget.removeEventListener("pointerdown", onDown);
+    };
+  }, [containerRef, introSeconds]);
+
+  return (
+    <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="block w-full h-full opacity-65"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,0)_35%,rgba(0,0,0,0.85)_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-50 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0)_0_2px,rgba(0,0,0,0.35)_2px_3px)]"
+      />
+    </div>
+  );
+};
+
+export default MatrixDome;
