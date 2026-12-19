@@ -2,7 +2,7 @@
 
 import React, { useEffect, useEffectEvent, useRef, useCallback } from "react";
 import { createMatrixRenderer } from "./Matrix.renderer";
-import { hexToRgb, getRandomInt, debounce, Column } from "./Matrix.utils";
+import { hexToRgb, getRandomInt, debounce, Column } from "./utils/Matrix.utils";
 
 interface ReactMatrixAnimationProps {
   tileSize?: number;

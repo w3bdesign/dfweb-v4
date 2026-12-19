@@ -1,4 +1,4 @@
-import { RGB, Column, getRandomCharacter } from "./Matrix.utils";
+import { RGB, Column, getRandomCharacter } from "./utils/Matrix.utils";
 
 interface MatrixRendererProps {
   ctx: CanvasRenderingContext2D;
