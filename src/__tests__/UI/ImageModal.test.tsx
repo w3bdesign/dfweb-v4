@@ -86,7 +86,7 @@ describe("ImageModal", () => {
     render(<ImageModal {...defaultProps} onClose={onClose} />);
     await user.click(screen.getByText("Test Project"));
     const callsAfterInnerClick = onClose.mock.calls.length;
-    await user.click(screen.getByTestId("image-modal"));
+    await user.click(screen.getByTestId("image-modal-backdrop"));
 
     // Assert
     expect(callsAfterInnerClick).toBe(0);
