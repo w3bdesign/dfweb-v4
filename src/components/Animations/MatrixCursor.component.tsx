@@ -3,7 +3,7 @@
 import { useEffect, useReducer, RefObject, useCallback } from "react";
 
 import { useMobile } from "@/hooks/useMobile";
-import { MATRIX_GLYPHS } from "./MatrixDome.utils";
+import { MATRIX_GLYPHS } from "./utils/MatrixDome.utils";
 
 interface MatrixCursorProps {
   heroRef: RefObject<HTMLElement | null>;

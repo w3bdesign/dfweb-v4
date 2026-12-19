@@ -13,7 +13,7 @@ import {
   smooth,
   type RainColumn,
   type WorldPoint,
-} from "./MatrixDome.utils";
+} from "./utils/MatrixDome.utils";
 
 interface MatrixDomeProps {
   /** Container element to observe for pointer events; defaults to the canvas wrapper. */

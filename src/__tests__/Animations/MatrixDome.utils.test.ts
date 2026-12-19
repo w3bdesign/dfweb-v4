@@ -13,7 +13,7 @@ import {
   pick,
   resolveCellGlyph,
   smooth,
-} from "@/components/Animations/MatrixDome.utils";
+} from "@/components/Animations/utils/MatrixDome.utils";
 
 describe("MatrixDome.utils", () => {
   it("clamps values within bounds", () => {

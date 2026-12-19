@@ -1,6 +1,6 @@
 import * as m from "motion/react-m";
 import { ReactNode, useRef } from "react";
-import { createWillChangeHandlers } from "./animation-utils";
+import { createWillChangeHandlers } from "./utils/animation-utils";
 
 export interface FadeInProps {
   children: ReactNode;
