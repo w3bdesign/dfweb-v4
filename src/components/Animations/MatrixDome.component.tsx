@@ -172,7 +172,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
       <canvas
         ref={canvasRef}
-        role="presentation"
+        aria-hidden="true"
+        tabIndex={-1}
         className="block w-full h-full opacity-65"
       />
       <div
