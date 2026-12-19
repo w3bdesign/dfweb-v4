@@ -189,13 +189,13 @@ describe("ProsjektCard", () => {
         name: "Vis større bilde av Test Project",
       });
       await user.click(openButton);
-      const modalOpen = screen.getByRole("dialog");
+      const wasDialogPresent = screen.queryByRole("dialog") !== null;
       await user.click(
         screen.getByRole("button", { name: "Lukk bildevisning" }),
       );
 
       // Assert
-      expect(modalOpen).toBeInTheDocument();
+      expect(wasDialogPresent).toBe(true);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
