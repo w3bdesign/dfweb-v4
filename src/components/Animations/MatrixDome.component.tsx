@@ -56,7 +56,6 @@ const MatrixDome = ({
     let rows = 1;
     let aspect = 1;
     let rain: RainColumn[] = [];
-    const trail: WorldPoint[] = [];
     const clicks: WorldPoint[] = [];
     let raf = 0;
 
@@ -69,10 +68,6 @@ const MatrixDome = ({
       const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
       const glyphTick = Math.floor(t * 14);
       const scrambleTick = Math.floor(t * 22);
-
-      const liveTrail = trail.filter((p) => t - p.t < 1.0);
-      trail.length = 0;
-      trail.push(...liveTrail.slice(-24));
 
       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
       clicks.length = 0;
@@ -108,17 +103,6 @@ const MatrixDome = ({
           }
 
           let sc = 0;
-          for (const p of trail) {
-            const dx = px - p.x;
-            const dy = py - p.y;
-            const age = t - p.t;
-            sc = Math.max(
-              sc,
-              0.55 *
-                (1 - age / 1.0) *
-                Math.exp(-(dx * dx + dy * dy) / (0.075 * 0.075)),
-            );
-          }
           for (const k of clicks) {
             const age = t - k.t;
             const dx = px - k.x;
@@ -202,17 +186,12 @@ const MatrixDome = ({
       };
     };
 
-    const onMove = (e: PointerEvent) => {
-      trail.push(toWorld(e));
-    };
-
     const onDown = (e: PointerEvent) => {
       clicks.push(toWorld(e));
     };
 
     const ro = new ResizeObserver(() => resize());
     ro.observe(wrapper);
-    eventTarget.addEventListener("pointermove", onMove, { passive: true });
     eventTarget.addEventListener("pointerdown", onDown);
 
     resize();
@@ -222,7 +201,6 @@ const MatrixDome = ({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      eventTarget.removeEventListener("pointermove", onMove);
       eventTarget.removeEventListener("pointerdown", onDown);
     };
   }, [containerRef, introSeconds]);

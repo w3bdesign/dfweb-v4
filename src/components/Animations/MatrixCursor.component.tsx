@@ -3,6 +3,7 @@
 import { useEffect, useReducer, RefObject, useCallback } from "react";
 
 import { useMobile } from "@/hooks/useMobile";
+import { MATRIX_GLYPHS } from "./MatrixDome.utils";
 
 interface MatrixCursorProps {
   heroRef: RefObject<HTMLElement | null>;
@@ -83,11 +84,10 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
   const [state, dispatch] = useReducer(cursorReducer, initialState);
 
   const getRandomChar = useCallback(() => {
-    const matrixChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*";
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
-    const index = array[0]! % matrixChars.length;
-    return matrixChars[index] ?? matrixChars[0] ?? "X";
+    const index = array[0]! % MATRIX_GLYPHS.length;
+    return MATRIX_GLYPHS[index] ?? MATRIX_GLYPHS[0] ?? "X";
   }, []);
 
   useEffect(() => {
