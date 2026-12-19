@@ -28,6 +28,7 @@ const buildCspHeader = (directives: Record<string, string[]>) =>
     .join(" ") + " upgrade-insecure-requests;";
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   transpilePackages: ["@portabletext/react"],
   typescript: {
     // Keep Ladle's development-only sources out of Next.js type checking.
@@ -39,6 +40,7 @@ const nextConfig: NextConfig = {
   },
   // Optimize CSS chunking - merge CSS files to reduce network requests
   experimental: {
+    agentUpgrade: false,
     cssChunking: true, // Merge CSS files when possible (default)
     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
   },
