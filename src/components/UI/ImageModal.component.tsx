@@ -90,18 +90,22 @@ const ImageModal: React.FC<ImageModalProps> = ({
   }
 
   return createPortal(
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="image-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 sm:p-6 overscroll-contain cursor-pointer motion-safe:transition-opacity motion-safe:duration-200"
-      onClick={onClose}
+      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-4 sm:p-6 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
     >
-      <div
-        className="relative flex flex-col max-w-[94vw] max-h-[92vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden cursor-default"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Lukk bakgrunn"
+        data-testid="image-modal-backdrop"
+        onClick={onClose}
+        className="fixed inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
+      />
+      <div className="relative z-10 flex flex-col max-w-[94vw] max-h-[92vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-slate-700/80 bg-slate-900/60">
           <h2
             id={titleId}
@@ -135,13 +139,12 @@ const ImageModal: React.FC<ImageModalProps> = ({
 
         <div className="relative flex items-center justify-center p-3 sm:p-4 overflow-auto overscroll-contain bg-slate-950/60">
           {!isLoaded && (
-            <div
-              role="status"
+            <output
               aria-label="Laster bilde…"
               className="pointer-events-none absolute inset-3 sm:inset-4 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
             >
               <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
-            </div>
+            </output>
           )}
           <Image
             src={src}
@@ -162,7 +165,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
           />
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 };
