@@ -129,7 +129,7 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      rain = createRainColumns(cols, rows);
+      rain = createRainColumns(cols);
       if (reduce) draw(introSeconds + 2);
     };
 

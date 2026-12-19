@@ -39,7 +39,6 @@ export default defineConfig({
         "src/lib/structuredData.ts",
       ],
       exclude: [
-        "src/components/Animations/Matrix.component.{js,jsx,ts,tsx}",
         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
         "src/components/Animations/types/**",
       ],
