@@ -3,12 +3,15 @@ import {
   MATRIX_GLYPHS,
   RAMP,
   clamp,
+  computeClickScramble,
+  computeRainIntensity,
   createRainColumns,
   domeField,
   hash,
   matrixColour,
   noise,
   pick,
+  resolveCellGlyph,
   smooth,
 } from "@/components/Animations/MatrixDome.utils";
 
@@ -120,5 +123,61 @@ describe("MatrixDome.utils", () => {
       expect(col.speed).toBeGreaterThan(0);
       expect(col.len).toBeGreaterThanOrEqual(6);
     }
+  });
+
+  it("computes rain intensity for inactive, head, tail, and out-of-range cells", () => {
+    // Arrange
+    const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
+    const activeCol = { on: true, speed: 0, off: 5, len: 10 };
+
+    // Act
+    const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
+    const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
+    const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
+    const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
+    const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
+
+    // Assert
+    expect(inactive).toBe(0);
+    expect(earlyIntro).toBe(0);
+    expect(head).toBe(1);
+    expect(tail).toBeGreaterThan(0);
+    expect(tail).toBeLessThan(1);
+    expect(outside).toBe(0);
+  });
+
+  it("computes click scramble intensity from active ripples", () => {
+    // Arrange
+    const clicks = [{ x: 0, y: 0, t: 1 }];
+
+    // Act
+    const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
+    const noClicks = computeClickScramble([], 0, 0, 1.5);
+
+    // Assert
+    expect(onRing).toBeGreaterThan(0);
+    expect(noClicks).toBe(0);
+  });
+
+  it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
+    // Arrange
+    const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
+
+    // Act
+    const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
+    const scrambled = resolveCellGlyph({
+      ...base,
+      shapeI: 0.1,
+      rainI: 0,
+      sc: 10,
+    });
+    const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
+    const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
+
+    // Assert
+    expect(dim).toBeNull();
+    expect(scrambled).not.toBeNull();
+    expect(rain).not.toBeNull();
+    expect(dome).not.toBeNull();
   });
 });

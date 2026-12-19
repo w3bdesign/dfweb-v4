@@ -3,14 +3,13 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import {
-  MATRIX_GLYPHS,
-  RAMP,
   clamp,
+  computeClickScramble,
+  computeRainIntensity,
   createRainColumns,
   domeField,
-  hash,
   matrixColour,
-  pick,
+  resolveCellGlyph,
   smooth,
   type RainColumn,
   type WorldPoint,
@@ -58,6 +57,40 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
 
     const now = () => (performance.now() - start) / 1000;
 
+    const drawCell = (
+      c: number,
+      r: number,
+      t: number,
+      intro: number,
+      glyphTick: number,
+      scrambleTick: number,
+    ) => {
+      const px = ((c + 0.5) / cols - 0.5) * aspect;
+      const py = 0.5 - (r + 0.5) / rows;
+      const f = domeField(px, py, t, aspect);
+      const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
+      const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
+      const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
+      const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
+      const sc = computeClickScramble(clicks, px, py, t);
+
+      const glyph = resolveCellGlyph({
+        c,
+        r,
+        t,
+        shapeI,
+        rainI,
+        sc,
+        glyphTick,
+        scrambleTick,
+      });
+      if (!glyph) return;
+
+      ctx.shadowBlur = glyph.bright > 0.9 ? 10 : 0;
+      ctx.fillStyle = matrixColour(glyph.bright);
+      ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
+    };
+
     const draw = (t: number) => {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, width, height);
@@ -73,75 +106,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       ctx.shadowColor = "#00ff41";
 
       for (let r = 0; r < rows; r++) {
-        const py = 0.5 - (r + 0.5) / rows;
-        const sy = (r + 0.5) * cell;
-
         for (let c = 0; c < cols; c++) {
-          const px = ((c + 0.5) / cols - 0.5) * aspect;
-          const sx = (c + 0.5) * cell;
-
-          const f = domeField(px, py, t, aspect);
-          const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
-          const rv = clamp((intro * 1.45 - f.order) / 0.45, 0, 1);
-          const rvs = rv * rv * (3 - 2 * rv);
-          const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
-
-          const rainCol = rain[c];
-          let rainI = 0;
-          if (rainCol.on && intro > 0.02) {
-            const span = rows + rainCol.len + 10;
-            const head = (rainCol.off + rainCol.speed * t) % span;
-            const d = head - r;
-            const dd = d < 0 ? d + span : d;
-            if (dd < rainCol.len) {
-              rainI = Math.pow(1 - dd / rainCol.len, 1.6) * 0.62 * intro;
-              if (dd < 1) rainI = 1;
-            }
-          }
-
-          let sc = 0;
-          for (const k of clicks) {
-            const age = t - k.t;
-            const dx = px - k.x;
-            const dy = py - k.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            sc = Math.max(
-              sc,
-              0.45 *
-                Math.exp(-(((dist - age * 0.85) / 0.05) ** 2)) *
-                (1 - age / 1.4),
-            );
-          }
-
-          const intensity = Math.max(shapeI * 0.95, rainI);
-          if (intensity < 0.035 && sc < 0.05) continue;
-
-          let ch: string;
-          let bright = intensity;
-
-          if (sc > 0.05 && hash(c, r, scrambleTick) < sc * 0.9) {
-            ch = pick(MATRIX_GLYPHS, hash(c * 1.7, r * 2.3, scrambleTick));
-            bright = Math.max(intensity, 0.25 + 0.45 * sc);
-          } else if (rainI > shapeI * 0.95 && rainI > 0.05) {
-            ch = pick(MATRIX_GLYPHS, hash(c, r, Math.floor(t * 12)));
-          } else {
-            const wob =
-              shapeI > 0.04 ? (hash(c, r, glyphTick) - 0.5) * 0.22 : 0;
-            const idx = clamp(
-              Math.round(clamp(shapeI + wob, 0, 1) * (RAMP.length - 1)),
-              0,
-              RAMP.length - 1,
-            );
-            ch = RAMP[idx];
-          }
-
-          if (ch === " ") continue;
-
-          if (bright > 0.9) ctx.shadowBlur = 10;
-          else if (ctx.shadowBlur) ctx.shadowBlur = 0;
-
-          ctx.fillStyle = matrixColour(bright);
-          ctx.fillText(ch, sx, sy);
+          drawCell(c, r, t, intro, glyphTick, scrambleTick);
         }
       }
 
@@ -206,7 +172,7 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
       <canvas
         ref={canvasRef}
-        aria-hidden="true"
+        role="presentation"
         className="block w-full h-full opacity-65"
       />
       <div
