@@ -500,6 +500,39 @@ vitest.setup.ts
 15: ]
 ````
 
+## File: .github/workflows/snyk-scan.yml
+````yaml
+ 1: name: Snyk Security Scan
+ 2: on: push
+ 3: permissions:
+ 4:   contents: read
+ 5: jobs:
+ 6:   security:
+ 7:     runs-on: ubuntu-latest
+ 8:     steps:
+ 9:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+10:       - name: Snyk - Next.js app (blocking)
+11:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
+12:         env:
+13:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+14:         with:
+15:           # --all-projects is required: the Snyk CLI refuses to run when both
+16:           # pnpm-lock.yaml and pnpm-workspace.yaml are present at the repo root
+17:           # (SNYK-CLI-0000). The Sanity Studio is scanned separately below.
+18:           # --fail-on=upgradable only fails when a fix is actually available.
+19:           args: --all-projects --exclude=studio --severity-threshold=high --fail-on=upgradable
+20:       - name: Snyk - Sanity Studio (report only)
+21:         # The Studio is an admin tool deployed with `sanity deploy`; its
+22:         # dependencies are build tooling and never ship with the site, so
+23:         # findings are reported without failing the build.
+24:         continue-on-error: true
+25:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
+26:         env:
+27:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+28:         with:
+29:           args: --file=studio/package.json --policy-path=studio --severity-threshold=high
+````
+
 ## File: .github/copilot-instructions.md
 ````markdown
   1: # DFWeb v4 - Copilot Instructions
@@ -10350,6 +10383,93 @@ vitest.setup.ts
 61: export default SlideUpInScroll;
 ````
 
+## File: src/components/CV/CVContent.component.tsx
+````typescript
+ 1: import PageHeader from "@/components/UI/PageHeader.component";
+ 2: import Button from "@/components/UI/Button.component";
+ 3: import Tabs from "@/components/UI/Tabs.component";
+ 4: import QualificationsTabContent from "./QualificationsTabContent.component";
+ 5: import ExperienceTabContent from "./ExperienceTabContent.component";
+ 6: import EducationTabContent from "./EducationTabContent.component";
+ 7: import VolunteerWorkTabContent from "./VolunteerWorkTabContent.component";
+ 8: import type { Cv } from "@/types/sanity.types";
+ 9: /**
+10:  * CVContent component for rendering the CV page with tabs
+11:  * @param {Object} props - The props for the CVContent component
+12:  * @param {Cv} props.cvData - The CV data from Sanity
+13:  * @returns {JSX.Element} The rendered CVContent component
+14:  */
+15: const CVContent = ({ cvData }: { cvData: Cv }) => {
+16:   const tabs = [
+17:     {
+18:       id: "qualifications",
+19:       label: "Nøkkelkvalifikasjoner",
+20:       content: (
+21:         <QualificationsTabContent qualifications={cvData.keyQualifications} />
+22:       ),
+23:     },
+24:     {
+25:       id: "experience",
+26:       label: "Erfaring",
+27:       content: <ExperienceTabContent experience={cvData.experience} />,
+28:     },
+29:     {
+30:       id: "education",
+31:       label: "Utdanning",
+32:       content: <EducationTabContent education={cvData.education} />,
+33:     },
+34:     {
+35:       id: "volunteerWork",
+36:       label: "Frivillig arbeid",
+37:       content: <VolunteerWorkTabContent volunteerWork={cvData.volunteerWork} />,
+38:     },
+39:   ];
+40:   return (
+41:     <main id="maincontent">
+42:       <div className="mt-32 bg-graybg">
+43:         <PageHeader>CV</PageHeader>
+44:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
+45:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
+46:             <div className="p-4 mx-auto mt-4 flex flex-col items-center">
+47:               <div className="p-4 text-lg rounded-sm md:w-full">
+48:                 {/* Desktop: tabbed CV interface */}
+49:                 <div className="hidden sm:block">
+50:                   <div className="flex justify-center">
+51:                     <Tabs tabs={tabs} />
+52:                   </div>
+53:                   <div className="mx-auto text-center mt-8">
+54:                     <Button
+55:                       href="/Daniel-Fjeldstad-CV.pdf"
+56:                       download="Daniel-Fjeldstad-CV.pdf"
+57:                       renderAs="a"
+58:                       type="button"
+59:                     >
+60:                       Last ned PDF
+61:                     </Button>
+62:                   </div>
+63:                 </div>
+64:                 {/* Mobile: download button only */}
+65:                 <div className="flex sm:hidden justify-center py-8">
+66:                   <Button
+67:                     href="/Daniel-Fjeldstad-CV.pdf"
+68:                     download="Daniel-Fjeldstad-CV.pdf"
+69:                     renderAs="a"
+70:                     type="button"
+71:                   >
+72:                     Last ned PDF
+73:                   </Button>
+74:                 </div>
+75:               </div>
+76:             </div>
+77:           </div>
+78:         </div>
+79:       </div>
+80:     </main>
+81:   );
+82: };
+83: export default CVContent;
+````
+
 ## File: src/components/CV/EducationTabContent.component.tsx
 ````typescript
  1: import React from "react";
@@ -17081,62 +17201,6 @@ vitest.setup.ts
 40: patch: {}
 ````
 
-## File: studio/package.json
-````json
- 1: {
- 2:   "name": "dfweb-v4",
- 3:   "private": true,
- 4:   "version": "1.0.5",
- 5:   "main": "package.json",
- 6:   "scripts": {
- 7:     "dev": "sanity dev",
- 8:     "start": "sanity start",
- 9:     "build": "sanity build",
-10:     "deploy": "sanity deploy",
-11:     "deploy-graphql": "sanity graphql deploy"
-12:   },
-13:   "keywords": [
-14:     "sanity"
-15:   ],
-16:   "dependencies": {
-17:     "react": "^19.3.1",
-18:     "react-dom": "^19.3.1",
-19:     "react-icons": "^5.7.0",
-20:     "sanity": "^6.27.0",
-21:     "styled-components": "^6.7.0"
-22:   },
-23:   "devDependencies": {
-24:     "@types/react": "^19.3.3",
-25:     "eslint": "^10.16.0",
-26:     "prettier": "^3.10.1",
-27:     "typescript": "^7.0.2"
-28:   },
-29:   "overrides": {
-30:     "tar": "8.1.0",
-31:     "adm-zip": ">=0.6.1",
-32:     "smol-toml": ">=1.9.1",
-33:     "brace-expansion": ">=5.1.2",
-34:     "dompurify": ">=3.5.1",
-35:     "esbuild": ">=0.28.2",
-36:     "uuid": ">=14.0.3",
-37:     "js-yaml": ">=5.5.0",
-38:     "nanoid": ">=6.0.2",
-39:     "postcss": ">=8.5.34",
-40:     "source-map-js": ">=1.3.0",
-41:     "undici": ">=8.14.0",
-42:     "vite": ">=8.4.1",
-43:     "ws": ">=8.23.1",
-44:     "minimatch": "11.0.10"
-45:   },
-46:   "prettier": {
-47:     "semi": false,
-48:     "printWidth": 100,
-49:     "bracketSpacing": false,
-50:     "singleQuote": true
-51:   }
-52: }
-````
-
 ## File: studio/README.md
 ````markdown
  1: # Sanity Clean Content Studio
@@ -20545,6 +20609,121 @@ vitest.setup.ts
 376: 3. **DOCS/README.md** - Technical deep dive
 ````
 
+## File: next.config.ts
+````typescript
+  1: import type { NextConfig } from "next";
+  2: const cspDirectives = {
+  3:   "default-src": ["'self'"],
+  4:   "script-src": [
+  5:     "'self'",
+  6:     "'unsafe-eval'",
+  7:     "'unsafe-inline'",
+  8:     "https://va.vercel-scripts.com",
+  9:   ],
+ 10:   "style-src": ["'self'", "'unsafe-inline'"],
+ 11:   "img-src": ["'self'", "blob:", "data:", "https://cdn.sanity.io"],
+ 12:   "font-src": ["'self'"],
+ 13:   "object-src": ["'none'"],
+ 14:   "base-uri": ["'self'"],
+ 15:   "form-action": ["'self'"],
+ 16:   "frame-ancestors": ["'self'", "https://presentasjon.dfweb.no"],
+ 17:   "connect-src": [
+ 18:     "'self'",
+ 19:     "https://api.emailjs.com",
+ 20:     "https://va.vercel-scripts.com",
+ 21:   ],
+ 22: };
+ 23: const buildCspHeader = (directives: Record<string, string[]>) =>
+ 24:   Object.entries(directives)
+ 25:     .map(([key, values]) => `${key} ${values.join(" ")};`)
+ 26:     .join(" ") + " upgrade-insecure-requests;";
+ 27: const nextConfig: NextConfig = {
+ 28:   transpilePackages: ["@portabletext/react"],
+ 29:   typescript: {
+ 30:     // Keep Ladle's development-only sources out of Next.js type checking.
+ 31:     tsconfigPath: "tsconfig.build.json",
+ 32:   },
+ 33:   compiler: {
+ 34:     // Remove console.log in production
+ 35:     removeConsole: process.env.NODE_ENV === "production",
+ 36:   },
+ 37:   // Optimize CSS chunking - merge CSS files to reduce network requests
+ 38:   experimental: {
+ 39:     cssChunking: true, // Merge CSS files when possible (default)
+ 40:     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
+ 41:   },
+ 42:   images: {
+ 43:     remotePatterns: [
+ 44:       {
+ 45:         protocol: "https",
+ 46:         hostname: "cdn.sanity.io",
+ 47:       },
+ 48:     ],
+ 49:   },
+ 50:   async headers() {
+ 51:     return [
+ 52:       {
+ 53:         source: "/",
+ 54:         headers: [
+ 55:           {
+ 56:             key: "Cache-Control",
+ 57:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
+ 58:           },
+ 59:           {
+ 60:             key: "X-Frame-Options",
+ 61:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 62:           },
+ 63:           { key: "X-Content-Type-Options", value: "nosniff" },
+ 64:           {
+ 65:             key: "Content-Security-Policy",
+ 66:             value: buildCspHeader(cspDirectives),
+ 67:           },
+ 68:           { key: "Permissions-Policy", value: "tools=(self)" },
+ 69:           { key: "Origin-Agent-Cluster", value: "?1" },
+ 70:         ],
+ 71:       },
+ 72:       {
+ 73:         source: "/prosjekter",
+ 74:         headers: [
+ 75:           {
+ 76:             key: "Cache-Control",
+ 77:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
+ 78:           },
+ 79:           {
+ 80:             key: "X-Frame-Options",
+ 81:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 82:           },
+ 83:           { key: "X-Content-Type-Options", value: "nosniff" },
+ 84:           {
+ 85:             key: "Content-Security-Policy",
+ 86:             value: buildCspHeader(cspDirectives),
+ 87:           },
+ 88:           { key: "Permissions-Policy", value: "tools=(self)" },
+ 89:           { key: "Origin-Agent-Cluster", value: "?1" },
+ 90:         ],
+ 91:       },
+ 92:       {
+ 93:         source: "/:path*",
+ 94:         headers: [
+ 95:           {
+ 96:             key: "X-Frame-Options",
+ 97:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
+ 98:           },
+ 99:           { key: "X-Content-Type-Options", value: "nosniff" },
+100:           {
+101:             key: "Content-Security-Policy",
+102:             value: buildCspHeader(cspDirectives),
+103:           },
+104:           { key: "Permissions-Policy", value: "tools=(self)" },
+105:           { key: "Origin-Agent-Cluster", value: "?1" },
+106:         ],
+107:       },
+108:     ];
+109:   },
+110: };
+111: export default nextConfig;
+````
+
 ## File: playwright.config.ts
 ````typescript
  1: import { defineConfig, devices } from "@playwright/test";
@@ -20609,60 +20788,6 @@ vitest.setup.ts
 60:   //   reuseExistingServer: !process.env.CI,
 61:   // },
 62: });
-````
-
-## File: pnpm-workspace.yaml
-````yaml
- 1: packages:
- 2:   - "."
- 3: overrides:
- 4:   "@babel/core": ">=8.1.5"
- 5:   "brace-expansion": "5.1.2"
- 6:   "js-yaml": ">=5.5.0"
- 7:   "sharp": ">=0.35.6"
- 8:   "adm-zip": ">=0.6.1"
- 9:   "nanoid": ">=6.0.2"
-10:   "postcss": ">=8.5.34"
-11:   "react": "19.3.1"
-12:   "react-dom": "19.3.1"
-13:   "fast-uri": "4.2.4"
-14:   "browserslist": ">=4.29.6"
-15:   "undici": ">=8.14.0"
-16:   "dompurify": ">=3.5.1"
-17:   "source-map-js": ">=1.3.0"
-18:   "vite": ">=8.4.1"
-19:   "joi": ">=18.3.2"
-20: allowBuilds:
-21:   "@parcel/watcher": true
-22:   "@swc/core": true
-23:   cypress: true
-24:   esbuild: true
-25:   msw: true
-26:   puppeteer: true
-27:   sharp: true
-28:   unrs-resolver: true
-29: minimumReleaseAgeExclude:
-30:   - postcss@8.5.21
-31:   - wait-on@9.1.0
-32:   - eslint@10.8.1
-33:   - browserslist@4.28.9
-34:   - undici@8.10.2 || 8.12.4
-35:   - '@vercel/speed-insights@2.1.0'
-36:   - "@babel/code-frame@8.1.5"
-37:   - "@babel/compat-data@8.1.5"
-38:   - "@babel/core@8.1.5"
-39:   - "@babel/generator@8.1.5"
-40:   - "@babel/helper-compilation-targets@8.1.5"
-41:   - "@babel/helper-globals@8.1.5"
-42:   - "@babel/helper-string-parser@8.1.5"
-43:   - "@babel/helper-validator-identifier@8.1.5"
-44:   - "@babel/helper-validator-option@8.1.5"
-45:   - "@babel/helpers@8.1.5"
-46:   - "@babel/parser@8.1.5"
-47:   - "@babel/template@8.1.5"
-48:   - "@babel/traverse@8.1.5"
-49:   - "@babel/types@8.1.5"
-50:   - dompurify@3.5.1
 ````
 
 ## File: postcss.config.mjs
@@ -20892,6 +21017,62 @@ vitest.setup.ts
 211:   - Simplified test maintenance and debugging
 212:   - Automated validation through custom ESLint rules
 213:   - Tests will fail if AAA pattern is not followed
+````
+
+## File: renovate.json
+````json
+ 1: {
+ 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+ 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
+ 4:   "schedule": ["before 6am on saturday"],
+ 5:   "timezone": "Europe/Oslo",
+ 6:   "minimumReleaseAge": "7 days",
+ 7:   "internalChecksFilter": "strict",
+ 8:   "osvVulnerabilityAlerts": true,
+ 9:   "vulnerabilityAlerts": {
+10:     "enabled": true,
+11:     "schedule": ["at any time"],
+12:     "minimumReleaseAge": null,
+13:     "labels": ["security"]
+14:   },
+15:   "prHourlyLimit": 5,
+16:   "prConcurrentLimit": 10,
+17:   "ignoreTests": true,
+18:   "packageRules": [
+19:     {
+20:       "rangeStrategy": "bump",
+21:       "matchDepTypes": [
+22:         "dependencies",
+23:         "devDependencies",
+24:         "optionalDependencies",
+25:         "peerDependencies"
+26:       ]
+27:     },
+28:     {
+29:       "matchUpdateTypes": ["minor", "pin", "digest"],
+30:       "automerge": true,
+31:       "ignoreTests": false,
+32:       "matchDepTypes": [
+33:         "dependencies",
+34:         "devDependencies",
+35:         "optionalDependencies",
+36:         "peerDependencies"
+37:       ]
+38:     },
+39:     {
+40:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
+41:       "automerge": true,
+42:       "automergeType": "branch",
+43:       "ignoreTests": false,
+44:       "matchDepTypes": [
+45:         "dependencies",
+46:         "devDependencies",
+47:         "optionalDependencies",
+48:         "peerDependencies"
+49:       ]
+50:     }
+51:   ]
+52: }
 ````
 
 ## File: repomix.config.json
@@ -21264,6 +21445,126 @@ vitest.setup.ts
 109:     throw toValidationError(error);
 110:   }
 111: });
+````
+
+## File: .circleci/config.yml
+````yaml
+ 1: version: 2.1
+ 2: orbs:
+ 3:   codecov: codecov/codecov@6.1.0
+ 4:   node: circleci/node@7.2.1
+ 5: jobs:
+ 6:   build:
+ 7:     working_directory: /home/circleci/dfweb
+ 8:     docker:
+ 9:       - image: cimg/node:26.14.0-browsers
+10:     steps:
+11:       - checkout
+12:       - restore_cache:
+13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+14:       - run:
+15:           name: Install pnpm package manager
+16:           command: sudo npm i -g pnpm@12.15.0
+17:       - run:
+18:           name: Install Dependencies
+19:           command: pnpm install --frozen-lockfile
+20:       - run:
+21:           name: Chrome key start setup
+22:           command: sudo apt update -y
+23:       - run:
+24:           name: Chrome key finish setup
+25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+26:       - run:
+27:           name: Chrome package download
+28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
+29:       - save_cache:
+30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+31:           paths:
+32:             - ~/.pnpm-store
+33:       - store_artifacts:
+34:           path: /root/.npm/_logs
+35:       - run:
+36:           name: Run Vitest Tests
+37:           command: pnpm test
+38:       - run:
+39:           name: Make sure ~/.gnupg directory exists
+40:           command: mkdir -p ~/.gnupg
+41:       - run:
+42:           name: Fix GPG directory permissions
+43:           command: |
+44:             chmod 700 ~/.gnupg
+45:             chmod 600 ~/.gnupg/* || true
+46:       - run:
+47:           name: Import Codecov GPG key
+48:           command: |
+49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
+50:       - run:
+51:           name: Download and Verify Codecov CLI
+52:           command: |
+53:             curl -Os https://cli.codecov.io/latest/linux/codecov
+54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
+55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
+56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
+57:             shasum -a 256 -c codecov.SHA256SUM
+58:             sudo chmod +x codecov
+59:       - run:
+60:           name: Upload Coverage to Codecov
+61:           command: |
+62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
+63: workflows:
+64:   build-and-test:
+65:     jobs:
+66:       - build:
+67:           name: Build Next.js project
+````
+
+## File: .github/workflows/cypress.yml
+````yaml
+ 1: name: Cypress Tests
+ 2: on: [push]
+ 3: permissions:
+ 4:   contents: read
+ 5: jobs:
+ 6:   cypress-run:
+ 7:     runs-on: ubuntu-26.04
+ 8:     timeout-minutes: 30   
+ 9:     strategy:
+10:       fail-fast: false
+11:       matrix:
+12:         browser: [chrome, firefox, edge]
+13:     steps:
+14:       - name: Checkout
+15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+16:       - name: Install pnpm
+17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
+18:       - name: Setup Node.js
+19:         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+20:         with:
+21:           node-version: 26
+22:           cache: "pnpm"
+23:           cache-dependency-path: pnpm-lock.yaml
+24:       - name: Cache Cypress binary
+25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+26:         with:
+27:           path: ~/.cache/Cypress
+28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
+29:       - name: Install dependencies
+30:         run: pnpm install --frozen-lockfile --ignore-scripts
+31:       - name: Verify and install Cypress binary
+32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
+33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
+34:         # NOT a package-manager install running third-party lifecycle scripts.
+35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
+36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
+37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
+38:       - name: Build the project
+39:         run: pnpm build
+40:       - name: Start the application
+41:         run: pnpm dev &
+42:       - name: Wait for the application to be ready
+43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
+44:       - name: Run Cypress tests
+45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
 ````
 
 ## File: .github/workflows/lighthouse.yml
@@ -21725,39 +22026,6 @@ vitest.setup.ts
 83:           fi
 ````
 
-## File: .github/workflows/snyk-scan.yml
-````yaml
- 1: name: Snyk Security Scan
- 2: on: push
- 3: permissions:
- 4:   contents: read
- 5: jobs:
- 6:   security:
- 7:     runs-on: ubuntu-latest
- 8:     steps:
- 9:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-10:       - name: Snyk - Next.js app (blocking)
-11:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
-12:         env:
-13:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-14:         with:
-15:           # --all-projects is required: the Snyk CLI refuses to run when both
-16:           # pnpm-lock.yaml and pnpm-workspace.yaml are present at the repo root
-17:           # (SNYK-CLI-0000). The Sanity Studio is scanned separately below.
-18:           # --fail-on=upgradable only fails when a fix is actually available.
-19:           args: --all-projects --exclude=studio --severity-threshold=high --fail-on=upgradable
-20:       - name: Snyk - Sanity Studio (report only)
-21:         # The Studio is an admin tool deployed with `sanity deploy`; its
-22:         # dependencies are build tooling and never ship with the site, so
-23:         # findings are reported without failing the build.
-24:         continue-on-error: true
-25:         uses: snyk/actions/node@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
-26:         env:
-27:           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-28:         with:
-29:           args: --file=studio/package.json --policy-path=studio --severity-threshold=high
-````
-
 ## File: DOCS/ui-guidelines.md
 ````markdown
   1: # UI Development Rules
@@ -21894,93 +22162,6 @@ vitest.setup.ts
 132: - SHOULD: Avoid gradient banding (use masks when needed)
 ````
 
-## File: src/components/CV/CVContent.component.tsx
-````typescript
- 1: import PageHeader from "@/components/UI/PageHeader.component";
- 2: import Button from "@/components/UI/Button.component";
- 3: import Tabs from "@/components/UI/Tabs.component";
- 4: import QualificationsTabContent from "./QualificationsTabContent.component";
- 5: import ExperienceTabContent from "./ExperienceTabContent.component";
- 6: import EducationTabContent from "./EducationTabContent.component";
- 7: import VolunteerWorkTabContent from "./VolunteerWorkTabContent.component";
- 8: import type { Cv } from "@/types/sanity.types";
- 9: /**
-10:  * CVContent component for rendering the CV page with tabs
-11:  * @param {Object} props - The props for the CVContent component
-12:  * @param {Cv} props.cvData - The CV data from Sanity
-13:  * @returns {JSX.Element} The rendered CVContent component
-14:  */
-15: const CVContent = ({ cvData }: { cvData: Cv }) => {
-16:   const tabs = [
-17:     {
-18:       id: "qualifications",
-19:       label: "Nøkkelkvalifikasjoner",
-20:       content: (
-21:         <QualificationsTabContent qualifications={cvData.keyQualifications} />
-22:       ),
-23:     },
-24:     {
-25:       id: "experience",
-26:       label: "Erfaring",
-27:       content: <ExperienceTabContent experience={cvData.experience} />,
-28:     },
-29:     {
-30:       id: "education",
-31:       label: "Utdanning",
-32:       content: <EducationTabContent education={cvData.education} />,
-33:     },
-34:     {
-35:       id: "volunteerWork",
-36:       label: "Frivillig arbeid",
-37:       content: <VolunteerWorkTabContent volunteerWork={cvData.volunteerWork} />,
-38:     },
-39:   ];
-40:   return (
-41:     <main id="maincontent">
-42:       <div className="mt-32 bg-graybg">
-43:         <PageHeader>CV</PageHeader>
-44:         <div className="px-4 lg:px-0 xl:px-0 md:px-0">
-45:           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
-46:             <div className="p-4 mx-auto mt-4 flex flex-col items-center">
-47:               <div className="p-4 text-lg rounded-sm md:w-full">
-48:                 {/* Desktop: tabbed CV interface */}
-49:                 <div className="hidden sm:block">
-50:                   <div className="flex justify-center">
-51:                     <Tabs tabs={tabs} />
-52:                   </div>
-53:                   <div className="mx-auto text-center mt-8">
-54:                     <Button
-55:                       href="/Daniel-Fjeldstad-CV.pdf"
-56:                       download="Daniel-Fjeldstad-CV.pdf"
-57:                       renderAs="a"
-58:                       type="button"
-59:                     >
-60:                       Last ned PDF
-61:                     </Button>
-62:                   </div>
-63:                 </div>
-64:                 {/* Mobile: download button only */}
-65:                 <div className="flex sm:hidden justify-center py-8">
-66:                   <Button
-67:                     href="/Daniel-Fjeldstad-CV.pdf"
-68:                     download="Daniel-Fjeldstad-CV.pdf"
-69:                     renderAs="a"
-70:                     type="button"
-71:                   >
-72:                     Last ned PDF
-73:                   </Button>
-74:                 </div>
-75:               </div>
-76:             </div>
-77:           </div>
-78:         </div>
-79:       </div>
-80:     </main>
-81:   );
-82: };
-83: export default CVContent;
-````
-
 ## File: src/utils/eslint/package.json
 ````json
  1: {
@@ -22012,6 +22193,62 @@ vitest.setup.ts
 27:     }
 28:   }
 29: }
+````
+
+## File: studio/package.json
+````json
+ 1: {
+ 2:   "name": "dfweb-v4",
+ 3:   "private": true,
+ 4:   "version": "1.0.5",
+ 5:   "main": "package.json",
+ 6:   "scripts": {
+ 7:     "dev": "sanity dev",
+ 8:     "start": "sanity start",
+ 9:     "build": "sanity build",
+10:     "deploy": "sanity deploy",
+11:     "deploy-graphql": "sanity graphql deploy"
+12:   },
+13:   "keywords": [
+14:     "sanity"
+15:   ],
+16:   "dependencies": {
+17:     "react": "^19.3.1",
+18:     "react-dom": "^19.3.1",
+19:     "react-icons": "^5.7.0",
+20:     "sanity": "^6.28.2",
+21:     "styled-components": "^6.7.0"
+22:   },
+23:   "devDependencies": {
+24:     "@types/react": "^19.3.3",
+25:     "eslint": "^10.16.0",
+26:     "prettier": "^3.10.1",
+27:     "typescript": "^7.0.2"
+28:   },
+29:   "overrides": {
+30:     "tar": "8.1.0",
+31:     "adm-zip": ">=0.6.1",
+32:     "smol-toml": ">=1.9.1",
+33:     "brace-expansion": ">=5.1.2",
+34:     "dompurify": ">=3.5.1",
+35:     "esbuild": ">=0.28.2",
+36:     "uuid": ">=14.0.3",
+37:     "js-yaml": ">=5.5.0",
+38:     "nanoid": ">=6.0.2",
+39:     "postcss": ">=8.5.34",
+40:     "source-map-js": ">=1.3.0",
+41:     "undici": ">=8.14.0",
+42:     "vite": ">=8.4.1",
+43:     "ws": ">=8.23.1",
+44:     "minimatch": "11.0.10"
+45:   },
+46:   "prettier": {
+47:     "semi": false,
+48:     "printWidth": 100,
+49:     "bracketSpacing": false,
+50:     "singleQuote": true
+51:   }
+52: }
 ````
 
 ## File: AGENTS.md
@@ -22179,297 +22416,6 @@ vitest.setup.ts
 1: @AGENTS.md
 ````
 
-## File: renovate.json
-````json
- 1: {
- 2:   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
- 3:   "extends": ["config:recommended", "security:openssf-scorecard"],
- 4:   "schedule": ["before 6am on saturday"],
- 5:   "timezone": "Europe/Oslo",
- 6:   "minimumReleaseAge": "7 days",
- 7:   "internalChecksFilter": "strict",
- 8:   "osvVulnerabilityAlerts": true,
- 9:   "vulnerabilityAlerts": {
-10:     "enabled": true,
-11:     "schedule": ["at any time"],
-12:     "minimumReleaseAge": null,
-13:     "labels": ["security"]
-14:   },
-15:   "prHourlyLimit": 5,
-16:   "prConcurrentLimit": 10,
-17:   "ignoreTests": true,
-18:   "packageRules": [
-19:     {
-20:       "rangeStrategy": "bump",
-21:       "matchDepTypes": [
-22:         "dependencies",
-23:         "devDependencies",
-24:         "optionalDependencies",
-25:         "peerDependencies"
-26:       ]
-27:     },
-28:     {
-29:       "matchUpdateTypes": ["minor", "pin", "digest"],
-30:       "automerge": true,
-31:       "ignoreTests": false,
-32:       "matchDepTypes": [
-33:         "dependencies",
-34:         "devDependencies",
-35:         "optionalDependencies",
-36:         "peerDependencies"
-37:       ]
-38:     },
-39:     {
-40:       "matchUpdateTypes": ["patch", "lockFileMaintenance"],
-41:       "automerge": true,
-42:       "automergeType": "branch",
-43:       "ignoreTests": false,
-44:       "matchDepTypes": [
-45:         "dependencies",
-46:         "devDependencies",
-47:         "optionalDependencies",
-48:         "peerDependencies"
-49:       ]
-50:     }
-51:   ]
-52: }
-````
-
-## File: .circleci/config.yml
-````yaml
- 1: version: 2.1
- 2: orbs:
- 3:   codecov: codecov/codecov@6.1.0
- 4:   node: circleci/node@7.2.1
- 5: jobs:
- 6:   build:
- 7:     working_directory: /home/circleci/dfweb
- 8:     docker:
- 9:       - image: cimg/node:26.14.0-browsers
-10:     steps:
-11:       - checkout
-12:       - restore_cache:
-13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-14:       - run:
-15:           name: Install pnpm package manager
-16:           command: sudo npm i -g pnpm@12.15.0
-17:       - run:
-18:           name: Install Dependencies
-19:           command: pnpm install --frozen-lockfile
-20:       - run:
-21:           name: Chrome key start setup
-22:           command: sudo apt update -y
-23:       - run:
-24:           name: Chrome key finish setup
-25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-26:       - run:
-27:           name: Chrome package download
-28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
-29:       - save_cache:
-30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-31:           paths:
-32:             - ~/.pnpm-store
-33:       - store_artifacts:
-34:           path: /root/.npm/_logs
-35:       - run:
-36:           name: Run Vitest Tests
-37:           command: pnpm test
-38:       - run:
-39:           name: Make sure ~/.gnupg directory exists
-40:           command: mkdir -p ~/.gnupg
-41:       - run:
-42:           name: Fix GPG directory permissions
-43:           command: |
-44:             chmod 700 ~/.gnupg
-45:             chmod 600 ~/.gnupg/* || true
-46:       - run:
-47:           name: Import Codecov GPG key
-48:           command: |
-49:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
-50:       - run:
-51:           name: Download and Verify Codecov CLI
-52:           command: |
-53:             curl -Os https://cli.codecov.io/latest/linux/codecov
-54:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
-55:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
-56:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
-57:             shasum -a 256 -c codecov.SHA256SUM
-58:             sudo chmod +x codecov
-59:       - run:
-60:           name: Upload Coverage to Codecov
-61:           command: |
-62:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
-63: workflows:
-64:   build-and-test:
-65:     jobs:
-66:       - build:
-67:           name: Build Next.js project
-````
-
-## File: .github/workflows/cypress.yml
-````yaml
- 1: name: Cypress Tests
- 2: on: [push]
- 3: permissions:
- 4:   contents: read
- 5: jobs:
- 6:   cypress-run:
- 7:     runs-on: ubuntu-26.04
- 8:     timeout-minutes: 30   
- 9:     strategy:
-10:       fail-fast: false
-11:       matrix:
-12:         browser: [chrome, firefox, edge]
-13:     steps:
-14:       - name: Checkout
-15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-16:       - name: Install pnpm
-17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
-18:       - name: Setup Node.js
-19:         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-20:         with:
-21:           node-version: 26
-22:           cache: "pnpm"
-23:           cache-dependency-path: pnpm-lock.yaml
-24:       - name: Cache Cypress binary
-25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-26:         with:
-27:           path: ~/.cache/Cypress
-28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
-29:       - name: Install dependencies
-30:         run: pnpm install --frozen-lockfile --ignore-scripts
-31:       - name: Verify and install Cypress binary
-32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
-33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
-34:         # NOT a package-manager install running third-party lifecycle scripts.
-35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
-36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
-37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
-38:       - name: Build the project
-39:         run: pnpm build
-40:       - name: Start the application
-41:         run: pnpm dev &
-42:       - name: Wait for the application to be ready
-43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
-44:       - name: Run Cypress tests
-45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
-````
-
-## File: next.config.ts
-````typescript
-  1: import type { NextConfig } from "next";
-  2: const cspDirectives = {
-  3:   "default-src": ["'self'"],
-  4:   "script-src": [
-  5:     "'self'",
-  6:     "'unsafe-eval'",
-  7:     "'unsafe-inline'",
-  8:     "https://va.vercel-scripts.com",
-  9:   ],
- 10:   "style-src": ["'self'", "'unsafe-inline'"],
- 11:   "img-src": ["'self'", "blob:", "data:", "https://cdn.sanity.io"],
- 12:   "font-src": ["'self'"],
- 13:   "object-src": ["'none'"],
- 14:   "base-uri": ["'self'"],
- 15:   "form-action": ["'self'"],
- 16:   "frame-ancestors": ["'self'", "https://presentasjon.dfweb.no"],
- 17:   "connect-src": [
- 18:     "'self'",
- 19:     "https://api.emailjs.com",
- 20:     "https://va.vercel-scripts.com",
- 21:   ],
- 22: };
- 23: const buildCspHeader = (directives: Record<string, string[]>) =>
- 24:   Object.entries(directives)
- 25:     .map(([key, values]) => `${key} ${values.join(" ")};`)
- 26:     .join(" ") + " upgrade-insecure-requests;";
- 27: const nextConfig: NextConfig = {
- 28:   transpilePackages: ["@portabletext/react"],
- 29:   typescript: {
- 30:     // Keep Ladle's development-only sources out of Next.js type checking.
- 31:     tsconfigPath: "tsconfig.build.json",
- 32:   },
- 33:   compiler: {
- 34:     // Remove console.log in production
- 35:     removeConsole: process.env.NODE_ENV === "production",
- 36:   },
- 37:   // Optimize CSS chunking - merge CSS files to reduce network requests
- 38:   experimental: {
- 39:     cssChunking: true, // Merge CSS files when possible (default)
- 40:     useTypeScriptCli: true, // https://nextjs.org/docs/app/api-reference/config/typescript#using-typescript-7
- 41:   },
- 42:   images: {
- 43:     remotePatterns: [
- 44:       {
- 45:         protocol: "https",
- 46:         hostname: "cdn.sanity.io",
- 47:       },
- 48:     ],
- 49:   },
- 50:   async headers() {
- 51:     return [
- 52:       {
- 53:         source: "/",
- 54:         headers: [
- 55:           {
- 56:             key: "Cache-Control",
- 57:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
- 58:           },
- 59:           {
- 60:             key: "X-Frame-Options",
- 61:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 62:           },
- 63:           { key: "X-Content-Type-Options", value: "nosniff" },
- 64:           {
- 65:             key: "Content-Security-Policy",
- 66:             value: buildCspHeader(cspDirectives),
- 67:           },
- 68:           { key: "Permissions-Policy", value: "tools=(self)" },
- 69:           { key: "Origin-Agent-Cluster", value: "?1" },
- 70:         ],
- 71:       },
- 72:       {
- 73:         source: "/prosjekter",
- 74:         headers: [
- 75:           {
- 76:             key: "Cache-Control",
- 77:             value: "public, s-maxage=86400, stale-while-revalidate=604800",
- 78:           },
- 79:           {
- 80:             key: "X-Frame-Options",
- 81:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 82:           },
- 83:           { key: "X-Content-Type-Options", value: "nosniff" },
- 84:           {
- 85:             key: "Content-Security-Policy",
- 86:             value: buildCspHeader(cspDirectives),
- 87:           },
- 88:           { key: "Permissions-Policy", value: "tools=(self)" },
- 89:           { key: "Origin-Agent-Cluster", value: "?1" },
- 90:         ],
- 91:       },
- 92:       {
- 93:         source: "/:path*",
- 94:         headers: [
- 95:           {
- 96:             key: "X-Frame-Options",
- 97:             value: "ALLOW-FROM https://presentasjon.dfweb.no",
- 98:           },
- 99:           { key: "X-Content-Type-Options", value: "nosniff" },
-100:           {
-101:             key: "Content-Security-Policy",
-102:             value: buildCspHeader(cspDirectives),
-103:           },
-104:           { key: "Permissions-Policy", value: "tools=(self)" },
-105:           { key: "Origin-Agent-Cluster", value: "?1" },
-106:         ],
-107:       },
-108:     ];
-109:   },
-110: };
-111: export default nextConfig;
-````
-
 ## File: .github/workflows/security.yml
 ````yaml
  1: name: OWASP Security Scan
@@ -22538,107 +22484,161 @@ vitest.setup.ts
 64:           format: table
 ````
 
+## File: pnpm-workspace.yaml
+````yaml
+ 1: packages:
+ 2:   - "."
+ 3: overrides:
+ 4:   "@babel/core": ">=8.1.5"
+ 5:   "brace-expansion": "5.1.2"
+ 6:   "js-yaml": ">=5.5.0"
+ 7:   "sharp": ">=0.35.6"
+ 8:   "adm-zip": ">=0.6.1"
+ 9:   "nanoid": ">=6.0.2"
+10:   "postcss": ">=8.5.34"
+11:   "react": "19.3.1"
+12:   "react-dom": "19.3.1"
+13:   "fast-uri": "4.2.4"
+14:   "browserslist": ">=4.29.6"
+15:   "undici": ">=8.14.0"
+16:   "dompurify": ">=3.5.1"
+17:   "source-map-js": ">=1.3.0"
+18:   "vite": ">=8.4.1"
+19:   "joi": ">=18.3.2"
+20:   "smol-toml": ">=1.9.1"
+21:   "proxy-addr": ">=2.0.8"
+22:   "tar": ">=8.0.2"
+23: allowBuilds:
+24:   "@parcel/watcher": true
+25:   "@swc/core": true
+26:   cypress: true
+27:   esbuild: true
+28:   msw: true
+29:   puppeteer: true
+30:   sharp: true
+31:   unrs-resolver: true
+32: minimumReleaseAgeExclude:
+33:   - postcss@8.5.21
+34:   - wait-on@9.1.0
+35:   - eslint@10.8.1
+36:   - browserslist@4.28.9
+37:   - undici@8.10.2 || 8.12.4
+38:   - '@vercel/speed-insights@2.1.0'
+39:   - "@babel/code-frame@8.1.5"
+40:   - "@babel/compat-data@8.1.5"
+41:   - "@babel/core@8.1.5"
+42:   - "@babel/generator@8.1.5"
+43:   - "@babel/helper-compilation-targets@8.1.5"
+44:   - "@babel/helper-globals@8.1.5"
+45:   - "@babel/helper-string-parser@8.1.5"
+46:   - "@babel/helper-validator-identifier@8.1.5"
+47:   - "@babel/helper-validator-option@8.1.5"
+48:   - "@babel/helpers@8.1.5"
+49:   - "@babel/parser@8.1.5"
+50:   - "@babel/template@8.1.5"
+51:   - "@babel/traverse@8.1.5"
+52:   - "@babel/types@8.1.5"
+53:   - dompurify@3.5.1
+````
+
 ## File: package.json
 ````json
-  1: {
-  2:   "name": "dfweb-v4",
-  3:   "version": "1.1.1",
-  4:   "private": true,
-  5:   "type": "module",
-  6:   "packageManager": "pnpm@12.26.0",
-  7:   "engines": {
-  8:     "node": ">=26"
-  9:   },
- 10:   "scripts": {
- 11:     "dev": "next dev --turbopack",
- 12:     "lhci": "lhci autorun",
- 13:     "lhci:perf": "lhci autorun --collect.settings.preset=perf",
- 14:     "lhci:desktop": "lhci autorun --collect.settings.preset=desktop",
- 15:     "build": "next build",
- 16:     "start": "next start",
- 17:     "lint": "next lint",
- 18:     "lint:css": "stylelint \"src/**/*.css\"",
- 19:     "lint:css:fix": "stylelint \"src/**/*.css\" --fix",
- 20:     "format": "prettier --write \"**/*.{ts,tsx,json}\"",
- 21:     "format:check": "prettier --check \"**/*.{ts,tsx,json}\"",
- 22:     "test": "vitest run --coverage",
- 23:     "test:watch": "vitest",
- 24:     "cypress:open": "cypress open",
- 25:     "cypress:headless": "cypress run",
- 26:     "e2e": "start-test dev 3000 cypress:headless",
- 27:     "refresh": "pnpm i && rm -rf node_modules && rm pnpm-lock.yaml && pnpm store prune && pnpm i && pnpm format",
- 28:     "ladle": "ladle serve",
- 29:     "typegen": "npx sanity typegen generate",
- 30:     "doctor": "react-doctor . --verbose"
- 31:   },
- 32:   "dependencies": {
- 33:     "@emailjs/browser": "^5.0.3",
- 34:     "@hookform/resolvers": "^7.0.12",
- 35:     "@portabletext/react": "^8.0.2",
- 36:     "@sanity/client": "^8.17.0",
- 37:     "@sanity/image-url": "^2.2.0",
- 38:     "@vercel/speed-insights": "2.1.1",
- 39:     "motion": "^14.14.0",
- 40:     "next": "^16.5.0",
- 41:     "react": "^19.3.1",
- 42:     "react-dom": "^19.3.1",
- 43:     "react-error-boundary": "^6.1.6",
- 44:     "react-hook-form": "^7.93.0",
- 45:     "react-icons": "^5.7.0",
- 46:     "zod": "^4.6.7",
- 47:     "tar": ">=8.0.2",
- 48:     "proxy-addr": ">=2.0.8",
- 49:     "smol-toml": ">=1.9.0"
- 50:   },
- 51:   "devDependencies": {
- 52:     "@ladle/react": "^5.1.1",
- 53:     "@lhci/cli": "^0.16.1",
- 54:     "@playwright/test": "^1.65.1",
- 55:     "@tailwindcss/postcss": "^4.3.5",
- 56:     "@testing-library/cypress": "^10.1.3",
- 57:     "@testing-library/jest-dom": "^8.0.0",
- 58:     "@testing-library/react": "^16.3.3",
- 59:     "@testing-library/user-event": "^14.6.13",
- 60:     "@types/node": "^26.6.11",
- 61:     "@types/react": "^19.3.3",
- 62:     "@types/react-dom": "^19.3.0",
- 63:     "@typescript-eslint/eslint-plugin": "^8.75.0",
- 64:     "@typescript-eslint/parser": "^8.75.0",
- 65:     "@typescript-eslint/utils": "^8.75.0",
- 66:     "@vitejs/plugin-react": "^6.3.0",
- 67:     "@vitest/coverage-v8": "^5.1.2",
- 68:     "axe-core": "^4.14.1",
- 69:     "cypress": "16.5.1",
- 70:     "cypress-axe": "^1.7.0",
- 71:     "eslint": "10.16.0",
- 72:     "eslint-config-next": "16.5.0",
- 73:     "eslint-config-prettier": "^10.1.9",
- 74:     "eslint-plugin-jsx-a11y": "^6.10.2",
- 75:     "eslint-plugin-prettier": "^5.5.7",
- 76:     "eslint-plugin-react": "^7.37.5",
- 77:     "eslint-plugin-react-hooks": "^7.1.1",
- 78:     "eslint-plugin-test-rules": "file:src/utils/eslint",
- 79:     "eslint-plugin-testing-library": "^7.16.3",
- 80:     "jsdom": "^31.0.1",
- 81:     "jsdom-testing-mocks": "^1.16.0",
- 82:     "pa11y": "^10.0.0",
- 83:     "postcss": "^8.5.34",
- 84:     "postcss-load-config": "^6.0.1",
- 85:     "prettier": "3.10.1",
- 86:     "react-doctor": "^0.9.23",
- 87:     "sanity": "6.27.0",
- 88:     "stylelint": "^18.2.0",
- 89:     "stylelint-config-standard": "^41.1.0",
- 90:     "tailwindcss": "^4.3.5",
- 91:     "typescript": "^7.0.2",
- 92:     "vitest": "^5.1.2",
- 93:     "wait-on": "^9.5.1"
- 94:   },
- 95:   "browserslist": [
- 96:     "chrome >= 92",
- 97:     "firefox >= 90",
- 98:     "safari >= 15.4",
- 99:     "edge >= 92"
-100:   ]
-101: }
+ 1: {
+ 2:   "name": "dfweb-v4",
+ 3:   "version": "1.1.1",
+ 4:   "private": true,
+ 5:   "type": "module",
+ 6:   "packageManager": "pnpm@12.26.0",
+ 7:   "engines": {
+ 8:     "node": ">=26"
+ 9:   },
+10:   "scripts": {
+11:     "dev": "next dev --turbopack",
+12:     "lhci": "lhci autorun",
+13:     "lhci:perf": "lhci autorun --collect.settings.preset=perf",
+14:     "lhci:desktop": "lhci autorun --collect.settings.preset=desktop",
+15:     "build": "next build",
+16:     "start": "next start",
+17:     "lint": "next lint",
+18:     "lint:css": "stylelint \"src/**/*.css\"",
+19:     "lint:css:fix": "stylelint \"src/**/*.css\" --fix",
+20:     "format": "prettier --write \"**/*.{ts,tsx,json}\"",
+21:     "format:check": "prettier --check \"**/*.{ts,tsx,json}\"",
+22:     "test": "vitest run --coverage",
+23:     "test:watch": "vitest",
+24:     "cypress:open": "cypress open",
+25:     "cypress:headless": "cypress run",
+26:     "e2e": "start-test dev 3000 cypress:headless",
+27:     "refresh": "pnpm i && rm -rf node_modules && rm pnpm-lock.yaml && pnpm store prune && pnpm i && pnpm format",
+28:     "ladle": "ladle serve",
+29:     "typegen": "npx sanity typegen generate",
+30:     "doctor": "react-doctor . --verbose"
+31:   },
+32:   "dependencies": {
+33:     "@emailjs/browser": "^5.0.3",
+34:     "@hookform/resolvers": "^7.0.14",
+35:     "@portabletext/react": "^8.0.2",
+36:     "@sanity/client": "^8.17.0",
+37:     "@sanity/image-url": "^2.2.0",
+38:     "@vercel/speed-insights": "2.1.1",
+39:     "motion": "^14.14.0",
+40:     "next": "^16.5.0",
+41:     "react": "^19.3.1",
+42:     "react-dom": "^19.3.1",
+43:     "react-error-boundary": "^6.1.6",
+44:     "react-hook-form": "^7.93.0",
+45:     "react-icons": "^5.7.0",
+46:     "zod": "^4.6.7"
+47:   },
+48:   "devDependencies": {
+49:     "@ladle/react": "^5.1.1",
+50:     "@lhci/cli": "^0.16.1",
+51:     "@playwright/test": "^1.66.0",
+52:     "@tailwindcss/postcss": "^4.3.5",
+53:     "@testing-library/cypress": "^10.1.3",
+54:     "@testing-library/jest-dom": "^8.0.0",
+55:     "@testing-library/react": "^16.3.3",
+56:     "@testing-library/user-event": "^14.6.13",
+57:     "@types/node": "^26.6.11",
+58:     "@types/react": "^19.3.3",
+59:     "@types/react-dom": "^19.3.0",
+60:     "@typescript-eslint/eslint-plugin": "^8.75.0",
+61:     "@typescript-eslint/parser": "^8.75.0",
+62:     "@typescript-eslint/utils": "^8.75.0",
+63:     "@vitejs/plugin-react": "^6.3.0",
+64:     "@vitest/coverage-v8": "^5.1.2",
+65:     "axe-core": "^4.14.1",
+66:     "cypress": "16.5.1",
+67:     "cypress-axe": "^1.7.0",
+68:     "eslint": "10.16.0",
+69:     "eslint-config-next": "16.5.0",
+70:     "eslint-config-prettier": "^10.1.9",
+71:     "eslint-plugin-jsx-a11y": "^6.10.2",
+72:     "eslint-plugin-prettier": "^5.5.7",
+73:     "eslint-plugin-react": "^7.37.5",
+74:     "eslint-plugin-react-hooks": "^7.1.1",
+75:     "eslint-plugin-test-rules": "file:src/utils/eslint",
+76:     "eslint-plugin-testing-library": "^7.16.3",
+77:     "jsdom": "^31.0.1",
+78:     "jsdom-testing-mocks": "^1.16.0",
+79:     "pa11y": "^10.0.0",
+80:     "postcss": "^8.5.34",
+81:     "postcss-load-config": "^6.0.1",
+82:     "prettier": "3.10.1",
+83:     "react-doctor": "^0.9.23",
+84:     "sanity": "6.28.2",
+85:     "stylelint": "^18.2.0",
+86:     "stylelint-config-standard": "^41.1.0",
+87:     "tailwindcss": "^4.3.5",
+88:     "typescript": "^7.0.2",
+89:     "vitest": "^5.1.2",
+90:     "wait-on": "^9.5.1"
+91:   },
+92:   "browserslist": [
+93:     "chrome >= 92",
+94:     "firefox >= 90",
+95:     "safari >= 15.4",
+96:     "edge >= 92"
+97:   ]
+98: }
 ````
