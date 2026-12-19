@@ -10,8 +10,8 @@ import RotatingLoader from "@/components/Animations/RotatingLoader.component";
 import MobileBackground from "./MobileBackground.component";
 import MatrixCursor from "@/components/Animations/MatrixCursor.component";
 
-const ReactMatrixAnimation = dynamic(
-  () => import("@/components/Animations/Matrix.component"),
+const MatrixDome = dynamic(
+  () => import("@/components/Animations/MatrixDome.component"),
   {
     ssr: false,
     loading: () => (
@@ -56,7 +56,7 @@ const Hero = ({ content }: { content: Herocontent[] }) => {
       <MatrixCursor heroRef={heroRef} />
       <MobileBackground />
       <div className="hidden md:block absolute inset-0 w-full h-full">
-        <ReactMatrixAnimation />
+        <MatrixDome containerRef={heroRef} />
       </div>
       <div className="relative z-10">
         <div className="px-4 md:px-0" data-testid="fade-in">

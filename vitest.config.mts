@@ -40,6 +40,7 @@ export default defineConfig({
       ],
       exclude: [
         "src/components/Animations/Matrix.component.{js,jsx,ts,tsx}",
+        "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
         "src/components/Animations/types/**",
       ],
       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
