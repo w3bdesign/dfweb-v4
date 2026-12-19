@@ -72,11 +72,11 @@ export function domeField(
   return { shape, order };
 }
 
-export function createRainColumns(cols: number, rows: number): RainColumn[] {
+export function createRainColumns(cols: number): RainColumn[] {
   return Array.from({ length: cols }, (_, c) => ({
     on: hash(c, 3.3) < 0.6,
     speed: 3.5 + hash(c, 7.1) * 8,
-    off: hash(c, 1.9) * (rows + 40),
+    off: -hash(c, 1.9) * 18,
     len: 6 + Math.floor(hash(c, 5.5) * 18),
   }));
 }
@@ -90,8 +90,11 @@ export function computeRainIntensity(
 ): number {
   if (!rainCol.on || intro <= 0.02) return 0;
 
+  const rawHead = rainCol.off + rainCol.speed * t;
+  if (rawHead < 0) return 0;
+
   const span = rows + rainCol.len + 10;
-  const head = (rainCol.off + rainCol.speed * t) % span;
+  const head = rawHead % span;
   const d = head - row;
   const dd = d < 0 ? d + span : d;
   if (dd >= rainCol.len) return 0;
