@@ -46,11 +46,11 @@ describe("ImageModal", () => {
 
     const img = screen.getByAltText(defaultProps.alt);
     expect(img).toBeInTheDocument();
-    expect(img).toHaveStyle({
-      maxWidth: "min(90vw, 1200px)",
-      maxHeight: "min(78vh, 800px)",
-    });
-    expect(screen.getByRole("status", { name: "Laster bilde…" })).toBeInTheDocument();
+    expect(img).toHaveAttribute("width", "1200");
+    expect(img).toHaveAttribute("height", "800");
+    expect(
+      screen.getByRole("status", { name: "Laster bilde…" }),
+    ).toBeInTheDocument();
 
     fireEvent.load(img);
     expect(
