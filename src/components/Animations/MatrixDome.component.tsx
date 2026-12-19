@@ -27,10 +27,7 @@ interface MatrixDomeProps {
  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
  * Respects prefers-reduced-motion by rendering a single static frame.
  */
-const MatrixDome = ({
-  containerRef,
-  introSeconds = 2.8,
-}: MatrixDomeProps) => {
+const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
