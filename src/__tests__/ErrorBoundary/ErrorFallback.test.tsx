@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 
 import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
 
-// Mock the Matrix component to avoid rendering issues in tests
-vi.mock("@/components/Animations/Matrix.component", () => ({
+// Mock the MatrixDome component to avoid rendering issues in tests
+vi.mock("@/components/Animations/MatrixDome.component", () => ({
   default: function DummyMatrix() {
     return <div data-testid="matrix-animation" />;
   },
