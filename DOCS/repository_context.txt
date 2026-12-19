@@ -17201,62 +17201,6 @@ vitest.setup.ts
 40: patch: {}
 ````
 
-## File: studio/package.json
-````json
- 1: {
- 2:   "name": "dfweb-v4",
- 3:   "private": true,
- 4:   "version": "1.0.5",
- 5:   "main": "package.json",
- 6:   "scripts": {
- 7:     "dev": "sanity dev",
- 8:     "start": "sanity start",
- 9:     "build": "sanity build",
-10:     "deploy": "sanity deploy",
-11:     "deploy-graphql": "sanity graphql deploy"
-12:   },
-13:   "keywords": [
-14:     "sanity"
-15:   ],
-16:   "dependencies": {
-17:     "react": "^19.3.1",
-18:     "react-dom": "^19.3.1",
-19:     "react-icons": "^5.7.0",
-20:     "sanity": "^6.27.0",
-21:     "styled-components": "^6.7.0"
-22:   },
-23:   "devDependencies": {
-24:     "@types/react": "^19.3.3",
-25:     "eslint": "^10.16.0",
-26:     "prettier": "^3.10.1",
-27:     "typescript": "^7.0.2"
-28:   },
-29:   "overrides": {
-30:     "tar": "8.1.0",
-31:     "adm-zip": ">=0.6.1",
-32:     "smol-toml": ">=1.9.1",
-33:     "brace-expansion": ">=5.1.2",
-34:     "dompurify": ">=3.5.1",
-35:     "esbuild": ">=0.28.2",
-36:     "uuid": ">=14.0.3",
-37:     "js-yaml": ">=5.5.0",
-38:     "nanoid": ">=6.0.2",
-39:     "postcss": ">=8.5.34",
-40:     "source-map-js": ">=1.3.0",
-41:     "undici": ">=8.14.0",
-42:     "vite": ">=8.4.1",
-43:     "ws": ">=8.23.1",
-44:     "minimatch": "11.0.10"
-45:   },
-46:   "prettier": {
-47:     "semi": false,
-48:     "printWidth": 100,
-49:     "bracketSpacing": false,
-50:     "singleQuote": true
-51:   }
-52: }
-````
-
 ## File: studio/README.md
 ````markdown
  1: # Sanity Clean Content Studio
@@ -21574,6 +21518,55 @@ vitest.setup.ts
 67:           name: Build Next.js project
 ````
 
+## File: .github/workflows/cypress.yml
+````yaml
+ 1: name: Cypress Tests
+ 2: on: [push]
+ 3: permissions:
+ 4:   contents: read
+ 5: jobs:
+ 6:   cypress-run:
+ 7:     runs-on: ubuntu-26.04
+ 8:     timeout-minutes: 30   
+ 9:     strategy:
+10:       fail-fast: false
+11:       matrix:
+12:         browser: [chrome, firefox, edge]
+13:     steps:
+14:       - name: Checkout
+15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+16:       - name: Install pnpm
+17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
+18:       - name: Setup Node.js
+19:         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+20:         with:
+21:           node-version: 26
+22:           cache: "pnpm"
+23:           cache-dependency-path: pnpm-lock.yaml
+24:       - name: Cache Cypress binary
+25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+26:         with:
+27:           path: ~/.cache/Cypress
+28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
+29:       - name: Install dependencies
+30:         run: pnpm install --frozen-lockfile --ignore-scripts
+31:       - name: Verify and install Cypress binary
+32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
+33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
+34:         # NOT a package-manager install running third-party lifecycle scripts.
+35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
+36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
+37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
+38:       - name: Build the project
+39:         run: pnpm build
+40:       - name: Start the application
+41:         run: pnpm dev &
+42:       - name: Wait for the application to be ready
+43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
+44:       - name: Run Cypress tests
+45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
+````
+
 ## File: .github/workflows/lighthouse.yml
 ````yaml
  1: name: Lighthouse CI
@@ -22202,6 +22195,62 @@ vitest.setup.ts
 29: }
 ````
 
+## File: studio/package.json
+````json
+ 1: {
+ 2:   "name": "dfweb-v4",
+ 3:   "private": true,
+ 4:   "version": "1.0.5",
+ 5:   "main": "package.json",
+ 6:   "scripts": {
+ 7:     "dev": "sanity dev",
+ 8:     "start": "sanity start",
+ 9:     "build": "sanity build",
+10:     "deploy": "sanity deploy",
+11:     "deploy-graphql": "sanity graphql deploy"
+12:   },
+13:   "keywords": [
+14:     "sanity"
+15:   ],
+16:   "dependencies": {
+17:     "react": "^19.3.1",
+18:     "react-dom": "^19.3.1",
+19:     "react-icons": "^5.7.0",
+20:     "sanity": "^6.28.2",
+21:     "styled-components": "^6.7.0"
+22:   },
+23:   "devDependencies": {
+24:     "@types/react": "^19.3.3",
+25:     "eslint": "^10.16.0",
+26:     "prettier": "^3.10.1",
+27:     "typescript": "^7.0.2"
+28:   },
+29:   "overrides": {
+30:     "tar": "8.1.0",
+31:     "adm-zip": ">=0.6.1",
+32:     "smol-toml": ">=1.9.1",
+33:     "brace-expansion": ">=5.1.2",
+34:     "dompurify": ">=3.5.1",
+35:     "esbuild": ">=0.28.2",
+36:     "uuid": ">=14.0.3",
+37:     "js-yaml": ">=5.5.0",
+38:     "nanoid": ">=6.0.2",
+39:     "postcss": ">=8.5.34",
+40:     "source-map-js": ">=1.3.0",
+41:     "undici": ">=8.14.0",
+42:     "vite": ">=8.4.1",
+43:     "ws": ">=8.23.1",
+44:     "minimatch": "11.0.10"
+45:   },
+46:   "prettier": {
+47:     "semi": false,
+48:     "printWidth": 100,
+49:     "bracketSpacing": false,
+50:     "singleQuote": true
+51:   }
+52: }
+````
+
 ## File: AGENTS.md
 ````markdown
   1: # AGENTS.md
@@ -22365,55 +22414,6 @@ vitest.setup.ts
 ## File: CLAUDE.md
 ````markdown
 1: @AGENTS.md
-````
-
-## File: .github/workflows/cypress.yml
-````yaml
- 1: name: Cypress Tests
- 2: on: [push]
- 3: permissions:
- 4:   contents: read
- 5: jobs:
- 6:   cypress-run:
- 7:     runs-on: ubuntu-26.04
- 8:     timeout-minutes: 30   
- 9:     strategy:
-10:       fail-fast: false
-11:       matrix:
-12:         browser: [chrome, firefox, edge]
-13:     steps:
-14:       - name: Checkout
-15:         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-16:       - name: Install pnpm
-17:         uses: pnpm/action-setup@2e223e0f0d2b8fd9872cbadb8b7428e5f8b5556d
-18:       - name: Setup Node.js
-19:         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-20:         with:
-21:           node-version: 26
-22:           cache: "pnpm"
-23:           cache-dependency-path: pnpm-lock.yaml
-24:       - name: Cache Cypress binary
-25:         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-26:         with:
-27:           path: ~/.cache/Cypress
-28:           key: ${{ runner.os }}-cypress-${{ hashFiles('pnpm-lock.yaml') }}
-29:       - name: Install dependencies
-30:         run: pnpm install --frozen-lockfile --ignore-scripts
-31:       - name: Verify and install Cypress binary
-32:         # Uses cypress@15.14.1 from lockfile (specified in package.json).
-33:         # `cypress install` is the Cypress CLI downloading its pre-vetted binary,
-34:         # NOT a package-manager install running third-party lifecycle scripts.
-35:         # Dependency lifecycle scripts remain blocked by ignore-scripts=true in .npmrc
-36:         # and the allowBuilds whitelist in pnpm-workspace.yaml.
-37:         run: pnpm exec cypress verify || pnpm exec cypress install # NOSONAR
-38:       - name: Build the project
-39:         run: pnpm build
-40:       - name: Start the application
-41:         run: pnpm dev &
-42:       - name: Wait for the application to be ready
-43:         run: pnpm dlx wait-on@8.0.1 http://localhost:3000 --timeout 120000
-44:       - name: Run Cypress tests
-45:         run: pnpm exec cypress run --browser ${{ matrix.browser }}
 ````
 
 ## File: .github/workflows/security.yml
@@ -22626,7 +22626,7 @@ vitest.setup.ts
 81:     "postcss-load-config": "^6.0.1",
 82:     "prettier": "3.10.1",
 83:     "react-doctor": "^0.9.23",
-84:     "sanity": "6.27.0",
+84:     "sanity": "6.28.2",
 85:     "stylelint": "^18.2.0",
 86:     "stylelint-config-standard": "^41.1.0",
 87:     "tailwindcss": "^4.3.5",
