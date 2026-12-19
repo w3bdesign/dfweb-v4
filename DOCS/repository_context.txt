@@ -126,9 +126,6 @@ src/
       FadeIn.test.tsx
       FadeInScroll.test.tsx
       Grow.test.tsx
-      Matrix.renderer.test.tsx
-      Matrix.test.tsx
-      Matrix.utils.test.ts
       MatrixCursor.test.tsx
       MatrixDome.utils.test.ts
       RotatingLoader.test.tsx
@@ -211,13 +208,10 @@ src/
         Animations.types.ts
       utils/
         animation-utils.ts
-        Matrix.utils.ts
         MatrixDome.utils.ts
       FadeIn.component.tsx
       FadeInScroll.component.tsx
       Grow.component.tsx
-      Matrix.component.tsx
-      Matrix.renderer.ts
       MatrixCursor.component.tsx
       MatrixDome.component.tsx
       PageTransition.component.tsx
@@ -307,7 +301,6 @@ src/
         FadeIn.stories.tsx
         FadeInScroll.stories.tsx
         Grow.stories.tsx
-        Matrix.stories.tsx
         MatrixCursor.stories.tsx
         PageTransition.stories.tsx
         RotatingLoader.stories.tsx
@@ -4584,116 +4577,6 @@ vitest.setup.ts
 61: });
 ````
 
-## File: src/__tests__/Animations/Matrix.test.tsx
-````typescript
-  1: import { render, screen } from "@testing-library/react";
-  2: import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
-  3: const mockFillRect = vi.fn();
-  4: const mockFillText = vi.fn();
-  5: const mock2DContext = {
-  6:   fillRect: mockFillRect,
-  7:   fillText: mockFillText,
-  8:   canvas: document.createElement("canvas"),
-  9:   getContextAttributes: () => ({}),
- 10:   globalAlpha: 1,
- 11:   globalCompositeOperation: "source-over",
- 12:   save: vi.fn(),
- 13:   restore: vi.fn(),
- 14:   font: "",
- 15:   fillStyle: "",
- 16:   shadowColor: "",
- 17:   shadowBlur: 0,
- 18: } as unknown as CanvasRenderingContext2D;
- 19: const mockBitmapContext = {
- 20:   canvas: document.createElement("canvas"),
- 21:   transferFromImageBitmap: vi.fn(),
- 22: } as unknown as ImageBitmapRenderingContext;
- 23: HTMLCanvasElement.prototype.getContext = function (contextId: string) {
- 24:   switch (contextId) {
- 25:     case "2d":
- 26:       return mock2DContext;
- 27:     case "bitmaprenderer":
- 28:       return mockBitmapContext;
- 29:     case "webgl":
- 30:     case "webgl2":
- 31:       return null;
- 32:     default:
- 33:       return null;
- 34:   }
- 35: } as typeof HTMLCanvasElement.prototype.getContext;
- 36: vi.spyOn(global, "requestAnimationFrame").mockImplementation((cb) =>
- 37:   setTimeout(cb, 0),
- 38: );
- 39: describe("ReactMatrixAnimation", () => {
- 40:   beforeEach(() => {
- 41:     vi.useFakeTimers();
- 42:     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) =>
- 43:       setTimeout(cb, 0),
- 44:     );
- 45:   });
- 46:   afterEach(() => {
- 47:     vi.useRealTimers();
- 48:     vi.restoreAllMocks();
- 49:   });
- 50:   describe("rendering", () => {
- 51:     it("renders canvas element with default props", () => {
- 52:       // Arrange
- 53:       const expectedTestId = "matrix-canvas";
- 54:       // Act
- 55:       render(<ReactMatrixAnimation />);
- 56:       const canvas = screen.getByTestId(expectedTestId);
- 57:       // Assert
- 58:       expect(canvas).toBeInTheDocument();
- 59:       expect(canvas).toHaveStyle({
- 60:         width: "100%",
- 61:         height: "100%",
- 62:       });
- 63:     });
- 64:     it("renders canvas element with custom props", () => {
- 65:       // Arrange
- 66:       const customProps = {
- 67:         tileSize: 30,
- 68:         fadeFactor: 0.7,
- 69:         backgroundColor: "#000000",
- 70:         fontColor: "#ffffff",
- 71:         tileSet: ["A", "B", "C"],
- 72:       };
- 73:       const expectedTestId = "matrix-canvas";
- 74:       // Act
- 75:       render(<ReactMatrixAnimation {...customProps} />);
- 76:       const canvas = screen.getByTestId(expectedTestId);
- 77:       // Assert
- 78:       expect(canvas).toBeInTheDocument();
- 79:     });
- 80:   });
- 81:   describe("validation", () => {
- 82:     beforeEach(() => {
- 83:       // Arrange - Suppress console.error for validation tests
- 84:       vi.spyOn(console, "error").mockImplementation(() => {});
- 85:     });
- 86:     it("throws error for invalid background color", () => {
- 87:       // Arrange
- 88:       const invalidProps = { backgroundColor: "invalid" };
- 89:       const expectedError =
- 90:         "Invalid background color. Use a hex value e.g. #030303";
- 91:       // Act & Assert
- 92:       expect(() => {
- 93:         render(<ReactMatrixAnimation {...invalidProps} />);
- 94:       }).toThrow(expectedError);
- 95:     });
- 96:     it("throws error for invalid font color", () => {
- 97:       // Arrange
- 98:       const invalidProps = { fontColor: "invalid" };
- 99:       const expectedError = "Invalid font color. Use a hex value e.g. #030303";
-100:       // Act & Assert
-101:       expect(() => {
-102:         render(<ReactMatrixAnimation {...invalidProps} />);
-103:       }).toThrow(expectedError);
-104:     });
-105:   });
-106: });
-````
-
 ## File: src/__tests__/Animations/MatrixCursor.test.tsx
 ````typescript
   1: import type { MockedFunction } from "vitest";
@@ -5841,83 +5724,6 @@ vitest.setup.ts
 62:     expect(consoleErrorSpy).toHaveBeenCalledWith(...expectedErrorArgs);
 63:   });
 64: });
-````
-
-## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
- 4: // Mock the Matrix component to avoid rendering issues in tests
- 5: vi.mock("@/components/Animations/Matrix.component", () => ({
- 6:   default: function DummyMatrix() {
- 7:     return <div data-testid="matrix-animation" />;
- 8:   },
- 9: }));
-10: describe("ErrorFallback", () => {
-11:   const mockError = new Error("Test error message");
-12:   it("renders error message", () => {
-13:     // Arrange
-14:     const expectedTexts = {
-15:       heading: "Har du funnet en feil i Matrix?",
-16:       error: "Test error message",
-17:     };
-18:     // Act
-19:     render(<ErrorFallback error={mockError} />);
-20:     // Assert
-21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
-22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
-23:   });
-24:   it("displays default error message when error.message is undefined in full version", () => {
-25:     // Arrange
-26:     const errorWithoutMessage = new Error();
-27:     const expectedMessage = "En uventet feil har oppstått.";
-28:     // Act
-29:     render(<ErrorFallback error={errorWithoutMessage} />);
-30:     // Assert
-31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-32:   });
-33:   it("displays default error message when error.message is undefined in compact version", () => {
-34:     // Arrange
-35:     const errorWithoutMessage = new Error();
-36:     const expectedMessage = "En uventet feil har oppstått.";
-37:     // Act
-38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
-39:     // Assert
-40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-41:   });
-42:   it("renders compact version with correct styling", () => {
-43:     // Arrange
-44:     const expectedTexts = {
-45:       heading: "Har du funnet en feil i Matrix?",
-46:       error: "Test error message",
-47:     };
-48:     // Act
-49:     render(<ErrorFallback error={mockError} compact={true} />);
-50:     // Assert
-51:     const container = screen.getByTestId("error-fallback-container");
-52:     expect(container).toHaveClass("bg-gray-900");
-53:     expect(container).toHaveClass("p-4");
-54:     expect(container).toHaveClass("rounded-lg");
-55:     expect(container).toHaveClass("overflow-hidden");
-56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
-57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
-58:   });
-59:   it("renders full version with correct styling", () => {
-60:     // Arrange
-61:     const expectedTexts = {
-62:       heading: "Har du funnet en feil i Matrix?",
-63:       error: "Test error message",
-64:     };
-65:     // Act
-66:     render(<ErrorFallback error={mockError} compact={false} />);
-67:     // Assert
-68:     const container = screen.getByTestId("error-fallback-container");
-69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
-70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
-71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
-72:   });
-73: });
 ````
 
 ## File: src/__tests__/ErrorBoundary/RouteError.test.tsx
@@ -9072,23 +8878,6 @@ vitest.setup.ts
 8: }
 ````
 
-## File: src/app/not-found.tsx
-````typescript
- 1: import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
- 2: import Pill from "@/components/UI/Pill.component";
- 3: export default function Custom404() {
- 4:   return (
- 5:     <main className="absolute w-full h-full">
- 6:       <ReactMatrixAnimation />
- 7:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
- 8:         <h1 className="text-white text-5xl m-6">Har du gått deg vill, Neo?</h1>
- 9:         <Pill href="/" text="Returner til Matrix" />
-10:       </div>
-11:     </main>
-12:   );
-13: }
-````
-
 ## File: src/app/page.tsx
 ````typescript
  1: import { notFound } from "next/navigation";
@@ -9653,67 +9442,6 @@ vitest.setup.ts
 41:   );
 42: };
 43: export default ErrorBoundary;
-````
-
-## File: src/components/ErrorBoundary/ErrorFallback.component.tsx
-````typescript
- 1: import React from "react";
- 2: import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
- 3: interface ErrorFallbackProps {
- 4:   error: Error;
- 5:   compact?: boolean;
- 6: }
- 7: /**
- 8:  * ErrorFallback component to display when an error occurs within the ErrorBoundary.
- 9:  * It shows a Matrix-themed error message.
-10:  *
-11:  * @param {Object} props - The component props
-12:  * @param {Error} props.error - The error object caught by the ErrorBoundary
-13:  * @param {boolean} props.compact - Whether to show a compact version (used in stories)
-14:  * @returns {JSX.Element} A React component displaying the error message and reload option
-15:  */
-16: const ErrorFallback: React.FC<ErrorFallbackProps> = ({
-17:   error,
-18:   compact = false,
-19: }) => {
-20:   if (compact) {
-21:     return (
-22:       <div
-23:         data-testid="error-fallback-container"
-24:         className="relative bg-gray-900 p-4 rounded-lg overflow-hidden"
-25:       >
-26:         <div className="absolute inset-0 opacity-30">
-27:           <ReactMatrixAnimation />
-28:         </div>
-29:         <div className="relative z-10 flex flex-col items-center text-center">
-30:           <h2 className="text-white text-lg mb-2">
-31:             Har du funnet en feil i Matrix?
-32:           </h2>
-33:           <p className="text-white text-sm mb-3">
-34:             {error.message || "En uventet feil har oppstått."}
-35:           </p>
-36:         </div>
-37:       </div>
-38:     );
-39:   }
-40:   return (
-41:     <div
-42:       data-testid="error-fallback-container"
-43:       className="absolute w-full h-full"
-44:     >
-45:       <ReactMatrixAnimation />
-46:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
-47:         <h1 className="text-white text-5xl m-6">
-48:           Har du funnet en feil i Matrix?
-49:         </h1>
-50:         <p className="text-white text-xl mb-6">
-51:           {error.message || "En uventet feil har oppstått."}
-52:         </p>
-53:       </div>
-54:     </div>
-55:   );
-56: };
-57: export default ErrorFallback;
 ````
 
 ## File: src/components/ErrorBoundary/RouteError.component.tsx
@@ -12375,133 +12103,6 @@ vitest.setup.ts
 34:     </Grow>
 35:   </div>
 36: );
-````
-
-## File: src/stories/components/Animations/Matrix.stories.tsx
-````typescript
-  1: import React, { useEffect, useState } from "react";
-  2: import { Meta } from "@ladle/react";
-  3: interface ReactMatrixAnimationProps {
-  4:   tileSize?: number;
-  5:   fadeFactor?: number;
-  6:   backgroundColor?: string;
-  7:   fontColor?: string;
-  8:   glowColor?: string;
-  9:   tileSet?: string[] | null;
- 10: }
- 11: export default {
- 12:   title: "Animations/Matrix",
- 13: } as Meta;
- 14: // Client-side only wrapper component
- 15: const ClientOnlyMatrix = (props: ReactMatrixAnimationProps) => {
- 16:   const [Matrix, setMatrix] =
- 17:     useState<React.ComponentType<ReactMatrixAnimationProps> | null>(null);
- 18:   useEffect(() => {
- 19:     let isMounted = true;
- 20:     void import("@/components/Animations/Matrix.component")
- 21:       .then((mod) => {
- 22:         if (isMounted) {
- 23:           setMatrix(() => mod.default);
- 24:         }
- 25:       })
- 26:       .catch((error: unknown) => {
- 27:         console.error("Failed to load Matrix component", error);
- 28:       });
- 29:     return () => {
- 30:       isMounted = false;
- 31:     };
- 32:   }, []);
- 33:   if (!Matrix) {
- 34:     return <div>Loading Matrix...</div>;
- 35:   }
- 36:   return <Matrix {...props} />;
- 37: };
- 38: const Container = ({ children }: { children: React.ReactNode }) => (
- 39:   <div className="relative w-full h-[400px] bg-gray-900">{children}</div>
- 40: );
- 41: // Basic story with default props
- 42: export const Default = () => (
- 43:   <Container>
- 44:     <ClientOnlyMatrix />
- 45:   </Container>
- 46: );
- 47: // Story with custom colors
- 48: export const CustomColors = () => (
- 49:   <Container>
- 50:     <ClientOnlyMatrix
- 51:       backgroundColor="#000000"
- 52:       fontColor="#FF0000"
- 53:       glowColor="#FF4444"
- 54:     />
- 55:   </Container>
- 56: );
- 57: // Story with larger tiles
- 58: export const LargeTiles = () => (
- 59:   <Container>
- 60:     <ClientOnlyMatrix
- 61:       tileSize={30}
- 62:       backgroundColor="#000000"
- 63:       fontColor="#00FF00"
- 64:       glowColor="#00FF00"
- 65:     />
- 66:   </Container>
- 67: );
- 68: // Story with smaller tiles
- 69: export const SmallTiles = () => (
- 70:   <Container>
- 71:     <ClientOnlyMatrix
- 72:       tileSize={12}
- 73:       backgroundColor="#000000"
- 74:       fontColor="#00FF00"
- 75:       glowColor="#00FF00"
- 76:     />
- 77:   </Container>
- 78: );
- 79: // Story with binary characters
- 80: export const BinaryMatrix = () => (
- 81:   <Container>
- 82:     <ClientOnlyMatrix
- 83:       tileSet={["0", "1"]}
- 84:       backgroundColor="#000000"
- 85:       fontColor="#00FF00"
- 86:       glowColor="#00FF00"
- 87:     />
- 88:   </Container>
- 89: );
- 90: // Story with slow fade effect
- 91: export const SlowFade = () => (
- 92:   <Container>
- 93:     <ClientOnlyMatrix
- 94:       fadeFactor={0.1}
- 95:       backgroundColor="#000000"
- 96:       fontColor="#00FF00"
- 97:       glowColor="#00FF00"
- 98:     />
- 99:   </Container>
-100: );
-101: // Story with blue theme
-102: export const BlueTheme = () => (
-103:   <Container>
-104:     <ClientOnlyMatrix
-105:       backgroundColor="#000033"
-106:       fontColor="#0088FF"
-107:       glowColor="#00AAFF"
-108:       tileSet={["@", "#", "$", "%", "&", "*"]}
-109:     />
-110:   </Container>
-111: );
-112: // Story with purple theme
-113: export const PurpleTheme = () => (
-114:   <Container>
-115:     <ClientOnlyMatrix
-116:       backgroundColor="#1a0033"
-117:       fontColor="#9933ff"
-118:       glowColor="#bf80ff"
-119:       tileSize={25}
-120:       fadeFactor={0.3}
-121:     />
-122:   </Container>
-123: );
 ````
 
 ## File: src/stories/components/Animations/MatrixCursor.stories.tsx
@@ -20893,289 +20494,81 @@ vitest.setup.ts
 30: });
 ````
 
-## File: src/__tests__/Animations/Matrix.renderer.test.tsx
+## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
 ````typescript
-  1: import { createMatrixRenderer } from "@/components/Animations/Matrix.renderer";
-  2: import { RGB, Column } from "@/components/Animations/utils/Matrix.utils";
-  3: describe("Matrix Renderer", () => {
-  4:   let mockCtx: CanvasRenderingContext2D;
-  5:   let mockCanvas: HTMLCanvasElement;
-  6:   let columns: Column[];
-  7:   const rgbBackground: RGB = { r: 0, g: 0, b: 0 };
-  8:   const rgbFont: RGB = { r: 0, g: 255, b: 0 };
-  9:   const defaultConfig = {
- 10:     maxStackHeight: 20,
- 11:     tileSize: 10,
- 12:     fadeFactor: 0.5,
- 13:     rgbBackground,
- 14:     rgbFont,
- 15:     glowColor: "#00ff00",
- 16:     tileSet: ["A", "B", "C"],
- 17:     getRandomInt: (max: number) => 123456789 % max,
- 18:   };
- 19:   beforeEach(() => {
- 20:     mockCtx = {
- 21:       fillStyle: "",
- 22:       fillRect: vi.fn(),
- 23:       fillText: vi.fn(),
- 24:       font: "",
- 25:       save: vi.fn(),
- 26:       restore: vi.fn(),
- 27:       shadowColor: "",
- 28:       shadowBlur: 0,
- 29:     } as unknown as CanvasRenderingContext2D;
- 30:     mockCanvas = {
- 31:       width: 100,
- 32:       height: 100,
- 33:     } as unknown as HTMLCanvasElement;
- 34:     columns = [
- 35:       {
- 36:         x: 0,
- 37:         stackHeight: 10,
- 38:         stackCounter: 5,
- 39:       },
- 40:     ];
- 41:   });
- 42:   it("creates a renderer with the provided configuration", () => {
- 43:     // Act
- 44:     const view = createMatrixRenderer({
- 45:       ctx: mockCtx,
- 46:       canvas: mockCanvas,
- 47:       columns,
- 48:       ...defaultConfig,
- 49:     });
- 50:     // Assert
- 51:     expect(typeof view.draw).toBe("function");
- 52:   });
- 53:   it("draws background with correct settings", () => {
- 54:     // Arrange
- 55:     const view = createMatrixRenderer({
- 56:       ctx: mockCtx,
- 57:       canvas: mockCanvas,
- 58:       columns,
- 59:       ...defaultConfig,
- 60:     });
- 61:     const expectedFont = "8px monospace";
- 62:     // Act
- 63:     view.draw();
- 64:     // Assert
- 65:     // The fillStyle should be set to the font color after drawing is complete
- 66:     // since that's the last operation
- 67:     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 100, 100);
- 68:     expect(mockCtx.font).toBe(expectedFont);
- 69:     expect(mockCtx.fillStyle).toBe(
- 70:       `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`,
- 71:     );
- 72:   });
- 73:   it("draws columns with characters", () => {
- 74:     // Arrange
- 75:     const view = createMatrixRenderer({
- 76:       ctx: mockCtx,
- 77:       canvas: mockCanvas,
- 78:       columns,
- 79:       ...defaultConfig,
- 80:     });
- 81:     // Act
- 82:     view.draw();
- 83:     // Assert
- 84:     expect(mockCtx.fillText).toHaveBeenCalled();
- 85:   });
- 86:   it("applies glow effect when drawing the last character in stack", () => {
- 87:     // Arrange
- 88:     columns[0].stackCounter = columns[0].stackHeight - 1;
- 89:     const view = createMatrixRenderer({
- 90:       ctx: mockCtx,
- 91:       canvas: mockCanvas,
- 92:       columns,
- 93:       ...defaultConfig,
- 94:     });
- 95:     // Act
- 96:     view.draw();
- 97:     // Assert
- 98:     expect(mockCtx.save).toHaveBeenCalled();
- 99:     expect(mockCtx.restore).toHaveBeenCalled();
-100:   });
-101:   it("updates column state correctly", () => {
-102:     // Arrange
-103:     const view = createMatrixRenderer({
-104:       ctx: mockCtx,
-105:       canvas: mockCanvas,
-106:       columns,
-107:       ...defaultConfig,
-108:     });
-109:     const originalStackCounter = columns[0].stackCounter;
-110:     // Act
-111:     view.draw();
-112:     // Assert
-113:     expect(columns[0].stackCounter).toBe(originalStackCounter + 1);
-114:   });
-115:   it("resets column when reaching stack height", () => {
-116:     // Arrange
-117:     columns[0].stackCounter = columns[0].stackHeight - 1;
-118:     const view = createMatrixRenderer({
-119:       ctx: mockCtx,
-120:       canvas: mockCanvas,
-121:       columns,
-122:       ...defaultConfig,
-123:     });
-124:     const expectedNewStackHeight = 19; // 10 + (123456789 % 20)
-125:     // Act
-126:     view.draw();
-127:     // Assert
-128:     expect(columns[0].stackCounter).toBe(0);
-129:     expect(columns[0].stackHeight).toBe(expectedNewStackHeight);
-130:   });
-131:   it("applies glow effect to the last character", () => {
-132:     // Arrange
-133:     columns[0].stackCounter = columns[0].stackHeight - 1;
-134:     const view = createMatrixRenderer({
-135:       ctx: mockCtx,
-136:       canvas: mockCanvas,
-137:       columns,
-138:       ...defaultConfig,
-139:     });
-140:     // Act
-141:     view.draw();
-142:     // Assert
-143:     expect(mockCtx.save).toHaveBeenCalled();
-144:     expect(mockCtx.shadowColor).toBe("#00ff00");
-145:     expect(mockCtx.shadowBlur).toBe(10);
-146:     expect(mockCtx.restore).toHaveBeenCalled();
-147:   });
-148:   it("skips drawing for columns with negative stack counter", () => {
-149:     // Arrange
-150:     columns[0].stackCounter = -1;
-151:     const view = createMatrixRenderer({
-152:       ctx: mockCtx,
-153:       canvas: mockCanvas,
-154:       columns,
-155:       ...defaultConfig,
-156:     });
-157:     // Act
-158:     view.draw();
-159:     // Assert
-160:     expect(mockCtx.fillText).not.toHaveBeenCalled();
-161:   });
-162: });
-````
-
-## File: src/__tests__/Animations/Matrix.utils.test.ts
-````typescript
-  1: import {
-  2:   hexToRgb,
-  3:   getRandomInt,
-  4:   getRandomCharacter,
-  5:   debounce,
-  6: } from "@/components/Animations/utils/Matrix.utils";
-  7: describe("Matrix Utils", () => {
-  8:   describe("hexToRgb", () => {
-  9:     it("converts valid hex color to RGB", () => {
- 10:       // Arrange
- 11:       const hexColors = ["#ff0000", "#00ff00", "#0000ff", "#ffffff"];
- 12:       const expectedResults = [
- 13:         { r: 255, g: 0, b: 0 },
- 14:         { r: 0, g: 255, b: 0 },
- 15:         { r: 0, g: 0, b: 255 },
- 16:         { r: 255, g: 255, b: 255 },
- 17:       ];
- 18:       // Act & Assert
- 19:       hexColors.forEach((hex, index) => {
- 20:         expect(hexToRgb(hex)).toStrictEqual(expectedResults[index]);
- 21:       });
- 22:     });
- 23:     it("returns null for invalid hex colors", () => {
- 24:       // Arrange
- 25:       const invalidHexColors = ["invalid", "#12", "#1234", "#12345"];
- 26:       // Act & Assert
- 27:       invalidHexColors.forEach((hex) => {
- 28:         expect(hexToRgb(hex)).toBeNull();
- 29:       });
- 30:     });
- 31:   });
- 32:   describe("getRandomInt", () => {
- 33:     it("returns a random integer within the range", () => {
- 34:       // Arrange
- 35:       const max = 10;
- 36:       const mockGetRandomValues = vi
- 37:         .spyOn(window.crypto, "getRandomValues")
- 38:         .mockImplementation((array) => {
- 39:           if (array instanceof Uint32Array) {
- 40:             array[0] = 123456789;
- 41:           }
- 42:           return array as Uint32Array;
- 43:         });
- 44:       // Act
- 45:       const result = getRandomInt(max);
- 46:       // Assert
- 47:       expect(result).toBe(9); // 123456789 % 10 = 9
- 48:       expect(mockGetRandomValues).toHaveBeenCalledWith(expect.any(Uint32Array));
- 49:       // Cleanup
- 50:       mockGetRandomValues.mockRestore();
- 51:     });
- 52:   });
- 53:   describe("getRandomCharacter", () => {
- 54:     it("returns a character from the provided tileSet", () => {
- 55:       // Arrange
- 56:       const tileSet = ["A", "B", "C"];
- 57:       const mockGetRandomInt = vi.spyOn(Math, "random").mockReturnValue(0.5);
- 58:       // Act
- 59:       const result = getRandomCharacter(tileSet);
- 60:       // Assert
- 61:       expect(tileSet).toContain(result);
- 62:       mockGetRandomInt.mockRestore();
- 63:     });
- 64:     it("returns a random ASCII character when tileSet is null", () => {
- 65:       // Arrange
- 66:       const mockGetRandomInt = vi.spyOn(Math, "random").mockReturnValue(0.5);
- 67:       // Act
- 68:       const result = getRandomCharacter(null);
- 69:       // Assert
- 70:       expect(result).toMatch(/^[\x21-\x7E]$/); // ASCII printable characters
- 71:       mockGetRandomInt.mockRestore();
- 72:     });
- 73:     it("returns a random ASCII character when tileSet is empty", () => {
- 74:       // Arrange
- 75:       const mockGetRandomInt = vi.spyOn(Math, "random").mockReturnValue(0.5);
- 76:       // Act
- 77:       const result = getRandomCharacter([]);
- 78:       // Assert
- 79:       expect(result).toMatch(/^[\x21-\x7E]$/); // ASCII printable characters
- 80:       mockGetRandomInt.mockRestore();
- 81:     });
- 82:   });
- 83:   describe("debounce", () => {
- 84:     beforeEach(() => {
- 85:       vi.useFakeTimers();
- 86:     });
- 87:     afterEach(() => {
- 88:       vi.useRealTimers();
- 89:     });
- 90:     it("debounces function calls", () => {
- 91:       // Arrange
- 92:       const func = vi.fn();
- 93:       const debouncedFunc = debounce(func, 100);
- 94:       // Act
- 95:       debouncedFunc();
- 96:       debouncedFunc();
- 97:       debouncedFunc();
- 98:       expect(func).not.toHaveBeenCalled();
- 99:       vi.runAllTimers();
-100:       // Assert
-101:       expect(func).toHaveBeenCalledTimes(1);
-102:     });
-103:     it("calls function with correct arguments", () => {
-104:       // Arrange
-105:       const func = vi.fn();
-106:       const debouncedFunc = debounce(func, 100);
-107:       const args = ["test", 123];
-108:       // Act
-109:       debouncedFunc(...args);
-110:       vi.runAllTimers();
-111:       // Assert
-112:       expect(func).toHaveBeenCalledWith(...args);
-113:     });
-114:   });
-115: });
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
+ 4: // Mock the MatrixDome component to avoid rendering issues in tests
+ 5: vi.mock("@/components/Animations/MatrixDome.component", () => ({
+ 6:   default: function DummyMatrix() {
+ 7:     return <div data-testid="matrix-animation" />;
+ 8:   },
+ 9: }));
+10: describe("ErrorFallback", () => {
+11:   const mockError = new Error("Test error message");
+12:   it("renders error message", () => {
+13:     // Arrange
+14:     const expectedTexts = {
+15:       heading: "Har du funnet en feil i Matrix?",
+16:       error: "Test error message",
+17:     };
+18:     // Act
+19:     render(<ErrorFallback error={mockError} />);
+20:     // Assert
+21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
+22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
+23:   });
+24:   it("displays default error message when error.message is undefined in full version", () => {
+25:     // Arrange
+26:     const errorWithoutMessage = new Error();
+27:     const expectedMessage = "En uventet feil har oppstått.";
+28:     // Act
+29:     render(<ErrorFallback error={errorWithoutMessage} />);
+30:     // Assert
+31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+32:   });
+33:   it("displays default error message when error.message is undefined in compact version", () => {
+34:     // Arrange
+35:     const errorWithoutMessage = new Error();
+36:     const expectedMessage = "En uventet feil har oppstått.";
+37:     // Act
+38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
+39:     // Assert
+40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+41:   });
+42:   it("renders compact version with correct styling", () => {
+43:     // Arrange
+44:     const expectedTexts = {
+45:       heading: "Har du funnet en feil i Matrix?",
+46:       error: "Test error message",
+47:     };
+48:     // Act
+49:     render(<ErrorFallback error={mockError} compact={true} />);
+50:     // Assert
+51:     const container = screen.getByTestId("error-fallback-container");
+52:     expect(container).toHaveClass("bg-gray-900");
+53:     expect(container).toHaveClass("p-4");
+54:     expect(container).toHaveClass("rounded-lg");
+55:     expect(container).toHaveClass("overflow-hidden");
+56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
+57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
+58:   });
+59:   it("renders full version with correct styling", () => {
+60:     // Arrange
+61:     const expectedTexts = {
+62:       heading: "Har du funnet en feil i Matrix?",
+63:       error: "Test error message",
+64:     };
+65:     // Act
+66:     render(<ErrorFallback error={mockError} compact={false} />);
+67:     // Assert
+68:     const container = screen.getByTestId("error-fallback-container");
+69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
+70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
+71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
+72:   });
+73: });
 ````
 
 ## File: src/__tests__/UI/InputField.test.tsx
@@ -21279,6 +20672,23 @@ vitest.setup.ts
 97: });
 ````
 
+## File: src/app/not-found.tsx
+````typescript
+ 1: import MatrixDome from "@/components/Animations/MatrixDome.component";
+ 2: import Pill from "@/components/UI/Pill.component";
+ 3: export default function Custom404() {
+ 4:   return (
+ 5:     <main className="absolute w-full h-full">
+ 6:       <MatrixDome />
+ 7:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
+ 8:         <h1 className="text-white text-5xl m-6">Har du gått deg vill, Neo?</h1>
+ 9:         <Pill href="/" text="Returner til Matrix" />
+10:       </div>
+11:     </main>
+12:   );
+13: }
+````
+
 ## File: src/components/Animations/utils/animation-utils.ts
 ````typescript
  1: import type { RefObject } from "react";
@@ -21298,217 +20708,6 @@ vitest.setup.ts
 15:     },
 16:   };
 17: }
-````
-
-## File: src/components/Animations/utils/Matrix.utils.ts
-````typescript
- 1: export interface RGB {
- 2:   r: number;
- 3:   g: number;
- 4:   b: number;
- 5: }
- 6: export interface Column {
- 7:   x: number;
- 8:   stackHeight: number;
- 9:   stackCounter: number;
-10: }
-11: /**
-12:  * Converts a hex color value to RGB
-13:  * @param {string} hexValue - The hex color value to convert
-14:  * @returns {RGB | null} The RGB color object or null if invalid hex value
-15:  */
-16: export const hexToRgb = (hexValue: string): RGB | null => {
-17:   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hexValue);
-18:   return result
-19:     ? {
-20:         r: Number.parseInt(result?.[1] ?? "0", 16),
-21:         g: Number.parseInt(result?.[2] ?? "0", 16),
-22:         b: Number.parseInt(result?.[3] ?? "0", 16),
-23:       }
-24:     : null;
-25: };
-26: /**
-27:  * Generates a random integer
-28:  * @param {number} max - The maximum value (exclusive)
-29:  * @returns {number} A random integer between 0 and max-1
-30:  */
-31: export const getRandomInt = (max: number): number => {
-32:   const array = new Uint32Array(1);
-33:   window.crypto.getRandomValues(array);
-34:   return (array?.[0] ?? 0) % max;
-35: };
-36: /**
-37:  * Gets a random character from the tileSet or generates a random ASCII character
-38:  * @param {string[] | null} tileSet - Optional set of characters to choose from
-39:  * @returns {string} A random character
-40:  */
-41: export const getRandomCharacter = (tileSet: string[] | null): string => {
-42:   if (tileSet && Array.isArray(tileSet) && tileSet.length > 0) {
-43:     return tileSet[getRandomInt(tileSet.length)] ?? tileSet[0] ?? "";
-44:   }
-45:   // Generate ASCII printable characters (33-126)
-46:   return String.fromCodePoint(33 + (getRandomInt(94) % 94));
-47: };
-48: /**
-49:  * Debounce function
-50:  * @param {T} func - The function to debounce
-51:  * @param {number} wait - The debounce wait time in milliseconds
-52:  * @returns {(...args: Parameters<T>) => void} The debounced function
-53:  */
-54: export const debounce = <T extends (...args: unknown[]) => void>(
-55:   func: T,
-56:   wait: number,
-57: ): ((...args: Parameters<T>) => void) => {
-58:   let timeout: ReturnType<typeof setTimeout> | null = null;
-59:   return (...args: Parameters<T>) => {
-60:     if (timeout !== null) {
-61:       clearTimeout(timeout);
-62:     }
-63:     timeout = setTimeout(() => func(...args), wait);
-64:   };
-65: };
-````
-
-## File: src/components/Animations/utils/MatrixDome.utils.ts
-````typescript
-  1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
-  2: export const MATRIX_GLYPHS =
-  3:   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFZ:."=*+-<>¦|'.split(
-  4:     "",
-  5:   );
-  6: export interface RainColumn {
-  7:   on: boolean;
-  8:   speed: number;
-  9:   off: number;
- 10:   len: number;
- 11: }
- 12: export interface WorldPoint {
- 13:   x: number;
- 14:   y: number;
- 15:   t: number;
- 16: }
- 17: export const clamp = (v: number, a: number, b: number): number =>
- 18:   Math.min(b, Math.max(a, v));
- 19: export const smooth = (t: number): number => t * t * (3 - 2 * t);
- 20: /** Deterministic hash in [0, 1). */
- 21: export const hash = (a: number, b: number, c = 0): number => {
- 22:   const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
- 23:   return (x - Math.floor(x)) % 1;
- 24: };
- 25: export const pick = (arr: string[], h: number): string =>
- 26:   arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
- 27: export const noise = (x: number, y: number): number =>
- 28:   0.5 +
- 29:   0.25 *
- 30:     (Math.sin(x * 1.7 + Math.sin(y * 1.3 + 1.1)) + Math.cos(y * 1.1 - x * 0.6));
- 31: /** Maps intensity [0, 1] to dark green -> #00ff41 -> pale highlight. */
- 32: export function matrixColour(intensity: number, alphaScale = 1): string {
- 33:   const hi = clamp((intensity - 0.82) / 0.18, 0, 1);
- 34:   const r = Math.round(190 * hi * hi);
- 35:   const g = Math.round(40 + 215 * intensity);
- 36:   const b = Math.round(150 * hi * hi + 8 * intensity);
- 37:   const alpha = clamp((0.14 + intensity * 0.86) * alphaScale, 0, 1);
- 38:   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
- 39: }
- 40: /** Computes the warped dome field shape and reveal order. */
- 41: export function domeField(
- 42:   px: number,
- 43:   py: number,
- 44:   t: number,
- 45:   aspect: number,
- 46: ): { shape: number; order: number } {
- 47:   const qx0 = px / 2.1;
- 48:   const qy0 = py / 2.1;
- 49:   const wx = noise(qx0 * 1.6 + t * 0.09, qy0 * 1.6 - t * 0.07) - 0.5;
- 50:   const wy = noise(qx0 * 1.6 + 4.3 - t * 0.05, qy0 * 1.6 + t * 0.06) - 0.5;
- 51:   const qx = qx0 + wx * 0.09;
- 52:   const qy = qy0 + wy * 0.09;
- 53:   const wide = Math.max(aspect, 0.9);
- 54:   const cx = 0.05 * Math.sin(t * 0.45) * wide;
- 55:   const cy = -0.7;
- 56:   const rx = 0.82 * wide;
- 57:   const ry = 0.64 * (1 + 0.04 * Math.sin(t * 0.8));
- 58:   const dx = (qx - cx) / rx;
- 59:   const dy = (qy - cy) / ry;
- 60:   const d = Math.hypot(dx, dy);
- 61:   const shape = clamp(Math.pow(clamp(1 - d, 0, 1), 0.615) * 1.35, 0, 1);
- 62:   const order = clamp((d - 0.2) * 1.3, 0, 1);
- 63:   return { shape, order };
- 64: }
- 65: export function createRainColumns(cols: number, rows: number): RainColumn[] {
- 66:   return Array.from({ length: cols }, (_, c) => ({
- 67:     on: hash(c, 3.3) < 0.6,
- 68:     speed: 3.5 + hash(c, 7.1) * 8,
- 69:     off: hash(c, 1.9) * (rows + 40),
- 70:     len: 6 + Math.floor(hash(c, 5.5) * 18),
- 71:   }));
- 72: }
- 73: export function computeRainIntensity(
- 74:   rainCol: RainColumn,
- 75:   row: number,
- 76:   rows: number,
- 77:   t: number,
- 78:   intro: number,
- 79: ): number {
- 80:   if (!rainCol.on || intro <= 0.02) return 0;
- 81:   const span = rows + rainCol.len + 10;
- 82:   const head = (rainCol.off + rainCol.speed * t) % span;
- 83:   const d = head - row;
- 84:   const dd = d < 0 ? d + span : d;
- 85:   if (dd >= rainCol.len) return 0;
- 86:   return dd < 1 ? 1 : Math.pow(1 - dd / rainCol.len, 1.6) * 0.62 * intro;
- 87: }
- 88: export function computeClickScramble(
- 89:   clicks: WorldPoint[],
- 90:   px: number,
- 91:   py: number,
- 92:   t: number,
- 93: ): number {
- 94:   let sc = 0;
- 95:   for (const k of clicks) {
- 96:     const age = t - k.t;
- 97:     const dist = Math.hypot(px - k.x, py - k.y);
- 98:     sc = Math.max(
- 99:       sc,
-100:       0.45 * Math.exp(-(((dist - age * 0.85) / 0.05) ** 2)) * (1 - age / 1.4),
-101:     );
-102:   }
-103:   return sc;
-104: }
-105: export function resolveCellGlyph(params: {
-106:   c: number;
-107:   r: number;
-108:   t: number;
-109:   shapeI: number;
-110:   rainI: number;
-111:   sc: number;
-112:   glyphTick: number;
-113:   scrambleTick: number;
-114: }): { ch: string; bright: number } | null {
-115:   const { c, r, t, shapeI, rainI, sc, glyphTick, scrambleTick } = params;
-116:   const intensity = Math.max(shapeI * 0.95, rainI);
-117:   if (intensity < 0.035 && sc < 0.05) return null;
-118:   if (sc > 0.05 && hash(c, r, scrambleTick) < sc * 0.9) {
-119:     return {
-120:       ch: pick(MATRIX_GLYPHS, hash(c * 1.7, r * 2.3, scrambleTick)),
-121:       bright: Math.max(intensity, 0.25 + 0.45 * sc),
-122:     };
-123:   }
-124:   if (rainI > shapeI * 0.95 && rainI > 0.05) {
-125:     return {
-126:       ch: pick(MATRIX_GLYPHS, hash(c, r, Math.floor(t * 12))),
-127:       bright: intensity,
-128:     };
-129:   }
-130:   const wob = shapeI > 0.04 ? (hash(c, r, glyphTick) - 0.5) * 0.22 : 0;
-131:   const idx = clamp(
-132:     Math.round(clamp(shapeI + wob, 0, 1) * (RAMP.length - 1)),
-133:     0,
-134:     RAMP.length - 1,
-135:   );
-136:   const ch = RAMP[idx];
-137:   return ch === " " ? null : { ch, bright: intensity };
-138: }
 ````
 
 ## File: src/components/Animations/FadeIn.component.tsx
@@ -21608,259 +20807,65 @@ vitest.setup.ts
 45: export default FadeInScroll;
 ````
 
-## File: src/components/Animations/Matrix.component.tsx
+## File: src/components/ErrorBoundary/ErrorFallback.component.tsx
 ````typescript
-  1: "use client";
-  2: import React, { useEffect, useEffectEvent, useRef, useCallback } from "react";
-  3: import { createMatrixRenderer } from "./Matrix.renderer";
-  4: import { hexToRgb, getRandomInt, debounce, Column } from "./utils/Matrix.utils";
-  5: interface ReactMatrixAnimationProps {
-  6:   tileSize?: number;
-  7:   fadeFactor?: number;
-  8:   backgroundColor?: string;
-  9:   fontColor?: string;
- 10:   glowColor?: string;
- 11:   tileSet?: string[] | null;
- 12: }
- 13: const CANVAS_ID = "matrix-canvas";
- 14: /**
- 15:  * ReactMatrixAnimation component
- 16:  * @param {ReactMatrixAnimationProps} props - The props for the ReactMatrixAnimation component
- 17:  * @returns {JSX.Element} The rendered ReactMatrixAnimation component
- 18:  */
- 19: const ReactMatrixAnimation: React.FC<ReactMatrixAnimationProps> = ({
- 20:   tileSize = 20,
- 21:   fadeFactor = 0.5,
- 22:   backgroundColor = "#0a0a0a",
- 23:   fontColor = "#008529",
- 24:   glowColor = "#00FF00",
- 25:   tileSet = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789АВСDЕFGHIJKLMNOPQRSTUVWXYZ".split(
- 26:     "",
- 27:   ),
- 28: }) => {
- 29:   const canvasRef = useRef<HTMLCanvasElement>(null);
- 30:   const columnsRef = useRef<Column[]>([]);
- 31:   const maxStackHeightRef = useRef<number>(0);
- 32:   const lastFrameTimeRef = useRef<number>(0);
- 33:   const isInitializedRef = useRef<boolean>(false);
- 34:   const fps = 10;
- 35:   const frameInterval = 1000 / fps;
- 36:   const rgbBackground = hexToRgb(backgroundColor);
- 37:   if (!rgbBackground) {
- 38:     throw new Error("Invalid background color. Use a hex value e.g. #030303");
- 39:   }
- 40:   const rgbFont = hexToRgb(fontColor);
- 41:   if (!rgbFont) {
- 42:     throw new Error("Invalid font color. Use a hex value e.g. #030303");
- 43:   }
- 44:   /**
- 45:    * Initializes the matrix columns
- 46:    * @param {HTMLCanvasElement} canvas - The canvas element
- 47:    */
- 48:   const initMatrix = useCallback(
- 49:     (canvas: HTMLCanvasElement) => {
- 50:       const columns: Column[] = [];
- 51:       const maxStackHeight = Math.ceil(canvas.height / tileSize);
- 52:       for (let i = 0; i < canvas.width / tileSize; ++i) {
- 53:         const column: Column = {
- 54:           x: i * tileSize,
- 55:           stackHeight: 10 + getRandomInt(maxStackHeight),
- 56:           stackCounter: -getRandomInt(maxStackHeight * 2),
- 57:         };
- 58:         columns.push(column);
- 59:       }
- 60:       columnsRef.current = columns;
- 61:       maxStackHeightRef.current = maxStackHeight;
- 62:     },
- 63:     [tileSize],
- 64:   );
- 65:   const tick = useEffectEvent(
- 66:     (
- 67:       timestamp: number,
- 68:       ctx: CanvasRenderingContext2D,
- 69:       canvas: HTMLCanvasElement,
- 70:     ) => {
- 71:       if (!lastFrameTimeRef.current) {
- 72:         lastFrameTimeRef.current = timestamp;
- 73:       }
- 74:       const delta = timestamp - lastFrameTimeRef.current;
- 75:       if (delta > frameInterval) {
- 76:         const view = createMatrixRenderer({
- 77:           ctx,
- 78:           canvas,
- 79:           columns: columnsRef.current,
- 80:           maxStackHeight: maxStackHeightRef.current,
- 81:           tileSize,
- 82:           fadeFactor,
- 83:           rgbBackground,
- 84:           rgbFont,
- 85:           glowColor,
- 86:           tileSet,
- 87:           getRandomInt,
- 88:         });
- 89:         view.draw();
- 90:         lastFrameTimeRef.current = timestamp - (delta % frameInterval);
- 91:       }
- 92:       requestAnimationFrame((timestamp) => tick(timestamp, ctx, canvas));
- 93:     },
- 94:   );
- 95:   useEffect(() => {
- 96:     // Respect prefers-reduced-motion — skip animation entirely
- 97:     const prefersReducedMotion = globalThis.matchMedia(
- 98:       "(prefers-reduced-motion: reduce)",
- 99:     ).matches;
-100:     if (prefersReducedMotion) return;
-101:     const canvas = canvasRef.current;
-102:     if (!canvas) return;
-103:     const ctx = canvas.getContext("2d");
-104:     if (!ctx) return;
-105:     let animationFrameId: number;
-106:     const handleResize = () => {
-107:       const boundingClientRect = canvas.getBoundingClientRect();
-108:       canvas.width = boundingClientRect.width;
-109:       canvas.height = boundingClientRect.height;
-110:       initMatrix(canvas);
-111:       isInitializedRef.current = true;
-112:     };
-113:     const debouncedResize = debounce(handleResize, 100);
-114:     window.addEventListener("resize", debouncedResize);
-115:     handleResize();
-116:     const animateTick = (timestamp: number) => {
-117:       animationFrameId = requestAnimationFrame(animateTick);
-118:       tick(timestamp, ctx, canvas);
-119:     };
-120:     animationFrameId = requestAnimationFrame(animateTick);
-121:     return () => {
-122:       window.removeEventListener("resize", debouncedResize);
-123:       cancelAnimationFrame(animationFrameId);
-124:     };
-125:   }, [initMatrix]);
-126:   return (
-127:     <canvas
-128:       ref={canvasRef}
-129:       id={CANVAS_ID}
-130:       aria-hidden="true"
-131:       tabIndex={-1}
-132:       style={{ width: "100%", height: "100%" }}
-133:       data-testid="matrix-canvas"
-134:       className="absolute inset-0"
-135:     />
-136:   );
-137: };
-138: export default ReactMatrixAnimation;
-````
-
-## File: src/components/Animations/Matrix.renderer.ts
-````typescript
-  1: import { RGB, Column, getRandomCharacter } from "./utils/Matrix.utils";
-  2: interface MatrixRendererProps {
-  3:   ctx: CanvasRenderingContext2D;
-  4:   canvas: HTMLCanvasElement;
-  5:   columns: Column[];
-  6:   maxStackHeight: number;
-  7:   tileSize: number;
-  8:   fadeFactor: number;
-  9:   rgbBackground: RGB;
- 10:   rgbFont: RGB;
- 11:   glowColor: string;
- 12:   tileSet: string[] | null;
- 13:   getRandomInt: (max: number) => number;
- 14: }
- 15: interface MatrixRenderer {
- 16:   draw: () => void;
- 17: }
- 18: const createDrawFunctions = (
- 19:   ctx: CanvasRenderingContext2D,
- 20:   canvas: HTMLCanvasElement,
- 21:   rgbBackground: RGB,
- 22:   rgbFont: RGB,
- 23:   fadeFactor: number,
- 24:   tileSize: number,
- 25:   glowColor: string,
- 26: ) => {
- 27:   const drawBackground = () => {
- 28:     ctx.fillStyle = `rgba(${rgbBackground.r}, ${rgbBackground.g}, ${rgbBackground.b}, ${fadeFactor})`;
- 29:     ctx.fillRect(0, 0, canvas.width, canvas.height);
- 30:     ctx.font = `${tileSize - 2}px monospace`;
- 31:   };
- 32:   const drawCharacter = (character: string, x: number, y: number) => {
- 33:     ctx.fillStyle = `rgb(${rgbFont.r}, ${rgbFont.g}, ${rgbFont.b})`;
- 34:     ctx.fillText(character, x, y);
- 35:   };
- 36:   const drawGlowEffect = (character: string, x: number, y: number) => {
- 37:     ctx.save();
- 38:     ctx.shadowColor = glowColor;
- 39:     ctx.shadowBlur = 10;
- 40:     ctx.fillStyle = glowColor;
- 41:     ctx.fillText(character, x, y);
- 42:     ctx.restore();
- 43:   };
- 44:   return { drawBackground, drawCharacter, drawGlowEffect };
- 45: };
- 46: const createColumnHandlers = (
- 47:   tileSize: number,
- 48:   maxStackHeight: number,
- 49:   getRandomInt: (max: number) => number,
- 50: ) => {
- 51:   const updateColumnState = (column: Column) => {
- 52:     column.stackCounter++;
- 53:     if (column.stackCounter >= column.stackHeight) {
- 54:       column.stackHeight = 10 + getRandomInt(maxStackHeight);
- 55:       column.stackCounter = 0;
- 56:     }
- 57:   };
- 58:   const getCharacterPosition = (column: Column) => ({
- 59:     y: column.stackCounter * tileSize + tileSize,
- 60:     isLastCharacter: column.stackCounter === Math.floor(column.stackHeight) - 1,
- 61:   });
- 62:   return { updateColumnState, getCharacterPosition };
- 63: };
- 64: export const createMatrixRenderer = ({
- 65:   ctx,
- 66:   canvas,
- 67:   columns,
- 68:   maxStackHeight,
- 69:   tileSize,
- 70:   fadeFactor,
- 71:   rgbBackground,
- 72:   rgbFont,
- 73:   glowColor,
- 74:   tileSet,
- 75:   getRandomInt,
- 76: }: MatrixRendererProps): MatrixRenderer => {
- 77:   const { drawBackground, drawCharacter, drawGlowEffect } = createDrawFunctions(
- 78:     ctx,
- 79:     canvas,
- 80:     rgbBackground,
- 81:     rgbFont,
- 82:     fadeFactor,
- 83:     tileSize,
- 84:     glowColor,
- 85:   );
- 86:   const { updateColumnState, getCharacterPosition } = createColumnHandlers(
- 87:     tileSize,
- 88:     maxStackHeight,
- 89:     getRandomInt,
- 90:   );
- 91:   const drawColumn = (column: Column) => {
- 92:     if (column.stackCounter < 0) return;
- 93:     const randomCharacter = getRandomCharacter(tileSet);
- 94:     const { y, isLastCharacter } = getCharacterPosition(column);
- 95:     drawCharacter(randomCharacter, column.x, y);
- 96:     if (isLastCharacter) {
- 97:       drawGlowEffect(randomCharacter, column.x, y);
- 98:     }
- 99:   };
-100:   return {
-101:     draw: () => {
-102:       drawBackground();
-103:       columns.forEach((column) => {
-104:         drawColumn(column);
-105:         updateColumnState(column);
-106:       });
-107:     },
-108:   };
-109: };
+ 1: import React from "react";
+ 2: import MatrixDome from "@/components/Animations/MatrixDome.component";
+ 3: interface ErrorFallbackProps {
+ 4:   error: Error;
+ 5:   compact?: boolean;
+ 6: }
+ 7: /**
+ 8:  * ErrorFallback component to display when an error occurs within the ErrorBoundary.
+ 9:  * It shows a Matrix-themed error message.
+10:  *
+11:  * @param {Object} props - The component props
+12:  * @param {Error} props.error - The error object caught by the ErrorBoundary
+13:  * @param {boolean} props.compact - Whether to show a compact version (used in stories)
+14:  * @returns {JSX.Element} A React component displaying the error message and reload option
+15:  */
+16: const ErrorFallback: React.FC<ErrorFallbackProps> = ({
+17:   error,
+18:   compact = false,
+19: }) => {
+20:   if (compact) {
+21:     return (
+22:       <div
+23:         data-testid="error-fallback-container"
+24:         className="relative bg-gray-900 p-4 rounded-lg overflow-hidden"
+25:       >
+26:         <div className="absolute inset-0 opacity-30">
+27:           <MatrixDome />
+28:         </div>
+29:         <div className="relative z-10 flex flex-col items-center text-center">
+30:           <h2 className="text-white text-lg mb-2">
+31:             Har du funnet en feil i Matrix?
+32:           </h2>
+33:           <p className="text-white text-sm mb-3">
+34:             {error.message || "En uventet feil har oppstått."}
+35:           </p>
+36:         </div>
+37:       </div>
+38:     );
+39:   }
+40:   return (
+41:     <div
+42:       data-testid="error-fallback-container"
+43:       className="absolute w-full h-full"
+44:     >
+45:       <MatrixDome />
+46:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
+47:         <h1 className="text-white text-5xl m-6">
+48:           Har du funnet en feil i Matrix?
+49:         </h1>
+50:         <p className="text-white text-xl mb-6">
+51:           {error.message || "En uventet feil har oppstått."}
+52:         </p>
+53:       </div>
+54:     </div>
+55:   );
+56: };
+57: export default ErrorFallback;
 ````
 
 ## File: src/components/Index/Hero.component.tsx
@@ -22326,65 +21331,148 @@ vitest.setup.ts
 1: @AGENTS.md
 ````
 
-## File: vitest.config.mts
+## File: src/components/Animations/utils/MatrixDome.utils.ts
 ````typescript
- 1: import path from "node:path";
- 2: import react from "@vitejs/plugin-react";
- 3: import { configDefaults, defineConfig } from "vitest/config";
- 4: 
- 5: const root = import.meta.dirname;
- 6: const fromRoot = (p: string) => path.resolve(root, p);
- 7: 
- 8: export default defineConfig({
- 9:   plugins: [react()],
-10:   resolve: {
-11:     // Specific entries come first, because the first match wins.
-12:     alias: [
-13:       {
-14:         find: /^@portabletext\/react$/,
-15:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
-16:       },
-17:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
-18:       {
-19:         find: /^server-only$/,
-20:         replacement: fromRoot("src/__mocks__/server-only.ts"),
-21:       },
-22:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
-23:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
-24:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
-25:     ],
-26:   },
-27:   test: {
-28:     environment: "jsdom",
-29:     globals: true,
-30:     setupFiles: ["./vitest.setup.ts"],
-31:     include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
-32:     exclude: [...configDefaults.exclude, "src/e2e/**"],
-33:     coverage: {
-34:       provider: "v8",
-35:       // Components, API routes and structured data are covered by the test suite.
-36:       include: [
-37:         "src/components/**/*.{js,jsx,ts,tsx}",
-38:         "src/app/api/**/*.{js,ts}",
-39:         "src/lib/structuredData.ts",
-40:       ],
-41:       exclude: [
-42:         "src/components/Animations/Matrix.component.{js,jsx,ts,tsx}",
-43:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
-44:         "src/components/Animations/types/**",
-45:       ],
-46:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
-47:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
-48:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
-49:       thresholds: {
-50:         statements: 99,
-51:         branches: 91,
-52:         functions: 98,
-53:         lines: 99,
-54:       },
-55:     },
-56:   },
-57: });
+  1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
+  2: export const MATRIX_GLYPHS =
+  3:   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFZ:."=*+-<>¦|'.split(
+  4:     "",
+  5:   );
+  6: export interface RainColumn {
+  7:   on: boolean;
+  8:   speed: number;
+  9:   off: number;
+ 10:   len: number;
+ 11: }
+ 12: export interface WorldPoint {
+ 13:   x: number;
+ 14:   y: number;
+ 15:   t: number;
+ 16: }
+ 17: export const clamp = (v: number, a: number, b: number): number =>
+ 18:   Math.min(b, Math.max(a, v));
+ 19: export const smooth = (t: number): number => t * t * (3 - 2 * t);
+ 20: /** Deterministic hash in [0, 1). */
+ 21: export const hash = (a: number, b: number, c = 0): number => {
+ 22:   const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+ 23:   return (x - Math.floor(x)) % 1;
+ 24: };
+ 25: export const pick = (arr: string[], h: number): string =>
+ 26:   arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
+ 27: export const noise = (x: number, y: number): number =>
+ 28:   0.5 +
+ 29:   0.25 *
+ 30:     (Math.sin(x * 1.7 + Math.sin(y * 1.3 + 1.1)) + Math.cos(y * 1.1 - x * 0.6));
+ 31: /** Maps intensity [0, 1] to dark green -> #00ff41 -> pale highlight. */
+ 32: export function matrixColour(intensity: number, alphaScale = 1): string {
+ 33:   const hi = clamp((intensity - 0.82) / 0.18, 0, 1);
+ 34:   const r = Math.round(190 * hi * hi);
+ 35:   const g = Math.round(40 + 215 * intensity);
+ 36:   const b = Math.round(150 * hi * hi + 8 * intensity);
+ 37:   const alpha = clamp((0.14 + intensity * 0.86) * alphaScale, 0, 1);
+ 38:   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+ 39: }
+ 40: /** Computes the warped dome field shape and reveal order. */
+ 41: export function domeField(
+ 42:   px: number,
+ 43:   py: number,
+ 44:   t: number,
+ 45:   aspect: number,
+ 46: ): { shape: number; order: number } {
+ 47:   const qx0 = px / 2.1;
+ 48:   const qy0 = py / 2.1;
+ 49:   const wx = noise(qx0 * 1.6 + t * 0.09, qy0 * 1.6 - t * 0.07) - 0.5;
+ 50:   const wy = noise(qx0 * 1.6 + 4.3 - t * 0.05, qy0 * 1.6 + t * 0.06) - 0.5;
+ 51:   const qx = qx0 + wx * 0.09;
+ 52:   const qy = qy0 + wy * 0.09;
+ 53:   const wide = Math.max(aspect, 0.9);
+ 54:   const cx = 0.05 * Math.sin(t * 0.45) * wide;
+ 55:   const cy = -0.7;
+ 56:   const rx = 0.82 * wide;
+ 57:   const ry = 0.64 * (1 + 0.04 * Math.sin(t * 0.8));
+ 58:   const dx = (qx - cx) / rx;
+ 59:   const dy = (qy - cy) / ry;
+ 60:   const d = Math.hypot(dx, dy);
+ 61:   const shape = clamp(Math.pow(clamp(1 - d, 0, 1), 0.615) * 1.35, 0, 1);
+ 62:   const order = clamp((d - 0.2) * 1.3, 0, 1);
+ 63:   return { shape, order };
+ 64: }
+ 65: export function createRainColumns(cols: number): RainColumn[] {
+ 66:   return Array.from({ length: cols }, (_, c) => ({
+ 67:     on: hash(c, 3.3) < 0.6,
+ 68:     speed: 3.5 + hash(c, 7.1) * 8,
+ 69:     off: -hash(c, 1.9) * 18,
+ 70:     len: 6 + Math.floor(hash(c, 5.5) * 18),
+ 71:   }));
+ 72: }
+ 73: export function computeRainIntensity(
+ 74:   rainCol: RainColumn,
+ 75:   row: number,
+ 76:   rows: number,
+ 77:   t: number,
+ 78:   intro: number,
+ 79: ): number {
+ 80:   if (!rainCol.on || intro <= 0.02) return 0;
+ 81:   const rawHead = rainCol.off + rainCol.speed * t;
+ 82:   if (rawHead < 0) return 0;
+ 83:   const span = rows + rainCol.len + 10;
+ 84:   const head = rawHead % span;
+ 85:   const d = head - row;
+ 86:   const dd = d < 0 ? d + span : d;
+ 87:   if (dd >= rainCol.len) return 0;
+ 88:   return dd < 1 ? 1 : Math.pow(1 - dd / rainCol.len, 1.6) * 0.62 * intro;
+ 89: }
+ 90: export function computeClickScramble(
+ 91:   clicks: WorldPoint[],
+ 92:   px: number,
+ 93:   py: number,
+ 94:   t: number,
+ 95: ): number {
+ 96:   let sc = 0;
+ 97:   for (const k of clicks) {
+ 98:     const age = t - k.t;
+ 99:     const dist = Math.hypot(px - k.x, py - k.y);
+100:     sc = Math.max(
+101:       sc,
+102:       0.45 * Math.exp(-(((dist - age * 0.85) / 0.05) ** 2)) * (1 - age / 1.4),
+103:     );
+104:   }
+105:   return sc;
+106: }
+107: export function resolveCellGlyph(params: {
+108:   c: number;
+109:   r: number;
+110:   t: number;
+111:   shapeI: number;
+112:   rainI: number;
+113:   sc: number;
+114:   glyphTick: number;
+115:   scrambleTick: number;
+116: }): { ch: string; bright: number } | null {
+117:   const { c, r, t, shapeI, rainI, sc, glyphTick, scrambleTick } = params;
+118:   const intensity = Math.max(shapeI * 0.95, rainI);
+119:   if (intensity < 0.035 && sc < 0.05) return null;
+120:   if (sc > 0.05 && hash(c, r, scrambleTick) < sc * 0.9) {
+121:     return {
+122:       ch: pick(MATRIX_GLYPHS, hash(c * 1.7, r * 2.3, scrambleTick)),
+123:       bright: Math.max(intensity, 0.25 + 0.45 * sc),
+124:     };
+125:   }
+126:   if (rainI > shapeI * 0.95 && rainI > 0.05) {
+127:     return {
+128:       ch: pick(MATRIX_GLYPHS, hash(c, r, Math.floor(t * 12))),
+129:       bright: intensity,
+130:     };
+131:   }
+132:   const wob = shapeI > 0.04 ? (hash(c, r, glyphTick) - 0.5) * 0.22 : 0;
+133:   const idx = clamp(
+134:     Math.round(clamp(shapeI + wob, 0, 1) * (RAMP.length - 1)),
+135:     0,
+136:     RAMP.length - 1,
+137:   );
+138:   const ch = RAMP[idx];
+139:   return ch === " " ? null : { ch, bright: intensity };
+140: }
 ````
 
 ## File: src/components/Animations/MatrixCursor.component.tsx
@@ -22621,6 +21709,66 @@ vitest.setup.ts
 53:   - dompurify@3.5.1
 ````
 
+## File: vitest.config.mts
+````typescript
+ 1: import path from "node:path";
+ 2: import react from "@vitejs/plugin-react";
+ 3: import { configDefaults, defineConfig } from "vitest/config";
+ 4: 
+ 5: const root = import.meta.dirname;
+ 6: const fromRoot = (p: string) => path.resolve(root, p);
+ 7: 
+ 8: export default defineConfig({
+ 9:   plugins: [react()],
+10:   resolve: {
+11:     // Specific entries come first, because the first match wins.
+12:     alias: [
+13:       {
+14:         find: /^@portabletext\/react$/,
+15:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
+16:       },
+17:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
+18:       {
+19:         find: /^server-only$/,
+20:         replacement: fromRoot("src/__mocks__/server-only.ts"),
+21:       },
+22:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
+23:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
+24:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
+25:     ],
+26:   },
+27:   test: {
+28:     environment: "jsdom",
+29:     globals: true,
+30:     setupFiles: ["./vitest.setup.ts"],
+31:     include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
+32:     exclude: [...configDefaults.exclude, "src/e2e/**"],
+33:     coverage: {
+34:       provider: "v8",
+35:       // Components, API routes and structured data are covered by the test suite.
+36:       include: [
+37:         "src/components/**/*.{js,jsx,ts,tsx}",
+38:         "src/app/api/**/*.{js,ts}",
+39:         "src/lib/structuredData.ts",
+40:       ],
+41:       exclude: [
+42:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
+43:         "src/components/Animations/types/**",
+44:       ],
+45:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
+46:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
+47:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
+48:       thresholds: {
+49:         statements: 99,
+50:         branches: 91,
+51:         functions: 98,
+52:         lines: 99,
+53:       },
+54:     },
+55:   },
+56: });
+````
+
 ## File: .github/workflows/security.yml
 ````yaml
  1: name: OWASP Security Scan
@@ -22782,68 +21930,71 @@ vitest.setup.ts
  89:     expect(RAMP.length).toBeGreaterThan(0);
  90:     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
  91:   });
- 92:   it("creates rain columns with expected properties", () => {
+ 92:   it("creates rain columns starting above the top edge", () => {
  93:     // Arrange
  94:     const cols = 10;
- 95:     const rows = 20;
- 96:     // Act
- 97:     const columns = createRainColumns(cols, rows);
- 98:     // Assert
- 99:     expect(columns).toHaveLength(cols);
-100:     for (const col of columns) {
-101:       expect(typeof col.on).toBe("boolean");
-102:       expect(col.speed).toBeGreaterThan(0);
+ 95:     // Act
+ 96:     const columns = createRainColumns(cols);
+ 97:     // Assert
+ 98:     expect(columns).toHaveLength(cols);
+ 99:     for (const col of columns) {
+100:       expect(typeof col.on).toBe("boolean");
+101:       expect(col.speed).toBeGreaterThan(0);
+102:       expect(col.off).toBeLessThanOrEqual(0);
 103:       expect(col.len).toBeGreaterThanOrEqual(6);
 104:     }
 105:   });
-106:   it("computes rain intensity for inactive, head, tail, and out-of-range cells", () => {
+106:   it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
 107:     // Arrange
 108:     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
-109:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
-110:     // Act
-111:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
-112:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
-113:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
-114:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
-115:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
-116:     // Assert
-117:     expect(inactive).toBe(0);
-118:     expect(earlyIntro).toBe(0);
-119:     expect(head).toBe(1);
-120:     expect(tail).toBeGreaterThan(0);
-121:     expect(tail).toBeLessThan(1);
-122:     expect(outside).toBe(0);
-123:   });
-124:   it("computes click scramble intensity from active ripples", () => {
-125:     // Arrange
-126:     const clicks = [{ x: 0, y: 0, t: 1 }];
-127:     // Act
-128:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
-129:     const noClicks = computeClickScramble([], 0, 0, 1.5);
-130:     // Assert
-131:     expect(onRing).toBeGreaterThan(0);
-132:     expect(noClicks).toBe(0);
-133:   });
-134:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
-135:     // Arrange
-136:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
-137:     // Act
-138:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
-139:     const scrambled = resolveCellGlyph({
-140:       ...base,
-141:       shapeI: 0.1,
-142:       rainI: 0,
-143:       sc: 10,
-144:     });
-145:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
-146:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
-147:     // Assert
-148:     expect(dim).toBeNull();
-149:     expect(scrambled).not.toBeNull();
-150:     expect(rain).not.toBeNull();
-151:     expect(dome).not.toBeNull();
-152:   });
-153: });
+109:     const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
+110:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
+111:     // Act
+112:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
+113:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
+114:     const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
+115:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
+116:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
+117:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
+118:     // Assert
+119:     expect(inactive).toBe(0);
+120:     expect(earlyIntro).toBe(0);
+121:     expect(preEntry).toBe(0);
+122:     expect(head).toBe(1);
+123:     expect(tail).toBeGreaterThan(0);
+124:     expect(tail).toBeLessThan(1);
+125:     expect(outside).toBe(0);
+126:   });
+127:   it("computes click scramble intensity from active ripples", () => {
+128:     // Arrange
+129:     const clicks = [{ x: 0, y: 0, t: 1 }];
+130:     // Act
+131:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
+132:     const noClicks = computeClickScramble([], 0, 0, 1.5);
+133:     // Assert
+134:     expect(onRing).toBeGreaterThan(0);
+135:     expect(noClicks).toBe(0);
+136:   });
+137:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
+138:     // Arrange
+139:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
+140:     // Act
+141:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
+142:     const scrambled = resolveCellGlyph({
+143:       ...base,
+144:       shapeI: 0.1,
+145:       rainI: 0,
+146:       sc: 10,
+147:     });
+148:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
+149:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
+150:     // Assert
+151:     expect(dim).toBeNull();
+152:     expect(scrambled).not.toBeNull();
+153:     expect(rain).not.toBeNull();
+154:     expect(dome).not.toBeNull();
+155:   });
+156: });
 ````
 
 ## File: src/components/Animations/MatrixDome.component.tsx
@@ -22961,7 +22112,7 @@ vitest.setup.ts
 111:       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
 112:       ctx.textAlign = "center";
 113:       ctx.textBaseline = "middle";
-114:       rain = createRainColumns(cols, rows);
+114:       rain = createRainColumns(cols);
 115:       if (reduce) draw(introSeconds + 2);
 116:     };
 117:     const loop = () => {
