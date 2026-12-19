@@ -108,31 +108,33 @@ describe("MatrixDome.utils", () => {
     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
   });
 
-  it("creates rain columns with expected properties", () => {
+  it("creates rain columns starting above the top edge", () => {
     // Arrange
     const cols = 10;
-    const rows = 20;
 
     // Act
-    const columns = createRainColumns(cols, rows);
+    const columns = createRainColumns(cols);
 
     // Assert
     expect(columns).toHaveLength(cols);
     for (const col of columns) {
       expect(typeof col.on).toBe("boolean");
       expect(col.speed).toBeGreaterThan(0);
+      expect(col.off).toBeLessThanOrEqual(0);
       expect(col.len).toBeGreaterThanOrEqual(6);
     }
   });
 
-  it("computes rain intensity for inactive, head, tail, and out-of-range cells", () => {
+  it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
     // Arrange
     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
+    const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
 
     // Act
     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
+    const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
@@ -140,6 +142,7 @@ describe("MatrixDome.utils", () => {
     // Assert
     expect(inactive).toBe(0);
     expect(earlyIntro).toBe(0);
+    expect(preEntry).toBe(0);
     expect(head).toBe(1);
     expect(tail).toBeGreaterThan(0);
     expect(tail).toBeLessThan(1);
