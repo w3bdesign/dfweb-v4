@@ -1977,24 +1977,6 @@ vitest.shims.d.ts
 164:       cwe: CWE-319
 ````
 
-## File: .zap/rules.tsv
-````
- 1: # ZAP Baseline Scan Rules
- 2: # Format: RULE_ID	ACTION	DESCRIPTION
- 3: # Actions: IGNORE, WARN, FAIL
- 4: # 
- 5: # Common rules you might want to ignore for a Next.js application:
- 6: # 10011	IGNORE	(Cookie Without Secure Flag)
- 7: # 10015	IGNORE	(Incomplete or No Cache-control and Pragma HTTP Header Set)
- 8: # 10021	IGNORE	(X-Content-Type-Options Header Missing)
- 9: # 10023	IGNORE	(Information Disclosure - Debug Error Messages)
-10: # 10035	IGNORE	(Strict-Transport-Security Header Not Set)
-11: # 10038	IGNORE	(Content Security Policy (CSP) Header Not Set)
-12: # 10054	IGNORE	(Cookie without SameSite Attribute)
-13: # 10096	IGNORE	(Timestamp Disclosure - Unix)
-14: # 10109	IGNORE	(Modern Web Application)
-````
-
 ## File: commit/providers/__init__.py
 ````python
  1: """
@@ -9265,6 +9247,95 @@ vitest.shims.d.ts
 43: export default ErrorBoundary;
 ````
 
+## File: src/components/Index/Hero.component.tsx
+````typescript
+ 1: "use client";
+ 2: import { useRef } from "react";
+ 3: import dynamic from "next/dynamic";
+ 4: import type { Herocontent } from "@/types/sanity.types";
+ 5: import Icons from "./Icons.component";
+ 6: import FadeIn from "@/components/Animations/FadeIn.component";
+ 7: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
+ 8: import MobileBackground from "./MobileBackground.component";
+ 9: import MatrixCursor from "@/components/Animations/MatrixCursor.component";
+10: const MatrixDome = dynamic(
+11:   () => import("@/components/Animations/MatrixDome.component"),
+12:   {
+13:     ssr: false,
+14:     loading: () => (
+15:       <div className="text-center">
+16:         <RotatingLoader />
+17:       </div>
+18:     ),
+19:   },
+20: );
+21: /**
+22:  * Safely retrieves hero text at a given index with a fallback.
+23:  */
+24: function getHeroText(
+25:   content: Herocontent[],
+26:   index: number,
+27:   fallback = "",
+28: ): string {
+29:   return content[index]?.text ?? fallback;
+30: }
+31: /**
+32:  * Hero component for rendering the main hero section of the page
+33:  * @param {Object} props - The props for the Hero component
+34:  * @param {Herocontent[]} props.content - Array of hero content from Sanity
+35:  * @returns {JSX.Element} The rendered Hero component
+36:  */
+37: const Hero = ({ content }: { content: Herocontent[] }) => {
+38:   const heroRef = useRef<HTMLElement>(null);
+39:   const heading = getHeroText(content, 0, "Hei!");
+40:   const subheading = getHeroText(content, 1);
+41:   const paragraph = getHeroText(content, 2);
+42:   return (
+43:     <article
+44:       aria-label="Kontainer for animasjoner av introtekst"
+45:       id="main-hero"
+46:       data-testid="main-hero"
+47:       ref={heroRef}
+48:       className="relative flex flex-col justify-center text-lg h-[26rem] md:h-[30rem] overflow-hidden w-full"
+49:     >
+50:       <MatrixCursor heroRef={heroRef} />
+51:       <MobileBackground />
+52:       <div className="hidden md:block absolute inset-0 w-full h-full">
+53:         <MatrixDome containerRef={heroRef} />
+54:       </div>
+55:       <div className="relative z-10">
+56:         <div className="px-4 md:px-0" data-testid="fade-in">
+57:           <div className="max-w-sm md:max-w-none mx-auto text-left md:text-center">
+58:             <FadeIn delay={0.3}>
+59:               <h1
+60:                 data-cy="hei"
+61:                 className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
+62:               >
+63:                 {heading}
+64:               </h1>
+65:             </FadeIn>
+66:             <FadeIn delay={0.9}>
+67:               <h2 className="mt-4 text-xl md:text-2xl text-slate-300 text-left md:text-center">
+68:                 {subheading}
+69:               </h2>
+70:             </FadeIn>
+71:             <FadeIn delay={1.5}>
+72:               <p className="mt-4 text-lg md:text-xl text-slate-300 text-left md:text-center">
+73:                 {paragraph}
+74:               </p>
+75:             </FadeIn>
+76:           </div>
+77:           <div className="mt-4">
+78:             <Icons />
+79:           </div>
+80:         </div>
+81:       </div>
+82:     </article>
+83:   );
+84: };
+85: export default Hero;
+````
+
 ## File: src/components/Index/Icons.component.tsx
 ````typescript
  1: import { IconType } from "react-icons";
@@ -16340,81 +16411,6 @@ vitest.shims.d.ts
 111: });
 ````
 
-## File: .circleci/config.yml
-````yaml
- 1: version: 2.1
- 2: orbs:
- 3:   codecov: codecov/codecov@6.1.0
- 4:   node: circleci/node@7.2.1
- 5: jobs:
- 6:   build:
- 7:     working_directory: /home/circleci/dfweb
- 8:     docker:
- 9:       - image: cimg/node:26.14.0-browsers
-10:     steps:
-11:       - checkout
-12:       - restore_cache:
-13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-14:       - run:
-15:           name: Install pnpm package manager
-16:           command: sudo npm i -g pnpm@12.15.0
-17:       - run:
-18:           name: Install Dependencies
-19:           command: pnpm install --frozen-lockfile
-20:       - run:
-21:           name: Chrome key start setup
-22:           command: sudo apt update -y
-23:       - run:
-24:           name: Chrome key finish setup
-25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-26:       - run:
-27:           name: Chrome package download
-28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
-29:       - save_cache:
-30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
-31:           paths:
-32:             - ~/.pnpm-store
-33:       - store_artifacts:
-34:           path: /root/.npm/_logs
-35:       - run:
-36:           # Storybook story tests (vitest project "storybook") run in Playwright's headless Chromium
-37:           name: Install Playwright Chromium
-38:           command: pnpm exec playwright install --with-deps chromium # NOSONAR - playwright install downloads binaries, not npm packages
-39:       - run:
-40:           name: Run Vitest Tests
-41:           command: pnpm test
-42:       - run:
-43:           name: Make sure ~/.gnupg directory exists
-44:           command: mkdir -p ~/.gnupg
-45:       - run:
-46:           name: Fix GPG directory permissions
-47:           command: |
-48:             chmod 700 ~/.gnupg
-49:             chmod 600 ~/.gnupg/* || true
-50:       - run:
-51:           name: Import Codecov GPG key
-52:           command: |
-53:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
-54:       - run:
-55:           name: Download and Verify Codecov CLI
-56:           command: |
-57:             curl -Os https://cli.codecov.io/latest/linux/codecov
-58:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
-59:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
-60:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
-61:             shasum -a 256 -c codecov.SHA256SUM
-62:             sudo chmod +x codecov
-63:       - run:
-64:           name: Upload Coverage to Codecov
-65:           command: |
-66:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
-67: workflows:
-68:   build-and-test:
-69:     jobs:
-70:       - build:
-71:           name: Build Next.js project
-````
-
 ## File: .github/workflows/storybook.yml
 ````yaml
  1: name: Storybook
@@ -16510,6 +16506,24 @@ vitest.shims.d.ts
 29:   },
 30:   "checksum": "d471790258605dc34596c0c5a43a08e3b65431114e39ea1230ef279ea03f147b"
 31: }
+````
+
+## File: .zap/rules.tsv
+````
+ 1: # ZAP Baseline Scan Rules
+ 2: # Format: RULE_ID	ACTION	DESCRIPTION
+ 3: # Actions: IGNORE, WARN, FAIL
+ 4: 
+ 5: # Common rules you might want to ignore for a Next.js application:
+ 6: # 10011	IGNORE	(Cookie Without Secure Flag)
+ 7: # 10015	IGNORE	(Incomplete or No Cache-control and Pragma HTTP Header Set)
+ 8: # 10021	IGNORE	(X-Content-Type-Options Header Missing)
+ 9: # 10023	IGNORE	(Information Disclosure - Debug Error Messages)
+10: # 10035	IGNORE	(Strict-Transport-Security Header Not Set)
+11: # 10038	IGNORE	(Content Security Policy (CSP) Header Not Set)
+12: # 10054	IGNORE	(Cookie without SameSite Attribute)
+13: # 10096	IGNORE	(Timestamp Disclosure - Unix)
+14: # 10109	IGNORE	(Modern Web Application)
 ````
 
 ## File: DOCS/README.md
@@ -17761,95 +17775,6 @@ vitest.shims.d.ts
 55:   );
 56: };
 57: export default ErrorFallback;
-````
-
-## File: src/components/Index/Hero.component.tsx
-````typescript
- 1: "use client";
- 2: import { useRef } from "react";
- 3: import dynamic from "next/dynamic";
- 4: import type { Herocontent } from "@/types/sanity.types";
- 5: import Icons from "./Icons.component";
- 6: import FadeIn from "@/components/Animations/FadeIn.component";
- 7: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
- 8: import MobileBackground from "./MobileBackground.component";
- 9: import MatrixCursor from "@/components/Animations/MatrixCursor.component";
-10: const MatrixDome = dynamic(
-11:   () => import("@/components/Animations/MatrixDome.component"),
-12:   {
-13:     ssr: false,
-14:     loading: () => (
-15:       <div className="text-center">
-16:         <RotatingLoader />
-17:       </div>
-18:     ),
-19:   },
-20: );
-21: /**
-22:  * Safely retrieves hero text at a given index with a fallback.
-23:  */
-24: function getHeroText(
-25:   content: Herocontent[],
-26:   index: number,
-27:   fallback = "",
-28: ): string {
-29:   return content[index]?.text ?? fallback;
-30: }
-31: /**
-32:  * Hero component for rendering the main hero section of the page
-33:  * @param {Object} props - The props for the Hero component
-34:  * @param {Herocontent[]} props.content - Array of hero content from Sanity
-35:  * @returns {JSX.Element} The rendered Hero component
-36:  */
-37: const Hero = ({ content }: { content: Herocontent[] }) => {
-38:   const heroRef = useRef<HTMLElement>(null);
-39:   const heading = getHeroText(content, 0, "Hei!");
-40:   const subheading = getHeroText(content, 1);
-41:   const paragraph = getHeroText(content, 2);
-42:   return (
-43:     <article
-44:       aria-label="Kontainer for animasjoner av introtekst"
-45:       id="main-hero"
-46:       data-testid="main-hero"
-47:       ref={heroRef}
-48:       className="relative flex flex-col justify-center text-lg h-[26rem] md:h-[30rem] overflow-hidden w-full"
-49:     >
-50:       <MatrixCursor heroRef={heroRef} />
-51:       <MobileBackground />
-52:       <div className="hidden md:block absolute inset-0 w-full h-full">
-53:         <MatrixDome containerRef={heroRef} />
-54:       </div>
-55:       <div className="relative z-10">
-56:         <div className="px-4 md:px-0" data-testid="fade-in">
-57:           <div className="max-w-sm md:max-w-none mx-auto text-left md:text-center">
-58:             <FadeIn delay={0.3}>
-59:               <h1
-60:                 data-cy="hei"
-61:                 className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
-62:               >
-63:                 {heading}
-64:               </h1>
-65:             </FadeIn>
-66:             <FadeIn delay={0.9}>
-67:               <h2 className="mt-4 text-xl md:text-2xl text-slate-300 text-left md:text-center">
-68:                 {subheading}
-69:               </h2>
-70:             </FadeIn>
-71:             <FadeIn delay={1.5}>
-72:               <p className="mt-4 text-lg md:text-xl text-slate-300 text-left md:text-center">
-73:                 {paragraph}
-74:               </p>
-75:             </FadeIn>
-76:           </div>
-77:           <div className="mt-4">
-78:             <Icons />
-79:           </div>
-80:         </div>
-81:       </div>
-82:     </article>
-83:   );
-84: };
-85: export default Hero;
 ````
 
 ## File: src/components/Layout/Hamburger.component.tsx
@@ -20789,6 +20714,81 @@ vitest.shims.d.ts
 1: /// <reference types="@vitest/browser-playwright" />
 ````
 
+## File: .circleci/config.yml
+````yaml
+ 1: version: 2.1
+ 2: orbs:
+ 3:   codecov: codecov/codecov@6.1.0
+ 4:   node: circleci/node@7.2.1
+ 5: jobs:
+ 6:   build:
+ 7:     working_directory: /home/circleci/dfweb
+ 8:     docker:
+ 9:       - image: cimg/node:26.14.0-browsers
+10:     steps:
+11:       - checkout
+12:       - restore_cache:
+13:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+14:       - run:
+15:           name: Install pnpm package manager
+16:           command: sudo npm i -g pnpm@12.15.0
+17:       - run:
+18:           name: Install Dependencies
+19:           command: pnpm install --frozen-lockfile
+20:       - run:
+21:           name: Chrome key start setup
+22:           command: sudo apt update -y
+23:       - run:
+24:           name: Chrome key finish setup
+25:           command: wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+26:       - run:
+27:           name: Chrome package download
+28:           command: sudo apt install ./google-chrome-stable_current_amd64.deb
+29:       - save_cache:
+30:           key: pnpm-cache-v2-{{ checksum "pnpm-lock.yaml" }}
+31:           paths:
+32:             - ~/.pnpm-store
+33:       - store_artifacts:
+34:           path: /root/.npm/_logs
+35:       - run:
+36:           # Storybook story tests (vitest project "storybook") run in Playwright's headless Chromium
+37:           name: Install Playwright Chromium
+38:           command: pnpm exec playwright install --with-deps chromium # NOSONAR - playwright install downloads binaries, not npm packages
+39:       - run:
+40:           name: Run Vitest Tests
+41:           command: pnpm test
+42:       - run:
+43:           name: Make sure ~/.gnupg directory exists
+44:           command: mkdir -p ~/.gnupg
+45:       - run:
+46:           name: Fix GPG directory permissions
+47:           command: |
+48:             chmod 700 ~/.gnupg
+49:             chmod 600 ~/.gnupg/* || true
+50:       - run:
+51:           name: Import Codecov GPG key
+52:           command: |
+53:             curl -s https://keybase.io/codecovsecops/pgp_keys.asc | gpg --import
+54:       - run:
+55:           name: Download and Verify Codecov CLI
+56:           command: |
+57:             curl -Os https://cli.codecov.io/latest/linux/codecov
+58:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM
+59:             curl -Os https://cli.codecov.io/latest/linux/codecov.SHA256SUM.sig
+60:             gpg --verify codecov.SHA256SUM.sig codecov.SHA256SUM
+61:             shasum -a 256 -c codecov.SHA256SUM
+62:             sudo chmod +x codecov
+63:       - run:
+64:           name: Upload Code Coverage to Codecov
+65:           command: |
+66:             ./codecov upload-process --fail-on-error -t ${CODECOV_TOKEN}
+67: workflows:
+68:   build-and-test:
+69:     jobs:
+70:       - build:
+71:           name: Build Next.js project
+````
+
 ## File: .storybook/preview.tsx
 ````typescript
  1: import { definePreview } from "@storybook/nextjs-vite";
@@ -21254,6 +21254,94 @@ vitest.shims.d.ts
 55:   - "@babel/traverse@8.1.5"
 56:   - "@babel/types@8.1.5"
 57:   - dompurify@3.5.1
+````
+
+## File: vitest.config.mts
+````typescript
+ 1: import path from "node:path";
+ 2: import react from "@vitejs/plugin-react";
+ 3: import { configDefaults, defineConfig } from "vitest/config";
+ 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+ 5: import { playwright } from "@vitest/browser-playwright";
+ 6: 
+ 7: const root = import.meta.dirname;
+ 8: const fromRoot = (p: string) => path.resolve(root, p);
+ 9: 
+10: export default defineConfig({
+11:   plugins: [react()],
+12:   resolve: {
+13:     // Specific entries come first, because the first match wins.
+14:     alias: [
+15:       {
+16:         find: /^@portabletext\/react$/,
+17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
+18:       },
+19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
+20:       {
+21:         find: /^server-only$/,
+22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
+23:       },
+24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
+25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
+26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
+27:     ],
+28:   },
+29:   test: {
+30:     coverage: {
+31:       provider: "v8",
+32:       // Components, API routes and structured data are covered by the test suite.
+33:       include: [
+34:         "src/components/**/*.{js,jsx,ts,tsx}",
+35:         "src/app/api/**/*.{js,ts}",
+36:         "src/lib/structuredData.ts",
+37:       ],
+38:       exclude: [
+39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
+40:         "src/components/Animations/types/**",
+41:       ],
+42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
+43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
+44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
+45:       thresholds: {
+46:         statements: 99,
+47:         branches: 91,
+48:         functions: 98,
+49:         lines: 99,
+50:       },
+51:     },
+52:     projects: [
+53:       {
+54:         extends: true,
+55:         test: {
+56:           environment: "jsdom",
+57:           globals: true,
+58:           setupFiles: ["./vitest.setup.ts"],
+59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
+60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
+61:         },
+62:       },
+63:       {
+64:         extends: true,
+65:         plugins: [
+66:           // The plugin will run tests for the stories defined in your Storybook config
+67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+68:           storybookTest({
+69:             configDir: path.join(import.meta.dirname, ".storybook"),
+70:           }),
+71:         ],
+72:         test: {
+73:           name: "storybook",
+74:           browser: {
+75:             enabled: true,
+76:             headless: true,
+77:             provider: playwright({}),
+78:             instances: [{ browser: "chromium" }],
+79:           },
+80:         },
+81:       },
+82:     ],
+83:   },
+84: });
 ````
 
 ## File: src/components/Animations/utils/MatrixDome.utils.ts
@@ -21917,198 +22005,6 @@ vitest.shims.d.ts
 157: );
 ````
 
-## File: vitest.config.mts
-````typescript
- 1: import path from "node:path";
- 2: import react from "@vitejs/plugin-react";
- 3: import { configDefaults, defineConfig } from "vitest/config";
- 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
- 5: import { playwright } from "@vitest/browser-playwright";
- 6: 
- 7: const root = import.meta.dirname;
- 8: const fromRoot = (p: string) => path.resolve(root, p);
- 9: 
-10: export default defineConfig({
-11:   plugins: [react()],
-12:   resolve: {
-13:     // Specific entries come first, because the first match wins.
-14:     alias: [
-15:       {
-16:         find: /^@portabletext\/react$/,
-17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
-18:       },
-19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
-20:       {
-21:         find: /^server-only$/,
-22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
-23:       },
-24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
-25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
-26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
-27:     ],
-28:   },
-29:   test: {
-30:     coverage: {
-31:       provider: "v8",
-32:       // Components, API routes and structured data are covered by the test suite.
-33:       include: [
-34:         "src/components/**/*.{js,jsx,ts,tsx}",
-35:         "src/app/api/**/*.{js,ts}",
-36:         "src/lib/structuredData.ts",
-37:       ],
-38:       exclude: [
-39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
-40:         "src/components/Animations/types/**",
-41:       ],
-42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
-43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
-44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
-45:       thresholds: {
-46:         statements: 99,
-47:         branches: 91,
-48:         functions: 98,
-49:         lines: 99,
-50:       },
-51:     },
-52:     projects: [
-53:       {
-54:         extends: true,
-55:         test: {
-56:           environment: "jsdom",
-57:           globals: true,
-58:           setupFiles: ["./vitest.setup.ts"],
-59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
-60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
-61:         },
-62:       },
-63:       {
-64:         extends: true,
-65:         plugins: [
-66:           // The plugin will run tests for the stories defined in your Storybook config
-67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-68:           storybookTest({
-69:             configDir: path.join(import.meta.dirname, ".storybook"),
-70:           }),
-71:         ],
-72:         test: {
-73:           name: "storybook",
-74:           browser: {
-75:             enabled: true,
-76:             headless: true,
-77:             provider: playwright({}),
-78:             instances: [{ browser: "chromium" }],
-79:           },
-80:         },
-81:       },
-82:     ],
-83:   },
-84: });
-````
-
-## File: .eslintrc.json
-````json
-  1: {
-  2:   "extends": [
-  3:     "next/core-web-vitals",
-  4:     "eslint:recommended",
-  5:     "plugin:@typescript-eslint/recommended",
-  6:     "plugin:react/recommended",
-  7:     "plugin:react-hooks/recommended",
-  8:     "plugin:jsx-a11y/recommended",
-  9:     "plugin:testing-library/react",
- 10:     "plugin:test-rules/recommended",
- 11:     "plugin:prettier/recommended",
- 12:     "plugin:storybook/recommended"
- 13:   ],
- 14:   "plugins": [
- 15:     "@typescript-eslint",
- 16:     "react",
- 17:     "jsx-a11y",
- 18:     "testing-library",
- 19:     "test-rules"
- 20:   ],
- 21:   "overrides": [
- 22:     {
- 23:       "files": ["**/*.test.ts", "**/*.test.tsx"],
- 24:       "rules": {
- 25:         "@typescript-eslint/no-explicit-any": "error"
- 26:       }
- 27:     },
- 28:     {
- 29:       "files": ["./src/e2e/cypress/**/*.ts", "./src/e2e/cypress/**/*.tsx"],
- 30:       "rules": {
- 31:         "test-rules/arrange-act-assert": "off"
- 32:       }
- 33:     },
- 34:     {
- 35:       "files": ["./src/e2e/playwright/**/*.ts"],
- 36:       "rules": {
- 37:         "test-rules/arrange-act-assert": "off",
- 38:         "testing-library/prefer-screen-queries": "off"
- 39:       }
- 40:     },
- 41:     {
- 42:       "files": ["**/*.stories.ts", "**/*.stories.tsx"],
- 43:       "rules": {
- 44:         "testing-library/prefer-screen-queries": "off",
- 45:         "storybook/use-storybook-expect": "off"
- 46:       }
- 47:     },
- 48:     {
- 49:       "files": ["./src/e2e/cypress/support/component.ts"],
- 50:       "rules": {
- 51:         "@typescript-eslint/triple-slash-reference": "off"
- 52:       }
- 53:     }
- 54:   ],
- 55:   "parser": "@typescript-eslint/parser",
- 56:   "rules": {
- 57:     "testing-library/no-node-access": "warn",
- 58:     "testing-library/await-async-queries": "error",
- 59:     "testing-library/no-await-sync-queries": "error",
- 60:     "testing-library/no-container": "error",
- 61:     "testing-library/no-debugging-utils": "warn",
- 62:     "testing-library/prefer-screen-queries": "error",
- 63:     "react/react-in-jsx-scope": "off",
- 64:     "react/prop-types": "off",
- 65:     "@typescript-eslint/explicit-module-boundary-types": "off",
- 66:     "@typescript-eslint/no-unused-vars": [
- 67:       "error",
- 68:       { "argsIgnorePattern": "^_" }
- 69:     ],
- 70:     "@typescript-eslint/no-explicit-any": "error",
- 71:     "no-console": ["warn", { "allow": ["warn", "error"] }],
- 72:     "prefer-const": "error",
- 73:     "jsx-a11y/anchor-is-valid": [
- 74:       "error",
- 75:       {
- 76:         "components": ["Link"],
- 77:         "specialLink": ["hrefLeft", "hrefRight"],
- 78:         "aspects": ["invalidHref", "preferButton"]
- 79:       }
- 80:     ],
- 81:     "react-hooks/rules-of-hooks": "error",
- 82:     "react-hooks/exhaustive-deps": "warn",
- 83:     "jsx-a11y/label-has-associated-control": [
- 84:       "error",
- 85:       {
- 86:         "labelComponents": [],
- 87:         "labelAttributes": [],
- 88:         "controlComponents": [],
- 89:         "assert": "either",
- 90:         "depth": 25
- 91:       }
- 92:     ]
- 93:   },
- 94:   "settings": {
- 95:     "react": {
- 96:       "version": "19.2"
- 97:     }
- 98:   },
- 99:   "ignorePatterns": ["node_modules/", "build/", ".next/", "coverage/"]
-100: }
-````
-
 ## File: src/__tests__/Animations/MatrixDome.utils.test.ts
 ````typescript
   1: import { describe, expect, it } from "vitest";
@@ -22282,6 +22178,110 @@ vitest.shims.d.ts
 169:     expect(dome).not.toBeNull();
 170:   });
 171: });
+````
+
+## File: .eslintrc.json
+````json
+  1: {
+  2:   "extends": [
+  3:     "next/core-web-vitals",
+  4:     "eslint:recommended",
+  5:     "plugin:@typescript-eslint/recommended",
+  6:     "plugin:react/recommended",
+  7:     "plugin:react-hooks/recommended",
+  8:     "plugin:jsx-a11y/recommended",
+  9:     "plugin:testing-library/react",
+ 10:     "plugin:test-rules/recommended",
+ 11:     "plugin:prettier/recommended",
+ 12:     "plugin:storybook/recommended"
+ 13:   ],
+ 14:   "plugins": [
+ 15:     "@typescript-eslint",
+ 16:     "react",
+ 17:     "jsx-a11y",
+ 18:     "testing-library",
+ 19:     "test-rules"
+ 20:   ],
+ 21:   "overrides": [
+ 22:     {
+ 23:       "files": ["**/*.test.ts", "**/*.test.tsx"],
+ 24:       "rules": {
+ 25:         "@typescript-eslint/no-explicit-any": "error"
+ 26:       }
+ 27:     },
+ 28:     {
+ 29:       "files": ["./src/e2e/cypress/**/*.ts", "./src/e2e/cypress/**/*.tsx"],
+ 30:       "rules": {
+ 31:         "test-rules/arrange-act-assert": "off"
+ 32:       }
+ 33:     },
+ 34:     {
+ 35:       "files": ["./src/e2e/playwright/**/*.ts"],
+ 36:       "rules": {
+ 37:         "test-rules/arrange-act-assert": "off",
+ 38:         "testing-library/prefer-screen-queries": "off"
+ 39:       }
+ 40:     },
+ 41:     {
+ 42:       "files": ["**/*.stories.ts", "**/*.stories.tsx"],
+ 43:       "rules": {
+ 44:         "testing-library/prefer-screen-queries": "off",
+ 45:         "storybook/use-storybook-expect": "off"
+ 46:       }
+ 47:     },
+ 48:     {
+ 49:       "files": ["./src/e2e/cypress/support/component.ts"],
+ 50:       "rules": {
+ 51:         "@typescript-eslint/triple-slash-reference": "off"
+ 52:       }
+ 53:     }
+ 54:   ],
+ 55:   "parser": "@typescript-eslint/parser",
+ 56:   "rules": {
+ 57:     "testing-library/no-node-access": "warn",
+ 58:     "testing-library/await-async-queries": "error",
+ 59:     "testing-library/no-await-sync-queries": "error",
+ 60:     "testing-library/no-container": "error",
+ 61:     "testing-library/no-debugging-utils": "warn",
+ 62:     "testing-library/prefer-screen-queries": "error",
+ 63:     "react/react-in-jsx-scope": "off",
+ 64:     "react/prop-types": "off",
+ 65:     "@typescript-eslint/explicit-module-boundary-types": "off",
+ 66:     "@typescript-eslint/no-unused-vars": [
+ 67:       "error",
+ 68:       { "argsIgnorePattern": "^_" }
+ 69:     ],
+ 70:     "@typescript-eslint/no-explicit-any": "error",
+ 71:     "no-console": ["warn", { "allow": ["warn", "error"] }],
+ 72:     "prefer-const": "error",
+ 73:     "jsx-a11y/anchor-is-valid": [
+ 74:       "error",
+ 75:       {
+ 76:         "components": ["Link"],
+ 77:         "specialLink": ["hrefLeft", "hrefRight"],
+ 78:         "aspects": ["invalidHref", "preferButton"]
+ 79:       }
+ 80:     ],
+ 81:     "react-hooks/rules-of-hooks": "error",
+ 82:     "react-hooks/exhaustive-deps": "warn",
+ 83:     "jsx-a11y/label-has-associated-control": [
+ 84:       "error",
+ 85:       {
+ 86:         "labelComponents": [],
+ 87:         "labelAttributes": [],
+ 88:         "controlComponents": [],
+ 89:         "assert": "either",
+ 90:         "depth": 25
+ 91:       }
+ 92:     ]
+ 93:   },
+ 94:   "settings": {
+ 95:     "react": {
+ 96:       "version": "19.2"
+ 97:     }
+ 98:   },
+ 99:   "ignorePatterns": ["node_modules/", "build/", ".next/", "coverage/"]
+100: }
 ````
 
 ## File: src/__tests__/UI/ImageModal.test.tsx
@@ -22805,177 +22805,6 @@ vitest.shims.d.ts
 73: export default nextConfig;
 ````
 
-## File: src/components/UI/ImageModal.component.tsx
-````typescript
-  1: "use client";
-  2: import React, {
-  3:   useEffect,
-  4:   useEffectEvent,
-  5:   useId,
-  6:   useRef,
-  7:   useState,
-  8: } from "react";
-  9: import { createPortal } from "react-dom";
- 10: import Image from "next/image";
- 11: export interface ImageModalProps {
- 12:   /** Whether the modal is currently open */
- 13:   isOpen: boolean;
- 14:   /** Callback invoked when the modal requests to close */
- 15:   onClose: () => void;
- 16:   /** Image source URL (already sized to natural/max dimensions) */
- 17:   src: string;
- 18:   /** Accessible alt text for the image */
- 19:   alt: string;
- 20:   /** Title displayed in the modal header */
- 21:   title: string;
- 22:   /** Natural width of the image in px (prevents upscaling) */
- 23:   naturalWidth: number;
- 24:   /** Natural height of the image in px (prevents upscaling) */
- 25:   naturalHeight: number;
- 26: }
- 27: /**
- 28:  * Accessible lightbox modal for displaying an enlarged project image.
- 29:  *
- 30:  * - Renders in a portal on `document.body` so it escapes card transforms/overflow.
- 31:  * - Never upscales the image beyond its natural pixel dimensions.
- 32:  * - Traps keyboard focus, closes on Escape or backdrop click, and returns focus
- 33:  *   to the element that opened it.
- 34:  */
- 35: const ImageModal: React.FC<ImageModalProps> = ({
- 36:   isOpen,
- 37:   onClose,
- 38:   src,
- 39:   alt,
- 40:   title,
- 41:   naturalWidth,
- 42:   naturalHeight,
- 43: }) => {
- 44:   const titleId = useId();
- 45:   const closeButtonRef = useRef<HTMLButtonElement>(null);
- 46:   const previousActiveElementRef = useRef<HTMLElement | null>(null);
- 47:   // Track which src finished loading, so a new src shows the loader again
- 48:   // without an effect resetting state after the prop changes.
- 49:   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
- 50:   const isLoaded = loadedSrc === src;
- 51:   // Always calls the latest onClose without re-running the open/close effect
- 52:   // when the parent passes a new callback on each render.
- 53:   const handleClose = useEffectEvent(() => onClose());
- 54:   useEffect(() => {
- 55:     if (!isOpen) return;
- 56:     previousActiveElementRef.current =
- 57:       document.activeElement instanceof HTMLElement
- 58:         ? document.activeElement
- 59:         : null;
- 60:     const previousOverflow = document.body.style.overflow;
- 61:     document.body.style.overflow = "hidden";
- 62:     closeButtonRef.current?.focus();
- 63:     const handleKeyDown = (event: KeyboardEvent) => {
- 64:       if (event.key === "Escape") {
- 65:         event.preventDefault();
- 66:         handleClose();
- 67:         return;
- 68:       }
- 69:       // Single focusable element inside the modal (close button): keep Tab trapped
- 70:       if (event.key === "Tab") {
- 71:         event.preventDefault();
- 72:         closeButtonRef.current?.focus();
- 73:       }
- 74:     };
- 75:     document.addEventListener("keydown", handleKeyDown);
- 76:     return () => {
- 77:       document.removeEventListener("keydown", handleKeyDown);
- 78:       document.body.style.overflow = previousOverflow;
- 79:       previousActiveElementRef.current?.focus();
- 80:     };
- 81:   }, [isOpen]);
- 82:   if (!isOpen || typeof document === "undefined") {
- 83:     return null;
- 84:   }
- 85:   return createPortal(
- 86:     <dialog
- 87:       open
- 88:       aria-modal="true"
- 89:       aria-labelledby={titleId}
- 90:       data-testid="image-modal"
- 91:       className="fixed inset-0 z-1000 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-2 sm:p-3 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
- 92:     >
- 93:       <button
- 94:         type="button"
- 95:         tabIndex={-1}
- 96:         aria-label="Lukk bakgrunn"
- 97:         data-testid="image-modal-backdrop"
- 98:         onClick={onClose}
- 99:         className="fixed inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
-100:       />
-101:       <div
-102:         className="relative z-10 flex flex-col max-w-[98vw] max-h-[96vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden"
-103:         style={{
-104:           width: `min(96vw, ${naturalWidth}px)`,
-105:         }}
-106:       >
-107:         <div className="flex items-center justify-between gap-4 px-4 py-2 border-b border-slate-700/80 bg-slate-900/60">
-108:           <h2
-109:             id={titleId}
-110:             className="text-base sm:text-lg font-semibold text-slate-100 truncate"
-111:           >
-112:             {title}
-113:           </h2>
-114:           <button
-115:             ref={closeButtonRef}
-116:             type="button"
-117:             onClick={onClose}
-118:             aria-label="Lukk bildevisning"
-119:             className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-sm text-slate-200 hover:text-white hover:bg-slate-700/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matrix-light cursor-pointer touch-manipulation transition-colors duration-150"
-120:           >
-121:             <svg
-122:               aria-hidden="true"
-123:               xmlns="http://www.w3.org/2000/svg"
-124:               viewBox="0 0 24 24"
-125:               fill="none"
-126:               stroke="currentColor"
-127:               strokeWidth={2}
-128:               strokeLinecap="round"
-129:               strokeLinejoin="round"
-130:               className="w-5 h-5 pointer-events-none"
-131:             >
-132:               <line x1="18" y1="6" x2="6" y2="18" />
-133:               <line x1="6" y1="6" x2="18" y2="18" />
-134:             </svg>
-135:           </button>
-136:         </div>
-137:         <div className="relative flex items-center justify-center p-2 overflow-hidden overscroll-contain bg-slate-950/60">
-138:           {!isLoaded && (
-139:             <output
-140:               aria-label="Laster bilde…"
-141:               className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
-142:             >
-143:               <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
-144:             </output>
-145:           )}
-146:           <Image
-147:             src={src}
-148:             alt={alt}
-149:             width={naturalWidth}
-150:             height={naturalHeight}
-151:             loading="eager"
-152:             sizes="96vw"
-153:             onLoad={() => setLoadedSrc(src)}
-154:             style={{
-155:               maxHeight: `min(calc(96vh - 4.75rem), ${naturalHeight}px)`,
-156:             }}
-157:             className={`w-full h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
-158:               isLoaded ? "opacity-100" : "opacity-0"
-159:             }`}
-160:           />
-161:         </div>
-162:       </div>
-163:     </dialog>,
-164:     document.body,
-165:   );
-166: };
-167: export default ImageModal;
-````
-
 ## File: src/components/Animations/MatrixDome.component.tsx
 ````typescript
   1: "use client";
@@ -23145,6 +22974,177 @@ vitest.shims.d.ts
 165:   );
 166: };
 167: export default MatrixDome;
+````
+
+## File: src/components/UI/ImageModal.component.tsx
+````typescript
+  1: "use client";
+  2: import React, {
+  3:   useEffect,
+  4:   useEffectEvent,
+  5:   useId,
+  6:   useRef,
+  7:   useState,
+  8: } from "react";
+  9: import { createPortal } from "react-dom";
+ 10: import Image from "next/image";
+ 11: export interface ImageModalProps {
+ 12:   /** Whether the modal is currently open */
+ 13:   isOpen: boolean;
+ 14:   /** Callback invoked when the modal requests to close */
+ 15:   onClose: () => void;
+ 16:   /** Image source URL (already sized to natural/max dimensions) */
+ 17:   src: string;
+ 18:   /** Accessible alt text for the image */
+ 19:   alt: string;
+ 20:   /** Title displayed in the modal header */
+ 21:   title: string;
+ 22:   /** Natural width of the image in px (prevents upscaling) */
+ 23:   naturalWidth: number;
+ 24:   /** Natural height of the image in px (prevents upscaling) */
+ 25:   naturalHeight: number;
+ 26: }
+ 27: /**
+ 28:  * Accessible lightbox modal for displaying an enlarged project image.
+ 29:  *
+ 30:  * - Renders in a portal on `document.body` so it escapes card transforms/overflow.
+ 31:  * - Never upscales the image beyond its natural pixel dimensions.
+ 32:  * - Traps keyboard focus, closes on Escape or backdrop click, and returns focus
+ 33:  *   to the element that opened it.
+ 34:  */
+ 35: const ImageModal: React.FC<ImageModalProps> = ({
+ 36:   isOpen,
+ 37:   onClose,
+ 38:   src,
+ 39:   alt,
+ 40:   title,
+ 41:   naturalWidth,
+ 42:   naturalHeight,
+ 43: }) => {
+ 44:   const titleId = useId();
+ 45:   const closeButtonRef = useRef<HTMLButtonElement>(null);
+ 46:   const previousActiveElementRef = useRef<HTMLElement | null>(null);
+ 47:   // Track which src finished loading, so a new src shows the loader again
+ 48:   // without an effect resetting state after the prop changes.
+ 49:   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+ 50:   const isLoaded = loadedSrc === src;
+ 51:   // Always calls the latest onClose without re-running the open/close effect
+ 52:   // when the parent passes a new callback on each render.
+ 53:   const handleClose = useEffectEvent(() => onClose());
+ 54:   useEffect(() => {
+ 55:     if (!isOpen) return;
+ 56:     previousActiveElementRef.current =
+ 57:       document.activeElement instanceof HTMLElement
+ 58:         ? document.activeElement
+ 59:         : null;
+ 60:     const previousOverflow = document.body.style.overflow;
+ 61:     document.body.style.overflow = "hidden";
+ 62:     closeButtonRef.current?.focus();
+ 63:     const handleKeyDown = (event: KeyboardEvent) => {
+ 64:       if (event.key === "Escape") {
+ 65:         event.preventDefault();
+ 66:         handleClose();
+ 67:         return;
+ 68:       }
+ 69:       // Single focusable element inside the modal (close button): keep Tab trapped
+ 70:       if (event.key === "Tab") {
+ 71:         event.preventDefault();
+ 72:         closeButtonRef.current?.focus();
+ 73:       }
+ 74:     };
+ 75:     document.addEventListener("keydown", handleKeyDown);
+ 76:     return () => {
+ 77:       document.removeEventListener("keydown", handleKeyDown);
+ 78:       document.body.style.overflow = previousOverflow;
+ 79:       previousActiveElementRef.current?.focus();
+ 80:     };
+ 81:   }, [isOpen]);
+ 82:   if (!isOpen || typeof document === "undefined") {
+ 83:     return null;
+ 84:   }
+ 85:   return createPortal(
+ 86:     <dialog
+ 87:       open
+ 88:       aria-modal="true"
+ 89:       aria-labelledby={titleId}
+ 90:       data-testid="image-modal"
+ 91:       className="fixed inset-0 z-1000 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-2 sm:p-3 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
+ 92:     >
+ 93:       <button
+ 94:         type="button"
+ 95:         tabIndex={-1}
+ 96:         aria-label="Lukk bakgrunn"
+ 97:         data-testid="image-modal-backdrop"
+ 98:         onClick={onClose}
+ 99:         className="fixed inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
+100:       />
+101:       <div
+102:         className="relative z-10 flex flex-col max-w-[98vw] max-h-[96vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden"
+103:         style={{
+104:           width: `min(96vw, ${naturalWidth}px)`,
+105:         }}
+106:       >
+107:         <div className="flex items-center justify-between gap-4 px-4 py-2 border-b border-slate-700/80 bg-slate-900/60">
+108:           <h2
+109:             id={titleId}
+110:             className="text-base sm:text-lg font-semibold text-slate-100 truncate"
+111:           >
+112:             {title}
+113:           </h2>
+114:           <button
+115:             ref={closeButtonRef}
+116:             type="button"
+117:             onClick={onClose}
+118:             aria-label="Lukk bildevisning"
+119:             className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-sm text-slate-200 hover:text-white hover:bg-slate-700/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matrix-light cursor-pointer touch-manipulation transition-colors duration-150"
+120:           >
+121:             <svg
+122:               aria-hidden="true"
+123:               xmlns="http://www.w3.org/2000/svg"
+124:               viewBox="0 0 24 24"
+125:               fill="none"
+126:               stroke="currentColor"
+127:               strokeWidth={2}
+128:               strokeLinecap="round"
+129:               strokeLinejoin="round"
+130:               className="w-5 h-5 pointer-events-none"
+131:             >
+132:               <line x1="18" y1="6" x2="6" y2="18" />
+133:               <line x1="6" y1="6" x2="18" y2="18" />
+134:             </svg>
+135:           </button>
+136:         </div>
+137:         <div className="relative flex items-center justify-center p-2 overflow-hidden overscroll-contain bg-slate-950/60">
+138:           {!isLoaded && (
+139:             <output
+140:               aria-label="Laster bilde…"
+141:               className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
+142:             >
+143:               <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
+144:             </output>
+145:           )}
+146:           <Image
+147:             src={src}
+148:             alt={alt}
+149:             width={naturalWidth}
+150:             height={naturalHeight}
+151:             loading="eager"
+152:             sizes="96vw"
+153:             onLoad={() => setLoadedSrc(src)}
+154:             style={{
+155:               maxHeight: `min(calc(96vh - 4.75rem), ${naturalHeight}px)`,
+156:             }}
+157:             className={`w-full h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
+158:               isLoaded ? "opacity-100" : "opacity-0"
+159:             }`}
+160:           />
+161:         </div>
+162:       </div>
+163:     </dialog>,
+164:     document.body,
+165:   );
+166: };
+167: export default ImageModal;
 ````
 
 ## File: package.json
