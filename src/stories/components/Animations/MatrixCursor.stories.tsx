@@ -66,7 +66,7 @@ export const WithInteractiveElements = () => (
         </button>
         <button
           type="button"
-          className="bg-green-600 text-white px-6 py-3 rounded-sm hover:bg-green-700 transition-colors text-center"
+          className="bg-green-700 text-white px-6 py-3 rounded-sm hover:bg-green-800 transition-colors text-center"
         >
           Button Example
         </button>
@@ -80,6 +80,9 @@ export const WithInteractiveElements = () => (
     </div>
   </DemoContainer>
 );
+
+// No fade-in here, so axe results are stable: fail the story test on any violation.
+WithInteractiveElements.parameters = { a11y: { test: "error" } };
 
 export const LargeArea = () => (
   <DemoContainer>
@@ -153,8 +156,8 @@ export const InsideTransformedContainer: StoryObj = {
     const layer = canvas.getByTestId("matrix-cursor");
     const layerRect = layer.getBoundingClientRect();
     const dot = getComputedStyle(layer, "::before");
-    const drawnX = layerRect.left + parseFloat(dot.left);
-    const drawnY = layerRect.top + parseFloat(dot.top);
+    const drawnX = layerRect.left + Number.parseFloat(dot.left);
+    const drawnY = layerRect.top + Number.parseFloat(dot.top);
 
     await expect(Math.abs(drawnX - pointer.clientX)).toBeLessThan(1);
     await expect(Math.abs(drawnY - pointer.clientY)).toBeLessThan(1);

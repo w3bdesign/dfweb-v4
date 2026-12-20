@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta } from "@storybook/nextjs-vite";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, screen } from "storybook/test";
 import ProsjektCard from "@/components/Prosjekter/ProsjektCard.component";
 import type { Project } from "@/types/sanity.types";
 import "@/app/globals.css";
@@ -121,3 +122,42 @@ export const Grid = () => (
     </div>
   </div>
 );
+
+export const EnlargedImage: StoryObj = {
+  tags: ["ai-generated"],
+  render: () => (
+    <div className="max-w-lg mx-auto p-4">
+      <ProsjektCard {...project()} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Vis større bilde av Sample Project",
+      }),
+    );
+    // The modal is portalled to document.body, outside the story canvas.
+    const dialog = await screen.findByRole("dialog", {
+      name: "Sample Project",
+    });
+    await expect(dialog).toBeVisible();
+  },
+};
+
+export const MobileNoEnlarge: StoryObj = {
+  tags: ["ai-generated"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <div className="max-w-lg mx-auto p-4">
+      <ProsjektCard {...project()} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByAltText("Skjermbilde av prosjektet Sample Project"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: /Vis større bilde/ }),
+    ).not.toBeInTheDocument();
+  },
+};
