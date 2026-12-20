@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Pill from "@/components/UI/Pill.component";
 import "@/app/globals.css";
 

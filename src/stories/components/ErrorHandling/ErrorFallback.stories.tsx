@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
 import "@/app/globals.css";
 

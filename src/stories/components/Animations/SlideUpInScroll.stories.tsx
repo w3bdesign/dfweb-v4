@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta, Story } from "@ladle/react";
+import type { Meta, StoryFn } from "@storybook/nextjs-vite";
 import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
 import { ISlideUpProps } from "@/components/Animations/types/Animations.types";
 
@@ -26,43 +26,43 @@ const storyWrapper = (storyArgs: ISlideUpProps) => (
   </div>
 );
 
-export const Default: Story<ISlideUpProps> = () =>
+export const Default: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     viewAmount: 0.2,
   });
 
-export const InstantAnimation: Story<ISlideUpProps> = () =>
+export const InstantAnimation: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     instant: true,
   });
 
-export const FullViewTrigger: Story<ISlideUpProps> = () =>
+export const FullViewTrigger: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     viewAmount: "all",
   });
 
-export const PartialViewTrigger: Story<ISlideUpProps> = () =>
+export const PartialViewTrigger: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     viewAmount: "some",
   });
 
-export const CustomViewAmount: Story<ISlideUpProps> = () =>
+export const CustomViewAmount: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     viewAmount: 0.5,
   });
 
-export const WithCustomClass: Story<ISlideUpProps> = () =>
+export const WithCustomClass: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: <Card />,
     cssClass: "max-w-md mx-auto",
   });
 
-export const LargeContent: Story<ISlideUpProps> = () =>
+export const LargeContent: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -74,7 +74,7 @@ export const LargeContent: Story<ISlideUpProps> = () =>
     viewAmount: 0.2,
   });
 
-export const TextContent: Story<ISlideUpProps> = () =>
+export const TextContent: StoryFn<ISlideUpProps> = () =>
   storyWrapper({
     children: (
       <div className="text-white text-center">

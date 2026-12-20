@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Icons from "@/components/Index/Icons.component";
 import "@/app/globals.css";
 

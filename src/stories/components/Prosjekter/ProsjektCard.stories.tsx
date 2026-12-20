@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import ProsjektCard from "@/components/Prosjekter/ProsjektCard.component";
 import type { Project } from "@/types/sanity.types";
 import "@/app/globals.css";

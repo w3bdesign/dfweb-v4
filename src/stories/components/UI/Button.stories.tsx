@@ -1,5 +1,6 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import Button from "@/components/UI/Button.component";
 import "@/app/globals.css";
 
@@ -58,3 +59,15 @@ export const ButtonWithIcon = () => (
     </span>
   </Button>
 );
+
+// Proves the shared preview loaded the app CSS: bg-matrix-dark is #008529
+export const CssCheck: StoryObj<typeof Button> = {
+  tags: ["ai-generated"],
+  render: () => <Button>Send</Button>,
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /send/i });
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      "rgb(0, 133, 41)",
+    );
+  },
+};

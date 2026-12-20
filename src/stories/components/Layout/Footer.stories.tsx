@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Footer from "@/components/Layout/Footer.component";
 import "@/app/globals.css";
 
