@@ -1,5 +1,7 @@
 import React from "react";
-import type { Meta } from "@storybook/nextjs-vite";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, mocked, screen, within } from "storybook/test";
+import { urlFor } from "@/lib/sanity/client";
 import ProsjektCard from "@/components/Prosjekter/ProsjektCard.component";
 import type { Project } from "@/types/sanity.types";
 import "@/app/globals.css";
@@ -7,7 +9,30 @@ import "@/app/globals.css";
 export default {
   title: "Prosjekter/ProsjektCard",
   component: ProsjektCard,
+  beforeEach() {
+    mocked(urlFor).mockImplementation(placeholderBuilder);
+  },
 } as Meta;
+
+// Stories use a local placeholder (generated with placehold.co, saved in
+// public/images/storybook) instead of Sanity images, so they work in any fork,
+// whatever Sanity project it uses. It has the size of most real project
+// screenshots. The card reads the size from the asset ref, so the enlarge
+// modal behaves as it does with real images.
+const PLACEHOLDER_SRC = "/images/storybook/project-2560x1440.png";
+const PLACEHOLDER_REF = "image-placeholder-2560x1440-png";
+
+// Minimal stand-in for the Sanity image URL builder that ProsjektCard chains.
+const placeholderBuilder = () => {
+  const builder = {
+    width: () => builder,
+    fit: () => builder,
+    quality: () => builder,
+    auto: () => builder,
+    url: () => PLACEHOLDER_SRC,
+  };
+  return builder as unknown as ReturnType<typeof urlFor>;
+};
 
 // Mock project factory with sensible defaults
 const project = (props = {}): Project => ({
@@ -21,10 +46,7 @@ const project = (props = {}): Project => ({
   subdescription: "Built with React, TypeScript, and Next.js",
   projectimage: {
     _type: "image",
-    asset: {
-      _ref: "image-1fbc6a91ed51fa9870504faf332f16823953d716-1207x614-png",
-      _type: "reference",
-    },
+    asset: { _ref: PLACEHOLDER_REF, _type: "reference" },
   },
   urlwww: [
     {
@@ -121,3 +143,45 @@ export const Grid = () => (
     </div>
   </div>
 );
+
+export const EnlargedImage: StoryObj = {
+  tags: ["ai-generated"],
+  render: () => (
+    <div className="max-w-lg mx-auto p-4">
+      <ProsjektCard {...project()} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Vis større bilde av Sample Project",
+      }),
+    );
+    // The modal is portalled to document.body, outside the story canvas.
+    const dialog = await screen.findByRole("dialog", {
+      name: "Sample Project",
+    });
+    await expect(dialog).toBeVisible();
+    // Images come from the local placeholder, never a Sanity project.
+    const image = within(dialog).getByRole("img", { name: /Sample Project/ });
+    await expect(image.getAttribute("src")).toContain(PLACEHOLDER_SRC);
+  },
+};
+
+export const MobileNoEnlarge: StoryObj = {
+  tags: ["ai-generated"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <div className="max-w-lg mx-auto p-4">
+      <ProsjektCard {...project()} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByAltText("Skjermbilde av prosjektet Sample Project"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: /Vis større bilde/ }),
+    ).not.toBeInTheDocument();
+  },
+};

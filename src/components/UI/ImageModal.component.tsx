@@ -102,7 +102,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="image-modal"
-      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-4 sm:p-6 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
+      className="fixed inset-0 z-1000 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-2 sm:p-3 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
     >
       <button
         type="button"
@@ -112,8 +112,13 @@ const ImageModal: React.FC<ImageModalProps> = ({
         onClick={onClose}
         className="fixed inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
       />
-      <div className="relative z-10 flex flex-col max-w-[94vw] max-h-[92vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-slate-700/80 bg-slate-900/60">
+      <div
+        className="relative z-10 flex flex-col max-w-[98vw] max-h-[96vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden"
+        style={{
+          width: `min(96vw, ${naturalWidth}px)`,
+        }}
+      >
+        <div className="flex items-center justify-between gap-4 px-4 py-2 border-b border-slate-700/80 bg-slate-900/60">
           <h2
             id={titleId}
             className="text-base sm:text-lg font-semibold text-slate-100 truncate"
@@ -144,11 +149,11 @@ const ImageModal: React.FC<ImageModalProps> = ({
           </button>
         </div>
 
-        <div className="relative flex items-center justify-center p-3 sm:p-4 overflow-auto overscroll-contain bg-slate-950/60">
+        <div className="relative flex items-center justify-center p-2 overflow-hidden overscroll-contain bg-slate-950/60">
           {!isLoaded && (
             <output
               aria-label="Laster bilde…"
-              className="pointer-events-none absolute inset-3 sm:inset-4 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
+              className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
             >
               <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
             </output>
@@ -159,13 +164,12 @@ const ImageModal: React.FC<ImageModalProps> = ({
             width={naturalWidth}
             height={naturalHeight}
             loading="eager"
-            sizes="94vw"
+            sizes="96vw"
             onLoad={() => setLoadedSrc(src)}
             style={{
-              maxWidth: `min(90vw, ${naturalWidth}px)`,
-              maxHeight: `min(78vh, ${naturalHeight}px)`,
+              maxHeight: `min(calc(96vh - 4.75rem), ${naturalHeight}px)`,
             }}
-            className={`w-auto h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
+            className={`w-full h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
               isLoaded ? "opacity-100" : "opacity-0"
             }`}
           />
