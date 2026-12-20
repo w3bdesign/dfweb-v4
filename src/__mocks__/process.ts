@@ -1,5 +1,5 @@
 /**
- * Mock for process.env variables in environments like Ladle
+ * Mock for process.env variables in environments like Storybook
  * where process.env might not be available
  */
 

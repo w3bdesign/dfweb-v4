@@ -6,7 +6,6 @@ import Button from "@/components/UI/Button.component";
 import ImageModal from "@/components/UI/ImageModal.component";
 import SlideUpInScroll from "@/components/Animations/SlideUpInScroll.component";
 
-import { useMobile } from "@/hooks/useMobile";
 import { urlFor } from "@/lib/sanity/client";
 import {
   getSanityImageDimensions,
@@ -47,11 +46,9 @@ const ProsjektCard: React.FC<ProsjektCardProps> = ({
   staggerDelay = 0,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const isMobile = useMobile();
 
   const imageDimensions = getSanityImageDimensions(projectimage);
   const canEnlarge =
-    !isMobile &&
     Boolean(projectimage) &&
     imageDimensions !== null &&
     isEnlargeableImage(projectimage);
