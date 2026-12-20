@@ -12,6 +12,7 @@ declare global {
       toHaveAttribute(attr: string, value?: string): Assertion;
       toHaveClass(...classNames: string[]): Assertion;
       toHaveStyle(css: React.CSSProperties): Assertion;
+      toHaveFocus(): Assertion;
       toHaveBeenCalled(): Assertion;
       toHaveBeenCalledWith(...args: unknown[]): Assertion;
       toHaveBeenCalledTimes(n: number): Assertion;

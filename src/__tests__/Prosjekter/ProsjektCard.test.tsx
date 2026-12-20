@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { mockIntersectionObserver } from "jsdom-testing-mocks";
 
 import ProsjektCard from "@/components/Prosjekter/ProsjektCard.component";
@@ -141,6 +142,76 @@ describe("ProsjektCard", () => {
       buttonTexts.forEach((text) => {
         expect(screen.queryByText(text)).not.toBeInTheDocument();
       });
+    });
+
+    it("does not make small project images clickable to open a modal", () => {
+      // Arrange
+      const smallImageProps: Project = {
+        ...mockProjectProps,
+        projectimage: {
+          _type: "image",
+          asset: {
+            _ref: "image-abcde12345-400x300-jpg",
+            _type: "reference",
+          },
+        },
+      };
+
+      // Act
+      render(<ProsjektCard {...smallImageProps} />);
+
+      // Assert
+      expect(
+        screen.queryByRole("button", {
+          name: "Vis større bilde av Test Project",
+        }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("opens and closes the image modal when clicking a high-resolution project image", async () => {
+      // Arrange
+      const user = userEvent.setup();
+      const largeImageProps: Project = {
+        ...mockProjectProps,
+        projectimage: {
+          _type: "image",
+          asset: {
+            _ref: "image-abcde12345-1200x800-png",
+            _type: "reference",
+          },
+        },
+      };
+
+      // Act
+      render(<ProsjektCard {...largeImageProps} />);
+      const openButton = screen.getByRole("button", {
+        name: "Vis større bilde av Test Project",
+      });
+      await user.click(openButton);
+      const wasDialogPresent = screen.queryByRole("dialog") !== null;
+      await user.click(
+        screen.getByRole("button", { name: "Lukk bildevisning" }),
+      );
+
+      // Assert
+      expect(wasDialogPresent).toBe(true);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("renders without crashing when projectimage is omitted", () => {
+      // Arrange
+      const propsWithoutImage: Project = {
+        ...mockProjectProps,
+        projectimage: undefined,
+      };
+
+      // Act
+      render(<ProsjektCard {...propsWithoutImage} />);
+
+      // Assert
+      expect(screen.getByText("Test Project")).toBeInTheDocument();
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
     });
   });
 });
