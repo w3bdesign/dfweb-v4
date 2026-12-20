@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import InputField from "@/components/UI/InputField.component";
 import { useForm } from "react-hook-form";
 import "@/app/globals.css";

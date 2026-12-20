@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Hero from "@/components/Index/Hero.component";
 import type { Herocontent } from "@/types/sanity.types";
 import "@/app/globals.css";

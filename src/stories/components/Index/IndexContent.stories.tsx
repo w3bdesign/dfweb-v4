@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import IndexContent from "@/components/Index/IndexContent.component";
 import type { Pagecontent } from "@/types/sanity.types";
 

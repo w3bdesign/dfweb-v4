@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta, Story } from "@ladle/react";
+import type { Meta, StoryFn } from "@storybook/nextjs-vite";
 import RotatingLoader from "@/components/Animations/RotatingLoader.component";
 
 export default {
@@ -7,4 +7,4 @@ export default {
   component: RotatingLoader,
 } as Meta;
 
-export const Default: Story = () => <RotatingLoader />;
+export const Default: StoryFn = () => <RotatingLoader />;

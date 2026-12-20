@@ -13,39 +13,39 @@ Stories are organized in folders that mirror the component structure:
 
 ## Story File Format
 
-```tsx
-import React from "react";
-import { Meta } from "@ladle/react";
-import ComponentName from "@/components/Path/Component";
-import "@/app/globals.css"; // Always include this
+Stories run in [Storybook](https://storybook.js.org) (`pnpm storybook`). The
+shared `.storybook/preview.tsx` already loads `@/app/globals.css`, the
+`process.env` mock and `LazyMotionProvider`, so stories do not need to.
 
-export default {
-  title: "Category/ComponentName",
-  component: ComponentName,
-} as Meta;
+New story files use CSF Factories:
+
+```tsx
+import preview from "../../../../.storybook/preview";
+import ComponentName from "@/components/Path/Component";
+
+const meta = preview.meta({ component: ComponentName });
 
 // Default variant
-export const Default = () => <ComponentName />;
+export const Default = meta.story({});
 
 // Additional variants
-export const WithProps = () => <ComponentName prop="value" />;
-
-// Complex examples with multiple components
-export const ComplexExample = () => (
-  <div className="container">
-    <ComponentName prop="value" />
-    <ComponentName prop="other value" />
-  </div>
-);
+export const WithProps = meta.story({ args: { prop: "value" } });
 ```
+
+Older files use `export default { title, component } satisfies Meta` with
+function exports (`import type { Meta } from "@storybook/nextjs-vite"`); keep
+them as they are unless you are changing them anyway.
+
+Every story is also a test: `pnpm exec vitest --project storybook run` renders
+each one in headless Chromium and runs its `play` function and a11y checks.
 
 ## Best Practices
 
 1. **Direct Component Approach**: All stories should use the direct component
    approach rather than the Template.bind({}) pattern.
 
-2. **CSS Import**: Always include `import "@/app/globals.css";` to ensure
-   consistent styling.
+2. **CSS**: Global CSS comes from `.storybook/preview.tsx`; no per-file
+   import is needed.
 
 3. **Comments**: Add a brief comment above each story variant to explain what
    it's demonstrating.

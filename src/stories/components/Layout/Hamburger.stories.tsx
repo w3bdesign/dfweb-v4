@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Hamburger from "@/components/Layout/Hamburger.component";
 
 export default {
