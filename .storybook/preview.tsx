@@ -1,10 +1,15 @@
 import { definePreview } from "@storybook/nextjs-vite";
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
+import { sb } from "storybook/test";
 
 import "@/app/globals.css";
 import "@/__mocks__/process";
 import LazyMotionProvider from "@/lib/framer/LazyMotionProvider";
+
+// Spy on the Sanity client so stories can point `urlFor` at local images
+// instead of a Sanity project. Unmocked functions keep their real behaviour.
+sb.mock(import("../src/lib/sanity/client.ts"), { spy: true });
 
 export default definePreview({
   addons: [addonA11y(), addonDocs()],
