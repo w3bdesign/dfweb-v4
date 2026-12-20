@@ -1,5 +1,12 @@
 import React from "react";
 import type { Meta } from "@storybook/nextjs-vite";
+import {
+  Controls,
+  Description,
+  Primary,
+  Stories,
+  Title,
+} from "@storybook/addon-docs/blocks";
 import MobileMenu from "@/components/Layout/MobileMenu.component";
 import "@/app/globals.css";
 
@@ -9,6 +16,26 @@ export default {
   // The menu is md:hidden, so render it in a phone-sized viewport
   globals: {
     viewport: { value: "mobile1", isRotated: false },
+  },
+  parameters: {
+    docs: {
+      // Docs pages render stories at desktop width, where the menu is hidden.
+      // Render each one in a phone-width iframe instead.
+      story: { inline: false, height: "568px" },
+      page: () => (
+        <>
+          <Title />
+          <Description />
+          <div style={{ maxWidth: 375 }}>
+            <Primary />
+          </div>
+          <Controls />
+          <div style={{ maxWidth: 375 }}>
+            <Stories />
+          </div>
+        </>
+      ),
+    },
   },
 } as Meta;
 
