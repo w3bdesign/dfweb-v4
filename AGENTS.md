@@ -11,7 +11,7 @@ Next.js 16 (App Router) + React 19 portfolio site. Content comes from Sanity; th
 - `src/lib/sanity`: Sanity client (`client.ts`) and data fetching (`content.ts`)
 - `src/hooks`, `src/utils`, `src/types`: shared logic, helpers, types
 - `src/__tests__`: Vitest tests; `src/__mocks__`: module mocks wired up as aliases in `vitest.config.mts`
-- `src/stories`: Ladle stories; `src/e2e`: Cypress and Playwright tests
+- `src/stories`: Storybook stories; `src/e2e`: Cypress and Playwright tests
 - `studio/`: separate Sanity Studio project using npm with its own `package-lock.json`
 
 ## Non-Obvious Project Patterns
@@ -27,18 +27,22 @@ Next.js 16 (App Router) + React 19 portfolio site. Content comes from Sanity; th
 - **E2E Test Structure**: Cypress tests in `src/e2e/cypress/`, Playwright in `src/e2e/playwright/` (not standard locations)
 - **Custom Refresh Script**: `pnpm refresh` does full cleanup including store prune and lock file removal
 - **Supply Chain Security**: Multi-layered defense — see Security section below
+- **TypeScript 7 and 6 side by side**: `@typescript/native` is TypeScript 7 (what `tsc` and `next build` use); `typescript` is aliased to TypeScript 6 because Storybook's props tables need its compiler API. Keep both entries in `package.json`
+- **Storybook config**: `.storybook/preview.tsx` loads `globals.css`, the `process.env` mock and `LazyMotionProvider` for every story, and tags all stories `autodocs` (one Docs page per component). `.storybook/main.ts` maps the `@/` alias itself, because `next.config.ts` points Storybook at `tsconfig.build.json`, which excludes stories
+- **Story format**: new story files use CSF Factories (`preview.meta()` / `meta.story()`); older files keep `export default { ... } satisfies Meta`. See `src/stories/README.md`
 
 ## Critical Commands
 
 - **Dev server**: `pnpm dev` (Turbopack, port 3000)
 - **Build / type check**: `pnpm build`
 - **Sanity types**: `pnpm typegen` after changing Sanity schemas
-- **Component stories**: `pnpm ladle`
+- **Component stories**: `pnpm storybook` (port 6006); `pnpm build-storybook` for a static build
+- **Story tests**: `pnpm exec vitest --project storybook run` (needs Playwright Chromium: `pnpm exec playwright install chromium`)
 - **Studio**: `cd studio && npm install && npm run dev`
 - **Single Test**: `pnpm exec vitest run -t "test name"` (no built-in script)
 - **Architecture Tests**: `pnpm exec vitest run src/__tests__/architecture --coverage.enabled=false`
 - **Style Checks**: `pnpm format:check`, `pnpm lint:css`
-- **Coverage**: `pnpm test` (scope and thresholds live in `coverage` in `vitest.config.mts`)
+- **Coverage**: `pnpm test` runs both Vitest projects, the jsdom unit tests and the story tests in Chromium (scope and thresholds live in `coverage` in `vitest.config.mts`)
 - **E2E**: `pnpm e2e` starts the dev server and runs Cypress headless (see Gotchas)
 - **Lighthouse Variants**: `lhci:perf`, `lhci:desktop` for specific performance testing
 
@@ -58,7 +62,8 @@ Copy `.env.example` to `.env`. Sanity variables fall back to project `41s7iutf` 
 - Only files under `src/__tests__/` are checked; other test files are skipped with a console warning
 - Matrix component intentionally excluded from test coverage
 - Cypress and Playwright have different ESLint rule overrides
-- Vitest runs on `jsdom` with custom setup in `vitest.setup.ts`; use a `@vitest-environment node` docblock for route tests
+- Vitest has two projects in `vitest.config.mts`: the unnamed unit project runs on `jsdom` with custom setup in `vitest.setup.ts` (use a `@vitest-environment node` docblock for route tests); the `storybook` project renders every story in headless Chromium, so `pnpm test` fails with "Executable doesn't exist" until Playwright Chromium is installed
+- Story tests run axe through `@storybook/addon-a11y` with `a11y: { test: "todo" }`: violations are reported but don't fail. Fade-in animations give timing-dependent `color-contrast` results, so don't switch to `"error"` until that is fixed
 - Custom ESLint rule source lives in `src/utils/eslint/index.ts` (`test-rules/arrange-act-assert`)
 - CSP violations from `next.config.ts` headers surface in the browser console, check there first
 
@@ -77,6 +82,8 @@ Each rule below has a check that fails CI. If you add a hard rule, add its check
 | Every test file under `src/__tests__/` has AAA comments | `vitest.setup.ts` | `lint.yml` (architecture tests only), CircleCI |
 | Coverage stays at or above statements 99, branches 91, functions 98, lines 99 | `coverage.thresholds` in `vitest.config.mts` | CircleCI |
 | No type errors | `next build` | Cypress, Playwright, pa11y and Lighthouse workflows |
+| Storybook builds | `pnpm build-storybook` | `storybook.yml` |
+| Every story renders and its `play` function passes | Vitest `storybook` project | `storybook.yml`, CircleCI |
 
 "Production code" means the layers in the table below.
 
@@ -154,3 +161,21 @@ This project uses multi-layered supply chain attack prevention. Agents MUST pres
 - **ALWAYS** use `--frozen-lockfile` for pnpm installs in CI
 - **ALWAYS** add explicit `permissions` blocks to new workflows
 - When adding a package that needs build scripts, add it to `allowBuilds` in `pnpm-workspace.yaml`
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+3. To test stories in the CLI run:
+   ```sh
+   npx storybook tools test run [files...]   # every story, or these story files
+   npx storybook tools test run --changed    # the stories your changes affect
+   ```
+4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+
+<!-- END:storybook-skills -->

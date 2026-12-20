@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   transpilePackages: ["@portabletext/react"],
   typescript: {
-    // Keep Ladle's development-only sources out of Next.js type checking.
+    // Keep Storybook's development-only sources out of Next.js type checking.
     tsconfigPath: "tsconfig.build.json",
   },
   compiler: {
