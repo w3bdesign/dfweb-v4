@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { attemptChunkErrorReload } from "@/utils/chunkErrorRecovery";
+
 interface RouteErrorProps {
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
@@ -17,6 +19,7 @@ interface RouteErrorProps {
 const RouteError = ({ error, reset, description }: RouteErrorProps) => {
   useEffect(() => {
     console.error(error);
+    attemptChunkErrorReload(error);
   }, [error]);
 
   return (
