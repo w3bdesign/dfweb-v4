@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import ImageModal from "@/components/UI/ImageModal.component";
@@ -31,7 +31,7 @@ describe("ImageModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders modal with title, image, close button, and natural size constraints when open", () => {
+  it("renders modal with title, image, close button, and natural size constraints when open", async () => {
     // Arrange
     const props = { ...defaultProps };
 
@@ -53,9 +53,11 @@ describe("ImageModal", () => {
     ).toBeInTheDocument();
 
     fireEvent.load(img);
-    expect(
-      screen.queryByRole("status", { name: "Laster bilde…" }),
-    ).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("status", { name: "Laster bilde…" }),
+      ).not.toBeInTheDocument();
+    });
 
     const closeButton = screen.getByRole("button", {
       name: "Lukk bildevisning",

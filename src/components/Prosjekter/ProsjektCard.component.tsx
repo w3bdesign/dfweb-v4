@@ -63,10 +63,9 @@ const ProsjektCard: React.FC<ProsjektCardProps> = ({
       src={urlFor(projectimage)
         .width(600)
         .fit("max")
-        .quality(100)
+        .quality(85)
         .auto("format")
         .url()}
-      quality={100}
       alt={imageAlt}
       sizes="(max-width: 768px) 100vw, 600px"
     />
@@ -143,7 +142,7 @@ const ProsjektCard: React.FC<ProsjektCardProps> = ({
           src={urlFor(projectimage)
             .width(Math.min(imageDimensions.width, MAX_MODAL_IMAGE_WIDTH))
             .fit("max")
-            .quality(100)
+            .quality(90)
             .auto("format")
             .url()}
           alt={imageAlt}
