@@ -14,36 +14,22 @@ export default {
   },
 } as Meta;
 
-// Stories use local placeholders (generated with placehold.co, saved in
+// Stories use a local placeholder (generated with placehold.co, saved in
 // public/images/storybook) instead of Sanity images, so they work in any fork,
-// whatever Sanity project it uses. The sizes match the real project
+// whatever Sanity project it uses. It has the size of most real project
 // screenshots. The card reads the size from the asset ref, so the enlarge
 // modal behaves as it does with real images.
-const PLACEHOLDER_SIZES = ["2560x1440", "1913x1265", "2212x1011"] as const;
-type PlaceholderSize = (typeof PLACEHOLDER_SIZES)[number];
-
-const placeholderSrc = (size: PlaceholderSize) =>
-  `/images/storybook/project-${size}.png`;
-
-const placeholderImage = (
-  size: PlaceholderSize,
-): NonNullable<Project["projectimage"]> => ({
-  _type: "image",
-  asset: { _ref: `image-placeholder-${size}-png`, _type: "reference" },
-});
+const PLACEHOLDER_SRC = "/images/storybook/project-2560x1440.png";
+const PLACEHOLDER_REF = "image-placeholder-2560x1440-png";
 
 // Minimal stand-in for the Sanity image URL builder that ProsjektCard chains.
-// It serves the placeholder whose size is in the image's asset ref.
-const placeholderBuilder = (source: NonNullable<Project["projectimage"]>) => {
-  const size =
-    PLACEHOLDER_SIZES.find((s) => source.asset?._ref?.includes(`-${s}-`)) ??
-    PLACEHOLDER_SIZES[0];
+const placeholderBuilder = () => {
   const builder = {
     width: () => builder,
     fit: () => builder,
     quality: () => builder,
     auto: () => builder,
-    url: () => placeholderSrc(size),
+    url: () => PLACEHOLDER_SRC,
   };
   return builder as unknown as ReturnType<typeof urlFor>;
 };
@@ -58,7 +44,10 @@ const project = (props = {}): Project => ({
   name: "Sample Project",
   description: "This is a sample project description",
   subdescription: "Built with React, TypeScript, and Next.js",
-  projectimage: placeholderImage("2560x1440"),
+  projectimage: {
+    _type: "image",
+    asset: { _ref: PLACEHOLDER_REF, _type: "reference" },
+  },
   urlwww: [
     {
       _key: "link1",
@@ -101,7 +90,6 @@ export const WebsiteOnly = () => (
       {...project({
         urlgithub: undefined,
         name: "Website Only",
-        projectimage: placeholderImage("1913x1265"),
       })}
     />
   </div>
@@ -125,7 +113,6 @@ export const NoLinks = () => (
         urlwww: undefined,
         urlgithub: undefined,
         name: "No Links Project",
-        projectimage: placeholderImage("2212x1011"),
       })}
     />
   </div>
@@ -142,7 +129,6 @@ export const Grid = () => (
           featured: true,
           name: "Featured Project",
           description: "Mobile app for iOS and Android",
-          projectimage: placeholderImage("1913x1265"),
         })}
       />
     </div>
@@ -152,7 +138,6 @@ export const Grid = () => (
           name: "Backend API",
           description: "Node.js & MongoDB service",
           urlwww: undefined,
-          projectimage: placeholderImage("2212x1011"),
         })}
       />
     </div>
@@ -179,9 +164,7 @@ export const EnlargedImage: StoryObj = {
     await expect(dialog).toBeVisible();
     // Images come from the local placeholder, never a Sanity project.
     const image = within(dialog).getByRole("img", { name: /Sample Project/ });
-    await expect(image.getAttribute("src")).toContain(
-      placeholderSrc("2560x1440"),
-    );
+    await expect(image.getAttribute("src")).toContain(PLACEHOLDER_SRC);
   },
 };
 
