@@ -2,8 +2,6 @@
 
 import { useEffect } from "react";
 
-import { attemptChunkErrorReload } from "@/utils/chunkErrorRecovery";
-
 type ErrorBoundaryProps = Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
@@ -12,7 +10,6 @@ type ErrorBoundaryProps = Readonly<{
 export default function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
   useEffect(() => {
     console.error(error);
-    attemptChunkErrorReload(error);
   }, [error]);
 
   return (
