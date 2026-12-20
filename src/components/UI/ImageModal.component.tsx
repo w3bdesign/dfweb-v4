@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 
@@ -41,13 +47,14 @@ const ImageModal: React.FC<ImageModalProps> = ({
   const titleId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // Track which src finished loading, so a new src shows the loader again
+  // without an effect resetting state after the prop changes.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const isLoaded = loadedSrc === src;
 
-  useEffect(() => {
-    if (!isOpen) {
-      setIsLoaded(false);
-    }
-  }, [isOpen, src]);
+  // Always calls the latest onClose without re-running the open/close effect
+  // when the parent passes a new callback on each render.
+  const handleClose = useEffectEvent(() => onClose());
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,7 +72,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        handleClose();
         return;
       }
 
@@ -83,7 +90,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
       document.body.style.overflow = previousOverflow;
       previousActiveElementRef.current?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen || typeof document === "undefined") {
     return null;
@@ -153,7 +160,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
             height={naturalHeight}
             loading="eager"
             sizes="94vw"
-            onLoad={() => setIsLoaded(true)}
+            onLoad={() => setLoadedSrc(src)}
             style={{
               maxWidth: `min(90vw, ${naturalWidth}px)`,
               maxHeight: `min(78vh, ${naturalHeight}px)`,
