@@ -10,6 +10,23 @@ export default {
   component: ProsjektCard,
 } as Meta;
 
+// Current project screenshots in Sanity (production dataset). Update these
+// refs when a screenshot is replaced, or the stories show outdated images.
+const SCREENSHOTS = {
+  dfweb: "image-e5c61cb4f0bbe63b9a29691fb697351f2334a615-2560x1440-png",
+  nextWoo: "image-6bd004b3b0b191f68baf6a679d19ffa650e09c86-2560x1440-png",
+  nuxtWoo: "image-e14a173ff9641b1ca97aec9da5c64ba9faa4d299-2560x1440-png",
+  laravelVue: "image-b755c4cfa6af7679ff78ca21933bbe47f85a1ba9-2560x1440-png",
+  algolia: "image-299d4992951fe04fc6defee42d7564935f87b8d5-2560x1440-png",
+  earthDoom: "image-25c2f543fe1864643d57091eee453f0211501d06-2560x1440-png",
+  lo: "image-1abc0b6a1787af7881b69cdd77360a33850f6c84-1913x1265-png",
+} as const;
+
+const projectImage = (ref: string): Project["projectimage"] => ({
+  _type: "image",
+  asset: { _ref: ref, _type: "reference" },
+});
+
 // Mock project factory with sensible defaults
 const project = (props = {}): Project => ({
   _id: "mock-project",
@@ -20,13 +37,7 @@ const project = (props = {}): Project => ({
   name: "Sample Project",
   description: "This is a sample project description",
   subdescription: "Built with React, TypeScript, and Next.js",
-  projectimage: {
-    _type: "image",
-    asset: {
-      _ref: "image-1fbc6a91ed51fa9870504faf332f16823953d716-1207x614-png",
-      _type: "reference",
-    },
-  },
+  projectimage: projectImage(SCREENSHOTS.dfweb),
   urlwww: [
     {
       _key: "link1",
@@ -58,6 +69,7 @@ export const Featured = () => (
         featured: true,
         name: "Featured Project",
         description: "Project with instant animation",
+        projectimage: projectImage(SCREENSHOTS.nextWoo),
       })}
     />
   </div>
@@ -69,6 +81,7 @@ export const WebsiteOnly = () => (
       {...project({
         urlgithub: undefined,
         name: "Website Only",
+        projectimage: projectImage(SCREENSHOTS.lo),
       })}
     />
   </div>
@@ -80,6 +93,7 @@ export const GitHubOnly = () => (
       {...project({
         urlwww: undefined,
         name: "GitHub Only",
+        projectimage: projectImage(SCREENSHOTS.algolia),
       })}
     />
   </div>
@@ -92,6 +106,7 @@ export const NoLinks = () => (
         urlwww: undefined,
         urlgithub: undefined,
         name: "No Links Project",
+        projectimage: projectImage(SCREENSHOTS.earthDoom),
       })}
     />
   </div>
@@ -108,6 +123,7 @@ export const Grid = () => (
           featured: true,
           name: "Featured Project",
           description: "Mobile app for iOS and Android",
+          projectimage: projectImage(SCREENSHOTS.nuxtWoo),
         })}
       />
     </div>
@@ -117,6 +133,7 @@ export const Grid = () => (
           name: "Backend API",
           description: "Node.js & MongoDB service",
           urlwww: undefined,
+          projectimage: projectImage(SCREENSHOTS.laravelVue),
         })}
       />
     </div>
