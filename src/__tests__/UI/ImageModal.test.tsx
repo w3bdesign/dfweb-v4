@@ -62,7 +62,7 @@ describe("ImageModal", () => {
     const closeButton = screen.getByRole("button", {
       name: "Lukk bildevisning",
     });
-    expect(document.activeElement).toBe(closeButton);
+    expect(closeButton).toHaveFocus();
     expect(document.body.style.overflow).toBe("hidden");
   });
 
@@ -105,11 +105,11 @@ describe("ImageModal", () => {
 
     // Act
     fireEvent.keyDown(document, { key: "Tab" });
-    const focusedAfterTab = document.activeElement;
+    const isCloseButtonFocused = closeButton.matches(":focus");
     fireEvent.keyDown(document, { key: "Escape" });
 
     // Assert
-    expect(focusedAfterTab).toBe(closeButton);
+    expect(isCloseButtonFocused).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -127,7 +127,7 @@ describe("ImageModal", () => {
 
     // Assert
     expect(document.body.style.overflow).toBe("");
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     document.body.removeChild(trigger);
   });
