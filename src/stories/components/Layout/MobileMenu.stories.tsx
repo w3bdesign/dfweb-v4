@@ -6,8 +6,9 @@ import "@/app/globals.css";
 export default {
   title: "Layout/MobileMenu",
   component: MobileMenu,
-  meta: {
-    width: "xsmall",
+  // The menu is md:hidden, so render it in a phone-sized viewport
+  globals: {
+    viewport: { value: "mobile1", isRotated: false },
   },
 } as Meta;
 
