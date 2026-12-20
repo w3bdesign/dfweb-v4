@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 import {
   clamp,
   computeClickScramble,
+  computeGlyphGlow,
   computeRainIntensity,
   createRainColumns,
   domeField,
@@ -86,7 +87,9 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       });
       if (!glyph) return;
 
-      ctx.shadowBlur = glyph.bright > 0.9 ? 10 : 0;
+      const glow = computeGlyphGlow(glyph.bright);
+      ctx.shadowBlur = glow.blur;
+      if (glow.blur > 0) ctx.shadowColor = glow.color;
       ctx.fillStyle = matrixColour(glyph.bright);
       ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
     };
@@ -102,8 +105,6 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
       clicks.length = 0;
       clicks.push(...liveClicks);
-
-      ctx.shadowColor = "#00ff41";
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {

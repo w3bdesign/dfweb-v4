@@ -4,6 +4,7 @@ import {
   RAMP,
   clamp,
   computeClickScramble,
+  computeGlyphGlow,
   computeRainIntensity,
   createRainColumns,
   domeField,
@@ -106,6 +107,23 @@ describe("MatrixDome.utils", () => {
     expect(brightColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
     expect(RAMP.length).toBeGreaterThan(0);
     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
+  });
+
+  it("computes phosphor glow for head, trail, and dim glyphs", () => {
+    // Arrange
+    const headBright = 1;
+    const trailBright = 0.6;
+    const dimBright = 0.2;
+
+    // Act
+    const headGlow = computeGlyphGlow(headBright);
+    const trailGlow = computeGlyphGlow(trailBright);
+    const dimGlow = computeGlyphGlow(dimBright);
+
+    // Assert
+    expect(headGlow.blur).toBeGreaterThan(trailGlow.blur);
+    expect(trailGlow.blur).toBeGreaterThan(0);
+    expect(dimGlow.blur).toBe(0);
   });
 
   it("creates rain columns starting above the top edge", () => {

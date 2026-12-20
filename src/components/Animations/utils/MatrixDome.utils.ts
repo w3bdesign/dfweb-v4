@@ -46,6 +46,24 @@ export function matrixColour(intensity: number, alphaScale = 1): string {
   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
 }
 
+/** Computes CRT phosphor glow parameters for a glyph based on its brightness. */
+export function computeGlyphGlow(bright: number): {
+  blur: number;
+  color: string;
+} {
+  if (bright > 0.9) {
+    return { blur: 14, color: "rgba(200, 255, 215, 0.95)" };
+  }
+  if (bright > 0.35) {
+    const t = clamp((bright - 0.35) / 0.55, 0, 1);
+    return {
+      blur: Math.round((2 + t * 6) * 10) / 10,
+      color: "rgba(0, 255, 65, 0.55)",
+    };
+  }
+  return { blur: 0, color: "transparent" };
+}
+
 /** Computes the warped dome field shape and reveal order. */
 export function domeField(
   px: number,
