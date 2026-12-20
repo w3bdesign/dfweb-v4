@@ -21338,150 +21338,6 @@ vitest.setup.ts
 189: });
 ````
 
-## File: src/components/Animations/utils/MatrixDome.utils.ts
-````typescript
-  1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
-  2: export const MATRIX_GLYPHS =
-  3:   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFZ:."=*+-<>¦|'.split(
-  4:     "",
-  5:   );
-  6: export interface RainColumn {
-  7:   on: boolean;
-  8:   speed: number;
-  9:   off: number;
- 10:   len: number;
- 11: }
- 12: export interface WorldPoint {
- 13:   x: number;
- 14:   y: number;
- 15:   t: number;
- 16: }
- 17: export const clamp = (v: number, a: number, b: number): number =>
- 18:   Math.min(b, Math.max(a, v));
- 19: export const smooth = (t: number): number => t * t * (3 - 2 * t);
- 20: /** Deterministic hash in [0, 1). */
- 21: export const hash = (a: number, b: number, c = 0): number => {
- 22:   const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
- 23:   return (x - Math.floor(x)) % 1;
- 24: };
- 25: export const pick = (arr: string[], h: number): string =>
- 26:   arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
- 27: export const noise = (x: number, y: number): number =>
- 28:   0.5 +
- 29:   0.25 *
- 30:     (Math.sin(x * 1.7 + Math.sin(y * 1.3 + 1.1)) + Math.cos(y * 1.1 - x * 0.6));
- 31: /** Maps intensity [0, 1] to dark green -> #00ff41 -> pale highlight. */
- 32: export function matrixColour(intensity: number, alphaScale = 1): string {
- 33:   const hi = clamp((intensity - 0.82) / 0.18, 0, 1);
- 34:   const r = Math.round(190 * hi * hi);
- 35:   const g = Math.round(40 + 215 * intensity);
- 36:   const b = Math.round(150 * hi * hi + 8 * intensity);
- 37:   const alpha = clamp((0.14 + intensity * 0.86) * alphaScale, 0, 1);
- 38:   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
- 39: }
- 40: /** Computes the warped dome field shape and reveal order. */
- 41: export function domeField(
- 42:   px: number,
- 43:   py: number,
- 44:   t: number,
- 45:   aspect: number,
- 46: ): { shape: number; order: number } {
- 47:   const qx0 = px / 2.1;
- 48:   const qy0 = py / 2.1;
- 49:   const wx = noise(qx0 * 1.6 + t * 0.09, qy0 * 1.6 - t * 0.07) - 0.5;
- 50:   const wy = noise(qx0 * 1.6 + 4.3 - t * 0.05, qy0 * 1.6 + t * 0.06) - 0.5;
- 51:   const qx = qx0 + wx * 0.09;
- 52:   const qy = qy0 + wy * 0.09;
- 53:   const wide = Math.max(aspect, 0.9);
- 54:   const cx = 0.05 * Math.sin(t * 0.45) * wide;
- 55:   const cy = -0.7;
- 56:   const rx = 0.82 * wide;
- 57:   const ry = 0.64 * (1 + 0.04 * Math.sin(t * 0.8));
- 58:   const dx = (qx - cx) / rx;
- 59:   const dy = (qy - cy) / ry;
- 60:   const d = Math.hypot(dx, dy);
- 61:   const shape = clamp(Math.pow(clamp(1 - d, 0, 1), 0.615) * 1.35, 0, 1);
- 62:   const order = clamp((d - 0.2) * 1.3, 0, 1);
- 63:   return { shape, order };
- 64: }
- 65: export function createRainColumns(cols: number): RainColumn[] {
- 66:   return Array.from({ length: cols }, (_, c) => ({
- 67:     on: hash(c, 3.3) < 0.6,
- 68:     speed: 3.5 + hash(c, 7.1) * 8,
- 69:     off: -hash(c, 1.9) * 18,
- 70:     len: 6 + Math.floor(hash(c, 5.5) * 18),
- 71:   }));
- 72: }
- 73: export function computeRainIntensity(
- 74:   rainCol: RainColumn,
- 75:   row: number,
- 76:   rows: number,
- 77:   t: number,
- 78:   intro: number,
- 79: ): number {
- 80:   if (!rainCol.on || intro <= 0.02) return 0;
- 81:   const rawHead = rainCol.off + rainCol.speed * t;
- 82:   if (rawHead < 0) return 0;
- 83:   const span = rows + rainCol.len + 10;
- 84:   const head = rawHead % span;
- 85:   const d = head - row;
- 86:   const dd = d < 0 ? d + span : d;
- 87:   if (dd >= rainCol.len) return 0;
- 88:   return dd < 1 ? 1 : Math.pow(1 - dd / rainCol.len, 1.6) * 0.62 * intro;
- 89: }
- 90: export function computeClickScramble(
- 91:   clicks: WorldPoint[],
- 92:   px: number,
- 93:   py: number,
- 94:   t: number,
- 95: ): number {
- 96:   let sc = 0;
- 97:   for (const k of clicks) {
- 98:     const age = t - k.t;
- 99:     const dist = Math.hypot(px - k.x, py - k.y);
-100:     sc = Math.max(
-101:       sc,
-102:       0.45 * Math.exp(-(((dist - age * 0.85) / 0.05) ** 2)) * (1 - age / 1.4),
-103:     );
-104:   }
-105:   return sc;
-106: }
-107: export function resolveCellGlyph(params: {
-108:   c: number;
-109:   r: number;
-110:   t: number;
-111:   shapeI: number;
-112:   rainI: number;
-113:   sc: number;
-114:   glyphTick: number;
-115:   scrambleTick: number;
-116: }): { ch: string; bright: number } | null {
-117:   const { c, r, t, shapeI, rainI, sc, glyphTick, scrambleTick } = params;
-118:   const intensity = Math.max(shapeI * 0.95, rainI);
-119:   if (intensity < 0.035 && sc < 0.05) return null;
-120:   if (sc > 0.05 && hash(c, r, scrambleTick) < sc * 0.9) {
-121:     return {
-122:       ch: pick(MATRIX_GLYPHS, hash(c * 1.7, r * 2.3, scrambleTick)),
-123:       bright: Math.max(intensity, 0.25 + 0.45 * sc),
-124:     };
-125:   }
-126:   if (rainI > shapeI * 0.95 && rainI > 0.05) {
-127:     return {
-128:       ch: pick(MATRIX_GLYPHS, hash(c, r, Math.floor(t * 12))),
-129:       bright: intensity,
-130:     };
-131:   }
-132:   const wob = shapeI > 0.04 ? (hash(c, r, glyphTick) - 0.5) * 0.22 : 0;
-133:   const idx = clamp(
-134:     Math.round(clamp(shapeI + wob, 0, 1) * (RAMP.length - 1)),
-135:     0,
-136:     RAMP.length - 1,
-137:   );
-138:   const ch = RAMP[idx];
-139:   return ch === " " ? null : { ch, bright: intensity };
-140: }
-````
-
 ## File: src/components/Animations/MatrixCursor.component.tsx
 ````typescript
   1: "use client";
@@ -21994,6 +21850,167 @@ vitest.setup.ts
 64:           format: table
 ````
 
+## File: src/components/Animations/utils/MatrixDome.utils.ts
+````typescript
+  1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
+  2: export const MATRIX_GLYPHS =
+  3:   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFZ:."=*+-<>¦|'.split(
+  4:     "",
+  5:   );
+  6: export interface RainColumn {
+  7:   on: boolean;
+  8:   speed: number;
+  9:   off: number;
+ 10:   len: number;
+ 11: }
+ 12: export interface WorldPoint {
+ 13:   x: number;
+ 14:   y: number;
+ 15:   t: number;
+ 16: }
+ 17: export const clamp = (v: number, a: number, b: number): number =>
+ 18:   Math.min(b, Math.max(a, v));
+ 19: export const smooth = (t: number): number => t * t * (3 - 2 * t);
+ 20: /** Deterministic hash in [0, 1). */
+ 21: export const hash = (a: number, b: number, c = 0): number => {
+ 22:   const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+ 23:   return (x - Math.floor(x)) % 1;
+ 24: };
+ 25: export const pick = (arr: string[], h: number): string =>
+ 26:   arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
+ 27: export const noise = (x: number, y: number): number =>
+ 28:   0.5 +
+ 29:   0.25 *
+ 30:     (Math.sin(x * 1.7 + Math.sin(y * 1.3 + 1.1)) + Math.cos(y * 1.1 - x * 0.6));
+ 31: /** Maps intensity [0, 1] to dark green -> #00ff41 -> pale highlight. */
+ 32: export function matrixColour(intensity: number, alphaScale = 1): string {
+ 33:   const hi = clamp((intensity - 0.82) / 0.18, 0, 1);
+ 34:   const r = Math.round(190 * hi * hi);
+ 35:   const g = Math.round(40 + 215 * intensity);
+ 36:   const b = Math.round(150 * hi * hi + 8 * intensity);
+ 37:   const alpha = clamp((0.14 + intensity * 0.86) * alphaScale, 0, 1);
+ 38:   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+ 39: }
+ 40: /** Computes CRT phosphor glow parameters for a glyph based on its brightness. */
+ 41: export function computeGlyphGlow(bright: number): {
+ 42:   blur: number;
+ 43:   color: string;
+ 44: } {
+ 45:   if (bright > 0.9) {
+ 46:     return { blur: 14, color: "rgba(200, 255, 215, 0.95)" };
+ 47:   }
+ 48:   if (bright > 0.35) {
+ 49:     const t = clamp((bright - 0.35) / 0.55, 0, 1);
+ 50:     return {
+ 51:       blur: Math.round((2 + t * 6) * 10) / 10,
+ 52:       color: "rgba(0, 255, 65, 0.55)",
+ 53:     };
+ 54:   }
+ 55:   return { blur: 0, color: "transparent" };
+ 56: }
+ 57: /** Computes the warped dome field shape and reveal order. */
+ 58: export function domeField(
+ 59:   px: number,
+ 60:   py: number,
+ 61:   t: number,
+ 62:   aspect: number,
+ 63: ): { shape: number; order: number } {
+ 64:   const qx0 = px / 2.1;
+ 65:   const qy0 = py / 2.1;
+ 66:   const wx = noise(qx0 * 1.6 + t * 0.09, qy0 * 1.6 - t * 0.07) - 0.5;
+ 67:   const wy = noise(qx0 * 1.6 + 4.3 - t * 0.05, qy0 * 1.6 + t * 0.06) - 0.5;
+ 68:   const qx = qx0 + wx * 0.09;
+ 69:   const qy = qy0 + wy * 0.09;
+ 70:   const wide = Math.max(aspect, 0.9);
+ 71:   const cx = 0.05 * Math.sin(t * 0.45) * wide;
+ 72:   const cy = -0.7;
+ 73:   const rx = 0.82 * wide;
+ 74:   const ry = 0.64 * (1 + 0.04 * Math.sin(t * 0.8));
+ 75:   const dx = (qx - cx) / rx;
+ 76:   const dy = (qy - cy) / ry;
+ 77:   const d = Math.hypot(dx, dy);
+ 78:   const shape = clamp(Math.pow(clamp(1 - d, 0, 1), 0.615) * 1.35, 0, 1);
+ 79:   const order = clamp((d - 0.2) * 1.3, 0, 1);
+ 80:   return { shape, order };
+ 81: }
+ 82: export function createRainColumns(cols: number): RainColumn[] {
+ 83:   return Array.from({ length: cols }, (_, c) => ({
+ 84:     on: hash(c, 3.3) < 0.6,
+ 85:     speed: 3.5 + hash(c, 7.1) * 8,
+ 86:     off: -hash(c, 1.9) * 18,
+ 87:     len: 6 + Math.floor(hash(c, 5.5) * 18),
+ 88:   }));
+ 89: }
+ 90: export function computeRainIntensity(
+ 91:   rainCol: RainColumn,
+ 92:   row: number,
+ 93:   rows: number,
+ 94:   t: number,
+ 95:   intro: number,
+ 96: ): number {
+ 97:   if (!rainCol.on || intro <= 0.02) return 0;
+ 98:   const rawHead = rainCol.off + rainCol.speed * t;
+ 99:   if (rawHead < 0) return 0;
+100:   const span = rows + rainCol.len + 10;
+101:   const head = rawHead % span;
+102:   const d = head - row;
+103:   const dd = d < 0 ? d + span : d;
+104:   if (dd >= rainCol.len) return 0;
+105:   return dd < 1 ? 1 : Math.pow(1 - dd / rainCol.len, 1.6) * 0.62 * intro;
+106: }
+107: export function computeClickScramble(
+108:   clicks: WorldPoint[],
+109:   px: number,
+110:   py: number,
+111:   t: number,
+112: ): number {
+113:   let sc = 0;
+114:   for (const k of clicks) {
+115:     const age = t - k.t;
+116:     const dist = Math.hypot(px - k.x, py - k.y);
+117:     sc = Math.max(
+118:       sc,
+119:       0.45 * Math.exp(-(((dist - age * 0.85) / 0.05) ** 2)) * (1 - age / 1.4),
+120:     );
+121:   }
+122:   return sc;
+123: }
+124: export function resolveCellGlyph(params: {
+125:   c: number;
+126:   r: number;
+127:   t: number;
+128:   shapeI: number;
+129:   rainI: number;
+130:   sc: number;
+131:   glyphTick: number;
+132:   scrambleTick: number;
+133: }): { ch: string; bright: number } | null {
+134:   const { c, r, t, shapeI, rainI, sc, glyphTick, scrambleTick } = params;
+135:   const intensity = Math.max(shapeI * 0.95, rainI);
+136:   if (intensity < 0.035 && sc < 0.05) return null;
+137:   if (sc > 0.05 && hash(c, r, scrambleTick) < sc * 0.9) {
+138:     return {
+139:       ch: pick(MATRIX_GLYPHS, hash(c * 1.7, r * 2.3, scrambleTick)),
+140:       bright: Math.max(intensity, 0.25 + 0.45 * sc),
+141:     };
+142:   }
+143:   if (rainI > shapeI * 0.95 && rainI > 0.05) {
+144:     return {
+145:       ch: pick(MATRIX_GLYPHS, hash(c, r, Math.floor(t * 12))),
+146:       bright: intensity,
+147:     };
+148:   }
+149:   const wob = shapeI > 0.04 ? (hash(c, r, glyphTick) - 0.5) * 0.22 : 0;
+150:   const idx = clamp(
+151:     Math.round(clamp(shapeI + wob, 0, 1) * (RAMP.length - 1)),
+152:     0,
+153:     RAMP.length - 1,
+154:   );
+155:   const ch = RAMP[idx];
+156:   return ch === " " ? null : { ch, bright: intensity };
+157: }
+````
+
 ## File: src/components/UI/ImageModal.component.tsx
 ````typescript
   1: "use client";
@@ -22279,156 +22296,171 @@ vitest.setup.ts
   4:   RAMP,
   5:   clamp,
   6:   computeClickScramble,
-  7:   computeRainIntensity,
-  8:   createRainColumns,
-  9:   domeField,
- 10:   hash,
- 11:   matrixColour,
- 12:   noise,
- 13:   pick,
- 14:   resolveCellGlyph,
- 15:   smooth,
- 16: } from "@/components/Animations/utils/MatrixDome.utils";
- 17: describe("MatrixDome.utils", () => {
- 18:   it("clamps values within bounds", () => {
- 19:     // Arrange
- 20:     const low = -5;
- 21:     const mid = 3;
- 22:     const high = 15;
- 23:     // Act
- 24:     const lowResult = clamp(low, 0, 10);
- 25:     const midResult = clamp(mid, 0, 10);
- 26:     const highResult = clamp(high, 0, 10);
- 27:     // Assert
- 28:     expect(lowResult).toBe(0);
- 29:     expect(midResult).toBe(3);
- 30:     expect(highResult).toBe(10);
- 31:   });
- 32:   it("computes smoothstep interpolation", () => {
- 33:     // Arrange
- 34:     const edges = [0, 0.5, 1];
- 35:     // Act
- 36:     const results = edges.map(smooth);
- 37:     // Assert
- 38:     expect(results).toEqual([0, 0.5, 1]);
- 39:   });
- 40:   it("produces deterministic hash values in [0, 1)", () => {
- 41:     // Arrange
- 42:     const a = 4;
- 43:     const b = 9;
- 44:     // Act
- 45:     const first = hash(a, b);
- 46:     const second = hash(a, b);
- 47:     const withThird = hash(a, b, 2);
- 48:     // Assert
- 49:     expect(first).toBe(second);
- 50:     expect(first).toBeGreaterThanOrEqual(0);
- 51:     expect(first).toBeLessThan(1);
- 52:     expect(withThird).not.toBe(first);
- 53:   });
- 54:   it("picks an element from an array safely", () => {
- 55:     // Arrange
- 56:     const items = ["a", "b", "c"];
- 57:     // Act
- 58:     const start = pick(items, 0);
- 59:     const end = pick(items, 1);
- 60:     // Assert
- 61:     expect(start).toBe("a");
- 62:     expect(end).toBe("c");
- 63:   });
- 64:   it("computes bounded noise and domeField values", () => {
- 65:     // Arrange
- 66:     const px = 0.1;
- 67:     const py = -0.2;
- 68:     // Act
- 69:     const n = noise(px, py);
- 70:     const field = domeField(px, py, 1.5, 1.6);
- 71:     // Assert
- 72:     expect(n).toBeGreaterThanOrEqual(0);
- 73:     expect(n).toBeLessThanOrEqual(1);
- 74:     expect(field.shape).toBeGreaterThanOrEqual(0);
- 75:     expect(field.shape).toBeLessThanOrEqual(1);
- 76:     expect(field.order).toBeGreaterThanOrEqual(0);
- 77:     expect(field.order).toBeLessThanOrEqual(1);
- 78:   });
- 79:   it("formats matrixColour rgba strings across intensities", () => {
- 80:     // Arrange
- 81:     const dim = 0.2;
- 82:     const bright = 0.95;
- 83:     // Act
- 84:     const dimColor = matrixColour(dim);
- 85:     const brightColor = matrixColour(bright, 0.5);
- 86:     // Assert
- 87:     expect(dimColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
- 88:     expect(brightColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
- 89:     expect(RAMP.length).toBeGreaterThan(0);
- 90:     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
- 91:   });
- 92:   it("creates rain columns starting above the top edge", () => {
- 93:     // Arrange
- 94:     const cols = 10;
- 95:     // Act
- 96:     const columns = createRainColumns(cols);
- 97:     // Assert
- 98:     expect(columns).toHaveLength(cols);
- 99:     for (const col of columns) {
-100:       expect(typeof col.on).toBe("boolean");
-101:       expect(col.speed).toBeGreaterThan(0);
-102:       expect(col.off).toBeLessThanOrEqual(0);
-103:       expect(col.len).toBeGreaterThanOrEqual(6);
-104:     }
-105:   });
-106:   it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
-107:     // Arrange
-108:     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
-109:     const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
-110:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
-111:     // Act
-112:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
-113:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
-114:     const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
-115:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
-116:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
-117:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
-118:     // Assert
-119:     expect(inactive).toBe(0);
-120:     expect(earlyIntro).toBe(0);
-121:     expect(preEntry).toBe(0);
-122:     expect(head).toBe(1);
-123:     expect(tail).toBeGreaterThan(0);
-124:     expect(tail).toBeLessThan(1);
-125:     expect(outside).toBe(0);
-126:   });
-127:   it("computes click scramble intensity from active ripples", () => {
-128:     // Arrange
-129:     const clicks = [{ x: 0, y: 0, t: 1 }];
-130:     // Act
-131:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
-132:     const noClicks = computeClickScramble([], 0, 0, 1.5);
+  7:   computeGlyphGlow,
+  8:   computeRainIntensity,
+  9:   createRainColumns,
+ 10:   domeField,
+ 11:   hash,
+ 12:   matrixColour,
+ 13:   noise,
+ 14:   pick,
+ 15:   resolveCellGlyph,
+ 16:   smooth,
+ 17: } from "@/components/Animations/utils/MatrixDome.utils";
+ 18: describe("MatrixDome.utils", () => {
+ 19:   it("clamps values within bounds", () => {
+ 20:     // Arrange
+ 21:     const low = -5;
+ 22:     const mid = 3;
+ 23:     const high = 15;
+ 24:     // Act
+ 25:     const lowResult = clamp(low, 0, 10);
+ 26:     const midResult = clamp(mid, 0, 10);
+ 27:     const highResult = clamp(high, 0, 10);
+ 28:     // Assert
+ 29:     expect(lowResult).toBe(0);
+ 30:     expect(midResult).toBe(3);
+ 31:     expect(highResult).toBe(10);
+ 32:   });
+ 33:   it("computes smoothstep interpolation", () => {
+ 34:     // Arrange
+ 35:     const edges = [0, 0.5, 1];
+ 36:     // Act
+ 37:     const results = edges.map(smooth);
+ 38:     // Assert
+ 39:     expect(results).toEqual([0, 0.5, 1]);
+ 40:   });
+ 41:   it("produces deterministic hash values in [0, 1)", () => {
+ 42:     // Arrange
+ 43:     const a = 4;
+ 44:     const b = 9;
+ 45:     // Act
+ 46:     const first = hash(a, b);
+ 47:     const second = hash(a, b);
+ 48:     const withThird = hash(a, b, 2);
+ 49:     // Assert
+ 50:     expect(first).toBe(second);
+ 51:     expect(first).toBeGreaterThanOrEqual(0);
+ 52:     expect(first).toBeLessThan(1);
+ 53:     expect(withThird).not.toBe(first);
+ 54:   });
+ 55:   it("picks an element from an array safely", () => {
+ 56:     // Arrange
+ 57:     const items = ["a", "b", "c"];
+ 58:     // Act
+ 59:     const start = pick(items, 0);
+ 60:     const end = pick(items, 1);
+ 61:     // Assert
+ 62:     expect(start).toBe("a");
+ 63:     expect(end).toBe("c");
+ 64:   });
+ 65:   it("computes bounded noise and domeField values", () => {
+ 66:     // Arrange
+ 67:     const px = 0.1;
+ 68:     const py = -0.2;
+ 69:     // Act
+ 70:     const n = noise(px, py);
+ 71:     const field = domeField(px, py, 1.5, 1.6);
+ 72:     // Assert
+ 73:     expect(n).toBeGreaterThanOrEqual(0);
+ 74:     expect(n).toBeLessThanOrEqual(1);
+ 75:     expect(field.shape).toBeGreaterThanOrEqual(0);
+ 76:     expect(field.shape).toBeLessThanOrEqual(1);
+ 77:     expect(field.order).toBeGreaterThanOrEqual(0);
+ 78:     expect(field.order).toBeLessThanOrEqual(1);
+ 79:   });
+ 80:   it("formats matrixColour rgba strings across intensities", () => {
+ 81:     // Arrange
+ 82:     const dim = 0.2;
+ 83:     const bright = 0.95;
+ 84:     // Act
+ 85:     const dimColor = matrixColour(dim);
+ 86:     const brightColor = matrixColour(bright, 0.5);
+ 87:     // Assert
+ 88:     expect(dimColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
+ 89:     expect(brightColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
+ 90:     expect(RAMP.length).toBeGreaterThan(0);
+ 91:     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
+ 92:   });
+ 93:   it("computes phosphor glow for head, trail, and dim glyphs", () => {
+ 94:     // Arrange
+ 95:     const headBright = 1;
+ 96:     const trailBright = 0.6;
+ 97:     const dimBright = 0.2;
+ 98:     // Act
+ 99:     const headGlow = computeGlyphGlow(headBright);
+100:     const trailGlow = computeGlyphGlow(trailBright);
+101:     const dimGlow = computeGlyphGlow(dimBright);
+102:     // Assert
+103:     expect(headGlow.blur).toBeGreaterThan(trailGlow.blur);
+104:     expect(trailGlow.blur).toBeGreaterThan(0);
+105:     expect(dimGlow.blur).toBe(0);
+106:   });
+107:   it("creates rain columns starting above the top edge", () => {
+108:     // Arrange
+109:     const cols = 10;
+110:     // Act
+111:     const columns = createRainColumns(cols);
+112:     // Assert
+113:     expect(columns).toHaveLength(cols);
+114:     for (const col of columns) {
+115:       expect(typeof col.on).toBe("boolean");
+116:       expect(col.speed).toBeGreaterThan(0);
+117:       expect(col.off).toBeLessThanOrEqual(0);
+118:       expect(col.len).toBeGreaterThanOrEqual(6);
+119:     }
+120:   });
+121:   it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
+122:     // Arrange
+123:     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
+124:     const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
+125:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
+126:     // Act
+127:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
+128:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
+129:     const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
+130:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
+131:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
+132:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
 133:     // Assert
-134:     expect(onRing).toBeGreaterThan(0);
-135:     expect(noClicks).toBe(0);
-136:   });
-137:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
-138:     // Arrange
-139:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
-140:     // Act
-141:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
-142:     const scrambled = resolveCellGlyph({
-143:       ...base,
-144:       shapeI: 0.1,
-145:       rainI: 0,
-146:       sc: 10,
-147:     });
-148:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
-149:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
-150:     // Assert
-151:     expect(dim).toBeNull();
-152:     expect(scrambled).not.toBeNull();
-153:     expect(rain).not.toBeNull();
-154:     expect(dome).not.toBeNull();
-155:   });
-156: });
+134:     expect(inactive).toBe(0);
+135:     expect(earlyIntro).toBe(0);
+136:     expect(preEntry).toBe(0);
+137:     expect(head).toBe(1);
+138:     expect(tail).toBeGreaterThan(0);
+139:     expect(tail).toBeLessThan(1);
+140:     expect(outside).toBe(0);
+141:   });
+142:   it("computes click scramble intensity from active ripples", () => {
+143:     // Arrange
+144:     const clicks = [{ x: 0, y: 0, t: 1 }];
+145:     // Act
+146:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
+147:     const noClicks = computeClickScramble([], 0, 0, 1.5);
+148:     // Assert
+149:     expect(onRing).toBeGreaterThan(0);
+150:     expect(noClicks).toBe(0);
+151:   });
+152:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
+153:     // Arrange
+154:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
+155:     // Act
+156:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
+157:     const scrambled = resolveCellGlyph({
+158:       ...base,
+159:       shapeI: 0.1,
+160:       rainI: 0,
+161:       sc: 10,
+162:     });
+163:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
+164:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
+165:     // Assert
+166:     expect(dim).toBeNull();
+167:     expect(scrambled).not.toBeNull();
+168:     expect(rain).not.toBeNull();
+169:     expect(dome).not.toBeNull();
+170:   });
+171: });
 ````
 
 ## File: src/__tests__/UI/ImageModal.test.tsx
@@ -22551,165 +22583,167 @@ vitest.setup.ts
   4: import {
   5:   clamp,
   6:   computeClickScramble,
-  7:   computeRainIntensity,
-  8:   createRainColumns,
-  9:   domeField,
- 10:   matrixColour,
- 11:   resolveCellGlyph,
- 12:   smooth,
- 13:   type RainColumn,
- 14:   type WorldPoint,
- 15: } from "./utils/MatrixDome.utils";
- 16: interface MatrixDomeProps {
- 17:   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
- 18:   containerRef?: RefObject<HTMLElement | null>;
- 19:   /** Seconds the intro reveal takes. Default 2.8. */
- 20:   introSeconds?: number;
- 21: }
- 22: /**
- 23:  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
- 24:  * Respects prefers-reduced-motion by rendering a single static frame.
- 25:  */
- 26: const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
- 27:   const wrapperRef = useRef<HTMLDivElement>(null);
- 28:   const canvasRef = useRef<HTMLCanvasElement>(null);
- 29:   useEffect(() => {
- 30:     const wrapper = wrapperRef.current;
- 31:     const canvas = canvasRef.current;
- 32:     if (!wrapper || !canvas) return;
- 33:     const ctx = canvas.getContext("2d", { alpha: false });
- 34:     if (!ctx) return;
- 35:     const eventTarget = containerRef?.current ?? wrapper;
- 36:     const reduce = window.matchMedia(
- 37:       "(prefers-reduced-motion: reduce)",
- 38:     ).matches;
- 39:     const start = performance.now();
- 40:     let width = 1;
- 41:     let height = 1;
- 42:     let dpr = 1;
- 43:     let cell = 16;
- 44:     let cols = 1;
- 45:     let rows = 1;
- 46:     let aspect = 1;
- 47:     let rain: RainColumn[] = [];
- 48:     const clicks: WorldPoint[] = [];
- 49:     let raf = 0;
- 50:     const now = () => (performance.now() - start) / 1000;
- 51:     const drawCell = (
- 52:       c: number,
- 53:       r: number,
- 54:       t: number,
- 55:       intro: number,
- 56:       glyphTick: number,
- 57:       scrambleTick: number,
- 58:     ) => {
- 59:       const px = ((c + 0.5) / cols - 0.5) * aspect;
- 60:       const py = 0.5 - (r + 0.5) / rows;
- 61:       const f = domeField(px, py, t, aspect);
- 62:       const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
- 63:       const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
- 64:       const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
- 65:       const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
- 66:       const sc = computeClickScramble(clicks, px, py, t);
- 67:       const glyph = resolveCellGlyph({
- 68:         c,
- 69:         r,
- 70:         t,
- 71:         shapeI,
- 72:         rainI,
- 73:         sc,
- 74:         glyphTick,
- 75:         scrambleTick,
- 76:       });
- 77:       if (!glyph) return;
- 78:       ctx.shadowBlur = glyph.bright > 0.9 ? 10 : 0;
- 79:       ctx.fillStyle = matrixColour(glyph.bright);
- 80:       ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
- 81:     };
- 82:     const draw = (t: number) => {
- 83:       ctx.fillStyle = "#000";
- 84:       ctx.fillRect(0, 0, width, height);
- 85:       const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
- 86:       const glyphTick = Math.floor(t * 14);
- 87:       const scrambleTick = Math.floor(t * 22);
- 88:       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
- 89:       clicks.length = 0;
- 90:       clicks.push(...liveClicks);
- 91:       ctx.shadowColor = "#00ff41";
- 92:       for (let r = 0; r < rows; r++) {
- 93:         for (let c = 0; c < cols; c++) {
- 94:           drawCell(c, r, t, intro, glyphTick, scrambleTick);
- 95:         }
- 96:       }
- 97:       ctx.shadowBlur = 0;
- 98:     };
- 99:     const resize = () => {
-100:       const rect = wrapper.getBoundingClientRect();
-101:       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-102:       width = Math.max(1, Math.floor(rect.width));
-103:       height = Math.max(1, Math.floor(rect.height));
-104:       canvas.width = Math.floor(width * dpr);
-105:       canvas.height = Math.floor(height * dpr);
-106:       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-107:       cell = Math.round(clamp(height / 32, 16, 22));
-108:       cols = Math.ceil(width / cell);
-109:       rows = Math.ceil(height / cell);
-110:       aspect = width / height;
-111:       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
-112:       ctx.textAlign = "center";
-113:       ctx.textBaseline = "middle";
-114:       rain = createRainColumns(cols);
-115:       if (reduce) draw(introSeconds + 2);
-116:     };
-117:     const loop = () => {
-118:       draw(now());
-119:       raf = requestAnimationFrame(loop);
-120:     };
-121:     const toWorld = (e: PointerEvent): WorldPoint => {
-122:       const rect = wrapper.getBoundingClientRect();
-123:       const x = e.clientX - rect.left;
-124:       const y = e.clientY - rect.top;
-125:       return {
-126:         x: (x / rect.width - 0.5) * (rect.width / rect.height),
-127:         y: 0.5 - y / rect.height,
-128:         t: now(),
-129:       };
-130:     };
-131:     const onDown = (e: PointerEvent) => {
-132:       clicks.push(toWorld(e));
-133:     };
-134:     const ro = new ResizeObserver(() => resize());
-135:     ro.observe(wrapper);
-136:     eventTarget.addEventListener("pointerdown", onDown);
-137:     resize();
-138:     if (reduce) draw(introSeconds + 2);
-139:     else raf = requestAnimationFrame(loop);
-140:     return () => {
-141:       cancelAnimationFrame(raf);
-142:       ro.disconnect();
-143:       eventTarget.removeEventListener("pointerdown", onDown);
-144:     };
-145:   }, [containerRef, introSeconds]);
-146:   return (
-147:     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
-148:       <canvas
-149:         ref={canvasRef}
-150:         aria-hidden="true"
-151:         tabIndex={-1}
-152:         className="block w-full h-full opacity-65"
-153:       />
-154:       <div
-155:         aria-hidden="true"
-156:         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,0)_35%,rgba(0,0,0,0.85)_100%)]"
-157:       />
-158:       <div
-159:         aria-hidden="true"
-160:         className="pointer-events-none absolute inset-0 opacity-50 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0)_0_2px,rgba(0,0,0,0.35)_2px_3px)]"
-161:       />
-162:     </div>
-163:   );
-164: };
-165: export default MatrixDome;
+  7:   computeGlyphGlow,
+  8:   computeRainIntensity,
+  9:   createRainColumns,
+ 10:   domeField,
+ 11:   matrixColour,
+ 12:   resolveCellGlyph,
+ 13:   smooth,
+ 14:   type RainColumn,
+ 15:   type WorldPoint,
+ 16: } from "./utils/MatrixDome.utils";
+ 17: interface MatrixDomeProps {
+ 18:   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
+ 19:   containerRef?: RefObject<HTMLElement | null>;
+ 20:   /** Seconds the intro reveal takes. Default 2.8. */
+ 21:   introSeconds?: number;
+ 22: }
+ 23: /**
+ 24:  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
+ 25:  * Respects prefers-reduced-motion by rendering a single static frame.
+ 26:  */
+ 27: const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
+ 28:   const wrapperRef = useRef<HTMLDivElement>(null);
+ 29:   const canvasRef = useRef<HTMLCanvasElement>(null);
+ 30:   useEffect(() => {
+ 31:     const wrapper = wrapperRef.current;
+ 32:     const canvas = canvasRef.current;
+ 33:     if (!wrapper || !canvas) return;
+ 34:     const ctx = canvas.getContext("2d", { alpha: false });
+ 35:     if (!ctx) return;
+ 36:     const eventTarget = containerRef?.current ?? wrapper;
+ 37:     const reduce = window.matchMedia(
+ 38:       "(prefers-reduced-motion: reduce)",
+ 39:     ).matches;
+ 40:     const start = performance.now();
+ 41:     let width = 1;
+ 42:     let height = 1;
+ 43:     let dpr = 1;
+ 44:     let cell = 16;
+ 45:     let cols = 1;
+ 46:     let rows = 1;
+ 47:     let aspect = 1;
+ 48:     let rain: RainColumn[] = [];
+ 49:     const clicks: WorldPoint[] = [];
+ 50:     let raf = 0;
+ 51:     const now = () => (performance.now() - start) / 1000;
+ 52:     const drawCell = (
+ 53:       c: number,
+ 54:       r: number,
+ 55:       t: number,
+ 56:       intro: number,
+ 57:       glyphTick: number,
+ 58:       scrambleTick: number,
+ 59:     ) => {
+ 60:       const px = ((c + 0.5) / cols - 0.5) * aspect;
+ 61:       const py = 0.5 - (r + 0.5) / rows;
+ 62:       const f = domeField(px, py, t, aspect);
+ 63:       const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
+ 64:       const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
+ 65:       const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
+ 66:       const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
+ 67:       const sc = computeClickScramble(clicks, px, py, t);
+ 68:       const glyph = resolveCellGlyph({
+ 69:         c,
+ 70:         r,
+ 71:         t,
+ 72:         shapeI,
+ 73:         rainI,
+ 74:         sc,
+ 75:         glyphTick,
+ 76:         scrambleTick,
+ 77:       });
+ 78:       if (!glyph) return;
+ 79:       const glow = computeGlyphGlow(glyph.bright);
+ 80:       ctx.shadowBlur = glow.blur;
+ 81:       if (glow.blur > 0) ctx.shadowColor = glow.color;
+ 82:       ctx.fillStyle = matrixColour(glyph.bright);
+ 83:       ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
+ 84:     };
+ 85:     const draw = (t: number) => {
+ 86:       ctx.fillStyle = "#000";
+ 87:       ctx.fillRect(0, 0, width, height);
+ 88:       const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
+ 89:       const glyphTick = Math.floor(t * 14);
+ 90:       const scrambleTick = Math.floor(t * 22);
+ 91:       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
+ 92:       clicks.length = 0;
+ 93:       clicks.push(...liveClicks);
+ 94:       for (let r = 0; r < rows; r++) {
+ 95:         for (let c = 0; c < cols; c++) {
+ 96:           drawCell(c, r, t, intro, glyphTick, scrambleTick);
+ 97:         }
+ 98:       }
+ 99:       ctx.shadowBlur = 0;
+100:     };
+101:     const resize = () => {
+102:       const rect = wrapper.getBoundingClientRect();
+103:       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+104:       width = Math.max(1, Math.floor(rect.width));
+105:       height = Math.max(1, Math.floor(rect.height));
+106:       canvas.width = Math.floor(width * dpr);
+107:       canvas.height = Math.floor(height * dpr);
+108:       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+109:       cell = Math.round(clamp(height / 32, 16, 22));
+110:       cols = Math.ceil(width / cell);
+111:       rows = Math.ceil(height / cell);
+112:       aspect = width / height;
+113:       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
+114:       ctx.textAlign = "center";
+115:       ctx.textBaseline = "middle";
+116:       rain = createRainColumns(cols);
+117:       if (reduce) draw(introSeconds + 2);
+118:     };
+119:     const loop = () => {
+120:       draw(now());
+121:       raf = requestAnimationFrame(loop);
+122:     };
+123:     const toWorld = (e: PointerEvent): WorldPoint => {
+124:       const rect = wrapper.getBoundingClientRect();
+125:       const x = e.clientX - rect.left;
+126:       const y = e.clientY - rect.top;
+127:       return {
+128:         x: (x / rect.width - 0.5) * (rect.width / rect.height),
+129:         y: 0.5 - y / rect.height,
+130:         t: now(),
+131:       };
+132:     };
+133:     const onDown = (e: PointerEvent) => {
+134:       clicks.push(toWorld(e));
+135:     };
+136:     const ro = new ResizeObserver(() => resize());
+137:     ro.observe(wrapper);
+138:     eventTarget.addEventListener("pointerdown", onDown);
+139:     resize();
+140:     if (reduce) draw(introSeconds + 2);
+141:     else raf = requestAnimationFrame(loop);
+142:     return () => {
+143:       cancelAnimationFrame(raf);
+144:       ro.disconnect();
+145:       eventTarget.removeEventListener("pointerdown", onDown);
+146:     };
+147:   }, [containerRef, introSeconds]);
+148:   return (
+149:     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
+150:       <canvas
+151:         ref={canvasRef}
+152:         aria-hidden="true"
+153:         tabIndex={-1}
+154:         className="block w-full h-full opacity-65"
+155:       />
+156:       <div
+157:         aria-hidden="true"
+158:         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,0)_35%,rgba(0,0,0,0.85)_100%)]"
+159:       />
+160:       <div
+161:         aria-hidden="true"
+162:         className="pointer-events-none absolute inset-0 opacity-50 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0)_0_2px,rgba(0,0,0,0.35)_2px_3px)]"
+163:       />
+164:     </div>
+165:   );
+166: };
+167: export default MatrixDome;
 ````
 
 ## File: package.json
