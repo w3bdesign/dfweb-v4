@@ -151,7 +151,6 @@ const ImageModal: React.FC<ImageModalProps> = ({
             alt={alt}
             width={naturalWidth}
             height={naturalHeight}
-            quality={100}
             loading="eager"
             sizes="94vw"
             onLoad={() => setIsLoaded(true)}
