@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
-import type { Meta } from "@storybook/nextjs-vite";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, waitFor } from "storybook/test";
 import MatrixCursor from "@/components/Animations/MatrixCursor.component";
 
 import "@/app/cursor.css";
@@ -15,6 +16,7 @@ const DemoContainer = ({ children }: { children: React.ReactNode }) => {
   return (
     <div
       ref={heroRef}
+      data-testid="matrix-demo"
       className="min-h-[400px] bg-gray-900 p-8 rounded-lg relative overflow-hidden"
     >
       {children}
@@ -124,3 +126,37 @@ export const WithContent = () => (
     </div>
   </DemoContainer>
 );
+
+// Regression test: Storybook's Docs page (and page transitions in the app) wrap
+// the hero in a transformed element, which used to offset the cursor from the
+// pointer. The cursor must be drawn exactly under the pointer.
+export const InsideTransformedContainer: StoryObj = {
+  tags: ["ai-generated"],
+  render: () => (
+    <div style={{ transform: "translateZ(0)", margin: "48px" }}>
+      <DemoContainer>
+        <p className="text-gray-300">Cursor inside a transformed wrapper</p>
+      </DemoContainer>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const hero = canvas.getByTestId("matrix-demo");
+    const rect = hero.getBoundingClientRect();
+    const pointer = { clientX: rect.left + 100, clientY: rect.top + 80 };
+
+    hero.dispatchEvent(new MouseEvent("mouseenter"));
+    hero.dispatchEvent(new MouseEvent("mousemove", pointer));
+
+    await waitFor(() =>
+      expect(canvas.getByTestId("matrix-cursor")).toHaveClass("matrix-cursor"),
+    );
+    const layer = canvas.getByTestId("matrix-cursor");
+    const layerRect = layer.getBoundingClientRect();
+    const dot = getComputedStyle(layer, "::before");
+    const drawnX = layerRect.left + parseFloat(dot.left);
+    const drawnY = layerRect.top + parseFloat(dot.top);
+
+    await expect(Math.abs(drawnX - pointer.clientX)).toBeLessThan(1);
+    await expect(Math.abs(drawnY - pointer.clientY)).toBeLessThan(1);
+  },
+};

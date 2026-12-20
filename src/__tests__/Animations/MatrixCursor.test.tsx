@@ -79,6 +79,29 @@ describe("MatrixCursor", () => {
     );
   });
 
+  test("should position the cursor and trail relative to the hero, not the viewport", () => {
+    // Arrange
+    render(<TestWrapper />);
+    const heroSection = screen.getByTestId("hero-section");
+    vi.spyOn(heroSection, "getBoundingClientRect").mockReturnValue({
+      left: 120,
+      top: 240,
+    } as DOMRect);
+
+    // Act
+    fireEvent.mouseEnter(heroSection);
+    fireEvent.mouseMove(heroSection, { clientX: 200, clientY: 300 });
+    const cursor = screen.getByTestId("matrix-cursor");
+    const trail = screen.getByTestId("matrix-trail");
+
+    // Assert
+    expect(cursor.style.getPropertyValue("--cursor-x")).toBe("80px");
+    expect(cursor.style.getPropertyValue("--cursor-y")).toBe("60px");
+    expect(cursor.style.position).toBe("absolute");
+    expect(trail.style.left).toBe("80px");
+    expect(trail.style.top).toBe("60px");
+  });
+
   test("should add matrix-cursor class on mouseenter", () => {
     // Arrange
     render(<TestWrapper />);
