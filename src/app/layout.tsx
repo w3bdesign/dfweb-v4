@@ -64,7 +64,7 @@ export default async function RootLayout({
 
         <meta property="og:url" content="https://www.dfweb.no/" />
         <meta property="og:site_name" content="dfweb.no" />
-        <meta name="theme-color" content="#004014" />
+        <meta name="theme-color" content="#0b1120" />
       </head>
 
       <body
