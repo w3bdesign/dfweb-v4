@@ -4479,6 +4479,40 @@ vitest.shims.d.ts
 192: });
 ````
 
+## File: src/__tests__/Animations/animation-utils.test.ts
+````typescript
+ 1: import { createWillChangeHandlers } from "@/components/Animations/utils/animation-utils";
+ 2: describe("createWillChangeHandlers", () => {
+ 3:   it("sets will-change to opacity on start and back to auto on complete", () => {
+ 4:     // Arrange
+ 5:     const element = document.createElement("div");
+ 6:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
+ 7:       current: element,
+ 8:     });
+ 9:     // Act
+10:     onAnimationStart();
+11:     const duringAnimation = element.style.willChange;
+12:     onAnimationComplete();
+13:     // Assert
+14:     expect(duringAnimation).toBe("opacity");
+15:     expect(element.style.willChange).toBe("auto");
+16:   });
+17:   it("does nothing when the element has unmounted", () => {
+18:     // Arrange
+19:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
+20:       current: null,
+21:     });
+22:     // Act
+23:     const runHandlers = () => {
+24:       onAnimationStart();
+25:       onAnimationComplete();
+26:     };
+27:     // Assert
+28:     expect(runHandlers).not.toThrow();
+29:   });
+30: });
+````
+
 ## File: src/__tests__/Animations/FadeIn.test.tsx
 ````typescript
   1: import React from "react";
@@ -8586,89 +8620,6 @@ vitest.shims.d.ts
 182: }
 ````
 
-## File: src/app/layout.tsx
-````typescript
- 1: import type { Metadata } from "next";
- 2: import { JetBrains_Mono } from "next/font/google";
- 3: import { SpeedInsights } from "@vercel/speed-insights/next";
- 4: import "./globals.css";
- 5: import { getNavigation, getSettings } from "@/lib/sanity/content";
- 6: import LazyMotionProvider from "@/lib/framer/LazyMotionProvider";
- 7: import SkipLink from "@/components/UI/SkipLink.component";
- 8: import Header from "@/components/Layout/Header.component";
- 9: import Footer from "@/components/Layout/Footer.component";
-10: import StructuredData from "@/components/Layout/StructuredData.component";
-11: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
-12: const jetbrainsMono = JetBrains_Mono({
-13:   subsets: ["latin"],
-14:   display: "swap", // Prevent invisible text during font load (improves FCP)
-15:   preload: true, // Preload font to reduce request chain
-16: });
-17: export const metadata: Metadata = {
-18:   title: "Forside - Dfweb",
-19:   description: "Daniel Fjeldstad | Frontend Web Utvikler | Portefølje",
-20: };
-21: export default async function RootLayout({
-22:   children,
-23: }: Readonly<{
-24:   children: React.ReactNode;
-25: }>) {
-26:   const [navigation, settings] = await Promise.all([
-27:     getNavigation(),
-28:     getSettings(),
-29:   ]);
-30:   const footerCopyrightText = settings?.footerCopyrightText;
-31:   return (
-32:     <html lang="nb">
-33:       <head>
-34:         <meta
-35:           name="viewport"
-36:           content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
-37:         />
-38:         <link
-39:           rel="preconnect"
-40:           href="https://cdn.sanity.io"
-41:           crossOrigin="anonymous"
-42:         />
-43:         <link rel="dns-prefetch" href="https://cdn.sanity.io" />
-44:         <link rel="icon" href="/favicon.ico" />
-45:         <link rel="apple-touch-icon" href="/logo.png" />
-46:         <meta property="og:title" content="Daniel Fjeldstad" />
-47:         <meta name="author" content="Daniel Fjeldstad" />
-48:         <meta property="og:locale" content="nb_NO" />
-49:         <meta
-50:           property="og:description"
-51:           content="Daniel Fjeldstad | Frontend Web Utvikler | Portefølje"
-52:         />
-53:         <meta property="og:url" content="https://www.dfweb.no/" />
-54:         <meta property="og:site_name" content="dfweb.no" />
-55:         <meta name="theme-color" content="#004014" />
-56:       </head>
-57:       <body
-58:         className={`flex flex-col min-h-screen bg-slate-900 leading-relaxed text-slate-300/[0.9] antialiased ${jetbrainsMono.className}`}
-59:       >
-60:         <StructuredData />
-61:         <LazyMotionProvider>
-62:           <SkipLink />
-63:           <ErrorBoundary>
-64:             <div id="main-content" className="grow flex flex-col">
-65:               <Header navigation={navigation} />
-66:               <SpeedInsights />
-67:               <div className="grow">{children}</div>
-68:               <Footer
-69:                 footerCopyrightText={
-70:                   footerCopyrightText ?? "Copyright Daniel Fjeldstad"
-71:                 }
-72:               />
-73:             </div>
-74:           </ErrorBoundary>
-75:         </LazyMotionProvider>
-76:       </body>
-77:     </html>
-78:   );
-79: }
-````
-
 ## File: src/app/loading.tsx
 ````typescript
 1: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
@@ -8763,6 +8714,124 @@ vitest.shims.d.ts
 16:   easing?: [number, number, number, number];
 17:   children: ReactNode;
 18: }
+````
+
+## File: src/components/Animations/utils/animation-utils.ts
+````typescript
+ 1: import type { RefObject } from "react";
+ 2: /**
+ 3:  * Creates animation lifecycle handlers that manage `will-change` for performance.
+ 4:  * Sets `will-change: opacity` on start, resets to `auto` on complete.
+ 5:  */
+ 6: export function createWillChangeHandlers(
+ 7:   ref: RefObject<HTMLDivElement | null>,
+ 8: ) {
+ 9:   return {
+10:     onAnimationStart: () => {
+11:       if (ref.current) ref.current.style.willChange = "opacity";
+12:     },
+13:     onAnimationComplete: () => {
+14:       if (ref.current) ref.current.style.willChange = "auto";
+15:     },
+16:   };
+17: }
+````
+
+## File: src/components/Animations/FadeIn.component.tsx
+````typescript
+ 1: import * as m from "motion/react-m";
+ 2: import { ReactNode, useRef } from "react";
+ 3: import { createWillChangeHandlers } from "./utils/animation-utils";
+ 4: export interface FadeInProps {
+ 5:   children: ReactNode;
+ 6:   className?: string;
+ 7:   duration?: number;
+ 8:   delay?: number;
+ 9:   "data-testid"?: string;
+10: }
+11: /**
+12:  * Minimal fade-in animation component
+13:  * Only uses opacity for zero CLS impact
+14:  */
+15: const FadeIn = ({
+16:   children,
+17:   className = "",
+18:   duration = 1,
+19:   delay = 0,
+20:   "data-testid": dataTestId,
+21: }: FadeInProps) => {
+22:   const ref = useRef<HTMLDivElement>(null);
+23:   const { onAnimationStart, onAnimationComplete } =
+24:     createWillChangeHandlers(ref);
+25:   return (
+26:     <m.div
+27:       ref={ref}
+28:       className={className}
+29:       data-testid={dataTestId}
+30:       initial={{ opacity: 0 }}
+31:       animate={{ opacity: 1 }}
+32:       transition={{
+33:         duration,
+34:         delay,
+35:         ease: "easeOut",
+36:       }}
+37:       onAnimationStart={onAnimationStart}
+38:       onAnimationComplete={onAnimationComplete}
+39:     >
+40:       {children}
+41:     </m.div>
+42:   );
+43: };
+44: export default FadeIn;
+````
+
+## File: src/components/Animations/FadeInScroll.component.tsx
+````typescript
+ 1: "use client";
+ 2: import * as m from "motion/react-m";
+ 3: import { ReactNode, useRef } from "react";
+ 4: import { createWillChangeHandlers } from "./utils/animation-utils";
+ 5: export interface FadeInScrollProps {
+ 6:   children: ReactNode;
+ 7:   className?: string;
+ 8:   duration?: number;
+ 9:   viewAmount?: "some" | "all" | number;
+10:   "data-testid"?: string;
+11: }
+12: /**
+13:  * Minimal fade-in animation triggered on scroll
+14:  * Only uses opacity for zero CLS impact
+15:  */
+16: const FadeInScroll = ({
+17:   children,
+18:   className = "",
+19:   duration = 0.4,
+20:   viewAmount = 0.2,
+21:   "data-testid": dataTestId,
+22: }: FadeInScrollProps) => {
+23:   const ref = useRef<HTMLDivElement>(null);
+24:   const { onAnimationStart, onAnimationComplete } =
+25:     createWillChangeHandlers(ref);
+26:   return (
+27:     <m.div
+28:       ref={ref}
+29:       className={className}
+30:       data-testid={dataTestId}
+31:       initial={{ opacity: 0 }}
+32:       whileInView={{ opacity: 1 }}
+33:       viewport={{ once: true, amount: viewAmount }}
+34:       transition={{
+35:         duration,
+36:         ease: "easeOut",
+37:       }}
+38:       onAnimationStart={onAnimationStart}
+39:       onAnimationComplete={onAnimationComplete}
+40:     >
+41:       {children}
+42:     </m.div>
+43:   );
+44: };
+45: export default FadeInScroll;
 ````
 
 ## File: src/components/Animations/Grow.component.tsx
@@ -10083,6 +10152,31 @@ vitest.shims.d.ts
 11: }
 ````
 
+## File: src/components/UI/utils/InputField.utils.ts
+````typescript
+ 1: import type { FieldValues, Path, RegisterOptions } from "react-hook-form";
+ 2: /**
+ 3:  * Creates register options for react-hook-form
+ 4:  * @template T - Type extending FieldValues
+ 5:  * @param {boolean} [isRequired] - Whether the field is required
+ 6:  * @param {RegExp} [inputPattern] - Regular expression pattern for input validation
+ 7:  * @param {string} [title] - Title for the input field
+ 8:  * @returns {RegisterOptions<T, Path<T>>} Register options object
+ 9:  */
+10: export function createRegisterOptions<T extends FieldValues>(
+11:   isRequired?: boolean,
+12:   inputPattern?: RegExp,
+13:   title?: string,
+14: ): RegisterOptions<T, Path<T>> {
+15:   return {
+16:     required: isRequired ? "Dette feltet er påkrevd" : false,
+17:     ...(inputPattern
+18:       ? { pattern: { value: inputPattern, message: title ?? "Ugyldig format" } }
+19:       : {}),
+20:   };
+21: }
+````
+
 ## File: src/components/UI/Button.component.tsx
 ````typescript
  1: import type { ElementType, ReactNode, MouseEventHandler } from "react";
@@ -10224,6 +10318,101 @@ vitest.shims.d.ts
 66:   );
 67: };
 68: export default ContentLoader;
+````
+
+## File: src/components/UI/InputField.component.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { UseFormRegister, FieldValues, Path } from "react-hook-form";
+ 3: import { createRegisterOptions } from "./utils/InputField.utils";
+ 4: interface InputProps<T extends FieldValues> {
+ 5:   readonly name: Path<T>;
+ 6:   readonly label: string;
+ 7:   readonly htmlFor: string;
+ 8:   readonly isRequired?: boolean;
+ 9:   readonly inputPattern?: RegExp;
+10:   readonly title?: string;
+11:   readonly type?: "input" | "textarea";
+12:   readonly register: UseFormRegister<T>;
+13:   readonly error?: string;
+14:   readonly autoComplete?: string;
+15:   readonly spellCheck?: boolean;
+16:   readonly inputMode?: "text" | "tel" | "email" | "numeric";
+17: }
+18: /**
+19:  * InputField component for rendering form inputs
+20:  * @template T - Type extending FieldValues
+21:  * @param {InputProps<T>} props - The props for the InputField component
+22:  * @returns {JSX.Element} The rendered InputField component
+23:  */
+24: function InputField<T extends FieldValues>({
+25:   name,
+26:   label,
+27:   inputPattern,
+28:   isRequired,
+29:   htmlFor,
+30:   title,
+31:   type = "input",
+32:   register,
+33:   error,
+34:   autoComplete,
+35:   spellCheck,
+36:   inputMode,
+37:   ...props
+38: }: InputProps<T>) {
+39:   const sharedClasses =
+40:     "peer block text-base md:text-xl w-64 p-2 bg-gray-800 text-slate-100 border-gray-500/50 border rounded-sm outline-hidden hover:border-gray-400 focus:border-[var(--matrix-dark)] placeholder-gray-300/0 transition duration-200 cursor-text";
+41:   const registerOptions = createRegisterOptions<T>(
+42:     isRequired,
+43:     inputPattern,
+44:     title,
+45:   );
+46:   return (
+47:     <div className="relative my-2 flex flex-col items-center">
+48:       <div className="relative">
+49:         {type === "input" ? (
+50:           <input
+51:             id={htmlFor}
+52:             type="text"
+53:             placeholder={label}
+54:             className={`${sharedClasses} ${error ? "border-red-500" : ""}`}
+55:             autoComplete={autoComplete}
+56:             spellCheck={spellCheck}
+57:             inputMode={inputMode}
+58:             {...register(name, {
+59:               ...registerOptions,
+60:               setValueAs: (v: string) => v?.trim(), // Trim whitespace
+61:             })}
+62:             {...props}
+63:           />
+64:         ) : (
+65:           <textarea
+66:             id={htmlFor}
+67:             placeholder={label}
+68:             className={`${sharedClasses} ${error ? "border-red-500" : ""}`}
+69:             spellCheck={spellCheck}
+70:             {...register(name, {
+71:               ...registerOptions,
+72:               setValueAs: (v: string) => v?.trim(), // Trim whitespace
+73:             })}
+74:             {...props}
+75:           ></textarea>
+76:         )}
+77:         <label
+78:           htmlFor={htmlFor}
+79:           className={`cursor-text absolute left-1 top-0 z-10 origin-[0] -translate-y-8 scale-75 transform bg-gray-800 px-2 text-slate-100 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-10 peer-focus:scale-75 peer-focus:px-2 peer-focus:bg-gray-800 ${
+80:             // Removed peer-focus:text-primary
+81:             type === "textarea" ? "peer-focus:-top-4" : ""
+82:           }`}
+83:         >
+84:           {label}
+85:         </label>
+86:       </div>
+87:       {error && <span className="text-red-500 text-sm mt-1">{error}</span>}
+88:     </div>
+89:   );
+90: }
+91: export default InputField;
 ````
 
 ## File: src/components/UI/PageHeader.component.tsx
@@ -13085,62 +13274,6 @@ vitest.shims.d.ts
 38:         created: 2026-12-05T00:00:00.000Z
 39:         expires: 2027-01-05T00:00:00.000Z
 40: patch: {}
-````
-
-## File: studio/package.json
-````json
- 1: {
- 2:   "name": "dfweb-v4",
- 3:   "private": true,
- 4:   "version": "1.0.5",
- 5:   "main": "package.json",
- 6:   "scripts": {
- 7:     "dev": "sanity dev",
- 8:     "start": "sanity start",
- 9:     "build": "sanity build",
-10:     "deploy": "sanity deploy",
-11:     "deploy-graphql": "sanity graphql deploy"
-12:   },
-13:   "keywords": [
-14:     "sanity"
-15:   ],
-16:   "dependencies": {
-17:     "react": "^19.3.1",
-18:     "react-dom": "^19.3.1",
-19:     "react-icons": "^5.7.0",
-20:     "sanity": "^6.28.2",
-21:     "styled-components": "^6.7.0"
-22:   },
-23:   "devDependencies": {
-24:     "@types/react": "^19.3.3",
-25:     "eslint": "^10.16.0",
-26:     "prettier": "^3.10.1",
-27:     "typescript": "^7.0.2"
-28:   },
-29:   "overrides": {
-30:     "tar": "8.1.0",
-31:     "adm-zip": ">=0.6.1",
-32:     "smol-toml": ">=1.9.1",
-33:     "brace-expansion": ">=5.1.2",
-34:     "dompurify": ">=3.5.1",
-35:     "esbuild": ">=0.28.2",
-36:     "uuid": ">=14.0.3",
-37:     "js-yaml": ">=5.5.0",
-38:     "nanoid": ">=6.0.2",
-39:     "postcss": ">=8.5.34",
-40:     "source-map-js": ">=1.3.0",
-41:     "undici": ">=8.14.0",
-42:     "vite": ">=8.4.1",
-43:     "ws": ">=8.23.1",
-44:     "minimatch": "11.0.10"
-45:   },
-46:   "prettier": {
-47:     "semi": false,
-48:     "printWidth": 100,
-49:     "bracketSpacing": false,
-50:     "singleQuote": true
-51:   }
-52: }
 ````
 
 ## File: studio/README.md
@@ -16943,40 +17076,6 @@ vitest.shims.d.ts
 23: export {};
 ````
 
-## File: src/__tests__/Animations/animation-utils.test.ts
-````typescript
- 1: import { createWillChangeHandlers } from "@/components/Animations/utils/animation-utils";
- 2: describe("createWillChangeHandlers", () => {
- 3:   it("sets will-change to opacity on start and back to auto on complete", () => {
- 4:     // Arrange
- 5:     const element = document.createElement("div");
- 6:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
- 7:       current: element,
- 8:     });
- 9:     // Act
-10:     onAnimationStart();
-11:     const duringAnimation = element.style.willChange;
-12:     onAnimationComplete();
-13:     // Assert
-14:     expect(duringAnimation).toBe("opacity");
-15:     expect(element.style.willChange).toBe("auto");
-16:   });
-17:   it("does nothing when the element has unmounted", () => {
-18:     // Arrange
-19:     const { onAnimationStart, onAnimationComplete } = createWillChangeHandlers({
-20:       current: null,
-21:     });
-22:     // Act
-23:     const runHandlers = () => {
-24:       onAnimationStart();
-25:       onAnimationComplete();
-26:     };
-27:     // Assert
-28:     expect(runHandlers).not.toThrow();
-29:   });
-30: });
-````
-
 ## File: src/__tests__/Animations/MatrixCursor.test.tsx
 ````typescript
   1: import type { MockedFunction } from "vitest";
@@ -17581,6 +17680,89 @@ vitest.shims.d.ts
 89: }
 ````
 
+## File: src/app/layout.tsx
+````typescript
+ 1: import type { Metadata } from "next";
+ 2: import { JetBrains_Mono } from "next/font/google";
+ 3: import { SpeedInsights } from "@vercel/speed-insights/next";
+ 4: import "./globals.css";
+ 5: import { getNavigation, getSettings } from "@/lib/sanity/content";
+ 6: import LazyMotionProvider from "@/lib/framer/LazyMotionProvider";
+ 7: import SkipLink from "@/components/UI/SkipLink.component";
+ 8: import Header from "@/components/Layout/Header.component";
+ 9: import Footer from "@/components/Layout/Footer.component";
+10: import StructuredData from "@/components/Layout/StructuredData.component";
+11: import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary.component";
+12: const jetbrainsMono = JetBrains_Mono({
+13:   subsets: ["latin"],
+14:   display: "swap", // Prevent invisible text during font load (improves FCP)
+15:   preload: true, // Preload font to reduce request chain
+16: });
+17: export const metadata: Metadata = {
+18:   title: "Forside - Dfweb",
+19:   description: "Daniel Fjeldstad | Frontend Web Utvikler | Portefølje",
+20: };
+21: export default async function RootLayout({
+22:   children,
+23: }: Readonly<{
+24:   children: React.ReactNode;
+25: }>) {
+26:   const [navigation, settings] = await Promise.all([
+27:     getNavigation(),
+28:     getSettings(),
+29:   ]);
+30:   const footerCopyrightText = settings?.footerCopyrightText;
+31:   return (
+32:     <html lang="nb">
+33:       <head>
+34:         <meta
+35:           name="viewport"
+36:           content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
+37:         />
+38:         <link
+39:           rel="preconnect"
+40:           href="https://cdn.sanity.io"
+41:           crossOrigin="anonymous"
+42:         />
+43:         <link rel="dns-prefetch" href="https://cdn.sanity.io" />
+44:         <link rel="icon" href="/favicon.ico" />
+45:         <link rel="apple-touch-icon" href="/logo.png" />
+46:         <meta property="og:title" content="Daniel Fjeldstad" />
+47:         <meta name="author" content="Daniel Fjeldstad" />
+48:         <meta property="og:locale" content="nb_NO" />
+49:         <meta
+50:           property="og:description"
+51:           content="Daniel Fjeldstad | Frontend Web Utvikler | Portefølje"
+52:         />
+53:         <meta property="og:url" content="https://www.dfweb.no/" />
+54:         <meta property="og:site_name" content="dfweb.no" />
+55:         <meta name="theme-color" content="#0b1120" />
+56:       </head>
+57:       <body
+58:         className={`flex flex-col min-h-screen bg-slate-900 leading-relaxed text-slate-300/[0.9] antialiased ${jetbrainsMono.className}`}
+59:       >
+60:         <StructuredData />
+61:         <LazyMotionProvider>
+62:           <SkipLink />
+63:           <ErrorBoundary>
+64:             <div id="main-content" className="grow flex flex-col">
+65:               <Header navigation={navigation} />
+66:               <SpeedInsights />
+67:               <div className="grow">{children}</div>
+68:               <Footer
+69:                 footerCopyrightText={
+70:                   footerCopyrightText ?? "Copyright Daniel Fjeldstad"
+71:                 }
+72:               />
+73:             </div>
+74:           </ErrorBoundary>
+75:         </LazyMotionProvider>
+76:       </body>
+77:     </html>
+78:   );
+79: }
+````
+
 ## File: src/app/not-found.tsx
 ````typescript
  1: import MatrixDome from "@/components/Animations/MatrixDome.component";
@@ -17598,122 +17780,187 @@ vitest.shims.d.ts
 13: }
 ````
 
-## File: src/components/Animations/utils/animation-utils.ts
+## File: src/components/Animations/MatrixCursor.component.tsx
 ````typescript
- 1: import type { RefObject } from "react";
- 2: /**
- 3:  * Creates animation lifecycle handlers that manage `will-change` for performance.
- 4:  * Sets `will-change: opacity` on start, resets to `auto` on complete.
- 5:  */
- 6: export function createWillChangeHandlers(
- 7:   ref: RefObject<HTMLDivElement | null>,
- 8: ) {
- 9:   return {
-10:     onAnimationStart: () => {
-11:       if (ref.current) ref.current.style.willChange = "opacity";
-12:     },
-13:     onAnimationComplete: () => {
-14:       if (ref.current) ref.current.style.willChange = "auto";
-15:     },
-16:   };
-17: }
-````
-
-## File: src/components/Animations/FadeIn.component.tsx
-````typescript
- 1: import * as m from "motion/react-m";
- 2: import { ReactNode, useRef } from "react";
- 3: import { createWillChangeHandlers } from "./utils/animation-utils";
- 4: export interface FadeInProps {
- 5:   children: ReactNode;
- 6:   className?: string;
- 7:   duration?: number;
- 8:   delay?: number;
- 9:   "data-testid"?: string;
-10: }
-11: /**
-12:  * Minimal fade-in animation component
-13:  * Only uses opacity for zero CLS impact
-14:  */
-15: const FadeIn = ({
-16:   children,
-17:   className = "",
-18:   duration = 1,
-19:   delay = 0,
-20:   "data-testid": dataTestId,
-21: }: FadeInProps) => {
-22:   const ref = useRef<HTMLDivElement>(null);
-23:   const { onAnimationStart, onAnimationComplete } =
-24:     createWillChangeHandlers(ref);
-25:   return (
-26:     <m.div
-27:       ref={ref}
-28:       className={className}
-29:       data-testid={dataTestId}
-30:       initial={{ opacity: 0 }}
-31:       animate={{ opacity: 1 }}
-32:       transition={{
-33:         duration,
-34:         delay,
-35:         ease: "easeOut",
-36:       }}
-37:       onAnimationStart={onAnimationStart}
-38:       onAnimationComplete={onAnimationComplete}
-39:     >
-40:       {children}
-41:     </m.div>
-42:   );
-43: };
-44: export default FadeIn;
-````
-
-## File: src/components/Animations/FadeInScroll.component.tsx
-````typescript
- 1: "use client";
- 2: import * as m from "motion/react-m";
- 3: import { ReactNode, useRef } from "react";
- 4: import { createWillChangeHandlers } from "./utils/animation-utils";
- 5: export interface FadeInScrollProps {
- 6:   children: ReactNode;
- 7:   className?: string;
- 8:   duration?: number;
- 9:   viewAmount?: "some" | "all" | number;
-10:   "data-testid"?: string;
-11: }
-12: /**
-13:  * Minimal fade-in animation triggered on scroll
-14:  * Only uses opacity for zero CLS impact
-15:  */
-16: const FadeInScroll = ({
-17:   children,
-18:   className = "",
-19:   duration = 0.4,
-20:   viewAmount = 0.2,
-21:   "data-testid": dataTestId,
-22: }: FadeInScrollProps) => {
-23:   const ref = useRef<HTMLDivElement>(null);
-24:   const { onAnimationStart, onAnimationComplete } =
-25:     createWillChangeHandlers(ref);
-26:   return (
-27:     <m.div
-28:       ref={ref}
-29:       className={className}
-30:       data-testid={dataTestId}
-31:       initial={{ opacity: 0 }}
-32:       whileInView={{ opacity: 1 }}
-33:       viewport={{ once: true, amount: viewAmount }}
-34:       transition={{
-35:         duration,
-36:         ease: "easeOut",
-37:       }}
-38:       onAnimationStart={onAnimationStart}
-39:       onAnimationComplete={onAnimationComplete}
-40:     >
-41:       {children}
-42:     </m.div>
-43:   );
-44: };
-45: export default FadeInScroll;
+  1: "use client";
+  2: import { useEffect, useReducer, RefObject, useCallback } from "react";
+  3: import { useMobile } from "@/hooks/useMobile";
+  4: import { MATRIX_GLYPHS } from "./utils/MatrixDome.utils";
+  5: interface MatrixCursorProps {
+  6:   heroRef: RefObject<HTMLElement | null>;
+  7: }
+  8: interface CursorStyles extends React.CSSProperties {
+  9:   "--cursor-x": string;
+ 10:   "--cursor-y": string;
+ 11: }
+ 12: interface MatrixTrail {
+ 13:   id: string;
+ 14:   x: number;
+ 15:   y: number;
+ 16:   char: string;
+ 17: }
+ 18: interface CursorState {
+ 19:   cursorPosition: { x: number; y: number };
+ 20:   isHovered: boolean;
+ 21:   trails: MatrixTrail[];
+ 22: }
+ 23: type CursorAction =
+ 24:   | { type: "MOUSE_MOVE"; x: number; y: number; trail?: MatrixTrail }
+ 25:   | { type: "MOUSE_ENTER" }
+ 26:   | { type: "MOUSE_LEAVE" }
+ 27:   | { type: "REMOVE_TRAIL"; trailId: string };
+ 28: const MAX_TRAILS = 20;
+ 29: const cursorReducer = (
+ 30:   state: CursorState,
+ 31:   action: CursorAction,
+ 32: ): CursorState => {
+ 33:   switch (action.type) {
+ 34:     case "MOUSE_MOVE": {
+ 35:       const newPosition = { x: action.x, y: action.y };
+ 36:       if (!action.trail) {
+ 37:         return { ...state, cursorPosition: newPosition };
+ 38:       }
+ 39:       const updatedTrails = [...state.trails, action.trail];
+ 40:       return {
+ 41:         ...state,
+ 42:         cursorPosition: newPosition,
+ 43:         trails:
+ 44:           updatedTrails.length > MAX_TRAILS
+ 45:             ? updatedTrails.slice(1)
+ 46:             : updatedTrails,
+ 47:       };
+ 48:     }
+ 49:     case "MOUSE_ENTER":
+ 50:       return { ...state, isHovered: true };
+ 51:     case "MOUSE_LEAVE":
+ 52:       return { ...state, isHovered: false, trails: [] };
+ 53:     case "REMOVE_TRAIL":
+ 54:       return {
+ 55:         ...state,
+ 56:         trails: state.trails.filter((trail) => trail.id !== action.trailId),
+ 57:       };
+ 58:   }
+ 59: };
+ 60: const initialState: CursorState = {
+ 61:   cursorPosition: { x: 0, y: 0 },
+ 62:   isHovered: false,
+ 63:   trails: [],
+ 64: };
+ 65: /**
+ 66:  * MatrixCursor component that renders a custom cursor with a matrix trail effect
+ 67:  * @param {MatrixCursorProps} props - The props for the MatrixCursor component
+ 68:  * @param {RefObject<HTMLElement | null>} props.heroRef - Reference to the hero section element
+ 69:  * @returns {JSX.Element | null} The rendered MatrixCursor component or null if heroRef is not available
+ 70:  */
+ 71: const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
+ 72:   const isMobile = useMobile(); // Pd528
+ 73:   const [state, dispatch] = useReducer(cursorReducer, initialState);
+ 74:   const getRandomChar = useCallback(() => {
+ 75:     const array = new Uint32Array(1);
+ 76:     crypto.getRandomValues(array);
+ 77:     const index = array[0]! % MATRIX_GLYPHS.length;
+ 78:     return MATRIX_GLYPHS[index] ?? MATRIX_GLYPHS[0] ?? "X";
+ 79:   }, []);
+ 80:   useEffect(() => {
+ 81:     const heroSection = heroRef.current;
+ 82:     if (!heroSection) return;
+ 83:     // Add cursor: none to the hero section when hovered
+ 84:     if (state.isHovered) {
+ 85:       heroSection.style.cursor = "none";
+ 86:     } else {
+ 87:       heroSection.style.cursor = "";
+ 88:     }
+ 89:     const handleMouseMove = (e: MouseEvent) => {
+ 90:       // Coordinates relative to the hero, not the viewport: the cursor layer is
+ 91:       // absolutely positioned inside it, so it stays under the pointer even when
+ 92:       // an ancestor has a transform (which breaks `position: fixed`).
+ 93:       const rect = heroSection.getBoundingClientRect();
+ 94:       const x = e.clientX - rect.left;
+ 95:       const y = e.clientY - rect.top;
+ 96:       const trail: MatrixTrail | undefined = state.isHovered
+ 97:         ? {
+ 98:             id: crypto.randomUUID(),
+ 99:             x,
+100:             y,
+101:             char: getRandomChar(),
+102:           }
+103:         : undefined;
+104:       dispatch({ type: "MOUSE_MOVE", x, y, trail });
+105:     };
+106:     const handleMouseEnter = () => {
+107:       dispatch({ type: "MOUSE_ENTER" });
+108:       heroSection.style.cursor = "none";
+109:     };
+110:     const handleMouseLeave = () => {
+111:       dispatch({ type: "MOUSE_LEAVE" });
+112:       heroSection.style.cursor = "";
+113:     };
+114:     heroSection.addEventListener("mousemove", handleMouseMove);
+115:     heroSection.addEventListener("mouseenter", handleMouseEnter);
+116:     heroSection.addEventListener("mouseleave", handleMouseLeave);
+117:     return () => {
+118:       heroSection.removeEventListener("mousemove", handleMouseMove);
+119:       heroSection.removeEventListener("mouseenter", handleMouseEnter);
+120:       heroSection.removeEventListener("mouseleave", handleMouseLeave);
+121:       heroSection.style.cursor = "";
+122:     };
+123:   }, [heroRef, state.isHovered, getRandomChar]);
+124:   const handleAnimationEnd = useCallback((trailId: string) => {
+125:     dispatch({ type: "REMOVE_TRAIL", trailId });
+126:   }, []);
+127:   if (!heroRef.current || isMobile) return null; // P6ecf
+128:   const cursorStyles: CursorStyles = {
+129:     position: "absolute",
+130:     top: 0,
+131:     left: 0,
+132:     width: "100%",
+133:     height: "100%",
+134:     pointerEvents: "none",
+135:     isolation: "isolate",
+136:     zIndex: 40,
+137:     "--cursor-x": `${state.cursorPosition.x}px`,
+138:     "--cursor-y": `${state.cursorPosition.y}px`,
+139:   };
+140:   return (
+141:     <div
+142:       data-testid="matrix-cursor"
+143:       className={state.isHovered ? "matrix-cursor" : ""}
+144:       style={cursorStyles}
+145:     >
+146:       {state.trails.map((trail) => (
+147:         <div
+148:           key={trail.id}
+149:           data-testid="matrix-trail"
+150:           className="matrix-trail"
+151:           style={{
+152:             position: "absolute",
+153:             left: `${trail.x}px`,
+154:             top: `${trail.y}px`,
+155:             zIndex: 2,
+156:             pointerEvents: "none",
+157:           }}
+158:           onAnimationEnd={() => handleAnimationEnd(trail.id)}
+159:         >
+160:           {trail.char}
+161:         </div>
+162:       ))}
+163:       {state.isHovered && (
+164:         <div
+165:           style={{
+166:             position: "absolute",
+167:             top: 0,
+168:             left: 0,
+169:             width: "100%",
+170:             height: "100%",
+171:             pointerEvents: "none",
+172:             zIndex: 1,
+173:           }}
+174:         />
+175:       )}
+176:     </div>
+177:   );
+178: };
+179: export default MatrixCursor;
 ````
 
 ## File: src/components/ErrorBoundary/ErrorFallback.component.tsx
@@ -17840,126 +18087,6 @@ vitest.shims.d.ts
 59:   );
 60: };
 61: export default Hamburger;
-````
-
-## File: src/components/UI/utils/InputField.utils.ts
-````typescript
- 1: import type { FieldValues, Path, RegisterOptions } from "react-hook-form";
- 2: /**
- 3:  * Creates register options for react-hook-form
- 4:  * @template T - Type extending FieldValues
- 5:  * @param {boolean} [isRequired] - Whether the field is required
- 6:  * @param {RegExp} [inputPattern] - Regular expression pattern for input validation
- 7:  * @param {string} [title] - Title for the input field
- 8:  * @returns {RegisterOptions<T, Path<T>>} Register options object
- 9:  */
-10: export function createRegisterOptions<T extends FieldValues>(
-11:   isRequired?: boolean,
-12:   inputPattern?: RegExp,
-13:   title?: string,
-14: ): RegisterOptions<T, Path<T>> {
-15:   return {
-16:     required: isRequired ? "Dette feltet er påkrevd" : false,
-17:     ...(inputPattern
-18:       ? { pattern: { value: inputPattern, message: title ?? "Ugyldig format" } }
-19:       : {}),
-20:   };
-21: }
-````
-
-## File: src/components/UI/InputField.component.tsx
-````typescript
- 1: import React from "react";
- 2: import { UseFormRegister, FieldValues, Path } from "react-hook-form";
- 3: import { createRegisterOptions } from "./utils/InputField.utils";
- 4: interface InputProps<T extends FieldValues> {
- 5:   readonly name: Path<T>;
- 6:   readonly label: string;
- 7:   readonly htmlFor: string;
- 8:   readonly isRequired?: boolean;
- 9:   readonly inputPattern?: RegExp;
-10:   readonly title?: string;
-11:   readonly type?: "input" | "textarea";
-12:   readonly register: UseFormRegister<T>;
-13:   readonly error?: string;
-14:   readonly autoComplete?: string;
-15:   readonly spellCheck?: boolean;
-16:   readonly inputMode?: "text" | "tel" | "email" | "numeric";
-17: }
-18: /**
-19:  * InputField component for rendering form inputs
-20:  * @template T - Type extending FieldValues
-21:  * @param {InputProps<T>} props - The props for the InputField component
-22:  * @returns {JSX.Element} The rendered InputField component
-23:  */
-24: function InputField<T extends FieldValues>({
-25:   name,
-26:   label,
-27:   inputPattern,
-28:   isRequired,
-29:   htmlFor,
-30:   title,
-31:   type = "input",
-32:   register,
-33:   error,
-34:   autoComplete,
-35:   spellCheck,
-36:   inputMode,
-37:   ...props
-38: }: InputProps<T>) {
-39:   const sharedClasses =
-40:     "peer block text-base md:text-xl w-64 p-2 bg-gray-800 text-slate-100 border-gray-500/50 border rounded-sm outline-hidden hover:border-gray-400 focus:border-[var(--matrix-dark)] placeholder-gray-300/0 transition duration-200 cursor-text";
-41:   const registerOptions = createRegisterOptions<T>(
-42:     isRequired,
-43:     inputPattern,
-44:     title,
-45:   );
-46:   return (
-47:     <div className="relative my-2 flex flex-col items-center">
-48:       <div className="relative">
-49:         {type === "input" ? (
-50:           <input
-51:             id={htmlFor}
-52:             type="text"
-53:             placeholder={label}
-54:             className={`${sharedClasses} ${error ? "border-red-500" : ""}`}
-55:             autoComplete={autoComplete}
-56:             spellCheck={spellCheck}
-57:             inputMode={inputMode}
-58:             {...register(name, {
-59:               ...registerOptions,
-60:               setValueAs: (v: string) => v?.trim(), // Trim whitespace
-61:             })}
-62:             {...props}
-63:           />
-64:         ) : (
-65:           <textarea
-66:             id={htmlFor}
-67:             placeholder={label}
-68:             className={`${sharedClasses} ${error ? "border-red-500" : ""}`}
-69:             spellCheck={spellCheck}
-70:             {...register(name, {
-71:               ...registerOptions,
-72:               setValueAs: (v: string) => v?.trim(), // Trim whitespace
-73:             })}
-74:             {...props}
-75:           ></textarea>
-76:         )}
-77:         <label
-78:           htmlFor={htmlFor}
-79:           className={`cursor-text absolute left-1 top-0 z-10 origin-[0] -translate-y-8 scale-75 transform bg-gray-800 px-2 text-slate-100 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-10 peer-focus:scale-75 peer-focus:px-2 peer-focus:bg-gray-800 ${
-80:             // Removed peer-focus:text-primary
-81:             type === "textarea" ? "peer-focus:-top-4" : ""
-82:           }`}
-83:         >
-84:           {label}
-85:         </label>
-86:       </div>
-87:       {error && <span className="text-red-500 text-sm mt-1">{error}</span>}
-88:     </div>
-89:   );
-90: }
-91: export default InputField;
 ````
 
 ## File: src/stories/components/Animations/FadeIn.stories.tsx
@@ -20834,6 +20961,181 @@ vitest.shims.d.ts
 41: });
 ````
 
+## File: src/__tests__/Animations/MatrixDome.utils.test.ts
+````typescript
+  1: import { describe, expect, it } from "vitest";
+  2: import {
+  3:   MATRIX_GLYPHS,
+  4:   RAMP,
+  5:   clamp,
+  6:   computeClickScramble,
+  7:   computeGlyphGlow,
+  8:   computeRainIntensity,
+  9:   createRainColumns,
+ 10:   domeField,
+ 11:   hash,
+ 12:   matrixColour,
+ 13:   noise,
+ 14:   pick,
+ 15:   resolveCellGlyph,
+ 16:   smooth,
+ 17: } from "@/components/Animations/utils/MatrixDome.utils";
+ 18: describe("MatrixDome.utils", () => {
+ 19:   it("clamps values within bounds", () => {
+ 20:     // Arrange
+ 21:     const low = -5;
+ 22:     const mid = 3;
+ 23:     const high = 15;
+ 24:     // Act
+ 25:     const lowResult = clamp(low, 0, 10);
+ 26:     const midResult = clamp(mid, 0, 10);
+ 27:     const highResult = clamp(high, 0, 10);
+ 28:     // Assert
+ 29:     expect(lowResult).toBe(0);
+ 30:     expect(midResult).toBe(3);
+ 31:     expect(highResult).toBe(10);
+ 32:   });
+ 33:   it("computes smoothstep interpolation", () => {
+ 34:     // Arrange
+ 35:     const edges = [0, 0.5, 1];
+ 36:     // Act
+ 37:     const results = edges.map(smooth);
+ 38:     // Assert
+ 39:     expect(results).toEqual([0, 0.5, 1]);
+ 40:   });
+ 41:   it("produces deterministic hash values in [0, 1)", () => {
+ 42:     // Arrange
+ 43:     const a = 4;
+ 44:     const b = 9;
+ 45:     // Act
+ 46:     const first = hash(a, b);
+ 47:     const second = hash(a, b);
+ 48:     const withThird = hash(a, b, 2);
+ 49:     // Assert
+ 50:     expect(first).toBe(second);
+ 51:     expect(first).toBeGreaterThanOrEqual(0);
+ 52:     expect(first).toBeLessThan(1);
+ 53:     expect(withThird).not.toBe(first);
+ 54:   });
+ 55:   it("picks an element from an array safely", () => {
+ 56:     // Arrange
+ 57:     const items = ["a", "b", "c"];
+ 58:     // Act
+ 59:     const start = pick(items, 0);
+ 60:     const end = pick(items, 1);
+ 61:     // Assert
+ 62:     expect(start).toBe("a");
+ 63:     expect(end).toBe("c");
+ 64:   });
+ 65:   it("computes bounded noise and domeField values", () => {
+ 66:     // Arrange
+ 67:     const px = 0.1;
+ 68:     const py = -0.2;
+ 69:     // Act
+ 70:     const n = noise(px, py);
+ 71:     const field = domeField(px, py, 1.5, 1.6);
+ 72:     // Assert
+ 73:     expect(n).toBeGreaterThanOrEqual(0);
+ 74:     expect(n).toBeLessThanOrEqual(1);
+ 75:     expect(field.shape).toBeGreaterThanOrEqual(0);
+ 76:     expect(field.shape).toBeLessThanOrEqual(1);
+ 77:     expect(field.order).toBeGreaterThanOrEqual(0);
+ 78:     expect(field.order).toBeLessThanOrEqual(1);
+ 79:   });
+ 80:   it("formats matrixColour rgba strings across intensities", () => {
+ 81:     // Arrange
+ 82:     const dim = 0.2;
+ 83:     const bright = 0.95;
+ 84:     // Act
+ 85:     const dimColor = matrixColour(dim);
+ 86:     const brightColor = matrixColour(bright, 0.5);
+ 87:     // Assert
+ 88:     expect(dimColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
+ 89:     expect(brightColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
+ 90:     expect(RAMP.length).toBeGreaterThan(0);
+ 91:     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
+ 92:   });
+ 93:   it("computes phosphor glow for head, trail, and dim glyphs", () => {
+ 94:     // Arrange
+ 95:     const headBright = 1;
+ 96:     const trailBright = 0.6;
+ 97:     const dimBright = 0.2;
+ 98:     // Act
+ 99:     const headGlow = computeGlyphGlow(headBright);
+100:     const trailGlow = computeGlyphGlow(trailBright);
+101:     const dimGlow = computeGlyphGlow(dimBright);
+102:     // Assert
+103:     expect(headGlow.blur).toBeGreaterThan(trailGlow.blur);
+104:     expect(trailGlow.blur).toBeGreaterThan(0);
+105:     expect(dimGlow.blur).toBe(0);
+106:   });
+107:   it("creates rain columns starting above the top edge", () => {
+108:     // Arrange
+109:     const cols = 10;
+110:     // Act
+111:     const columns = createRainColumns(cols);
+112:     // Assert
+113:     expect(columns).toHaveLength(cols);
+114:     for (const col of columns) {
+115:       expect(typeof col.on).toBe("boolean");
+116:       expect(col.speed).toBeGreaterThan(0);
+117:       expect(col.off).toBeLessThanOrEqual(0);
+118:       expect(col.len).toBeGreaterThanOrEqual(6);
+119:     }
+120:   });
+121:   it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
+122:     // Arrange
+123:     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
+124:     const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
+125:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
+126:     // Act
+127:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
+128:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
+129:     const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
+130:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
+131:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
+132:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
+133:     // Assert
+134:     expect(inactive).toBe(0);
+135:     expect(earlyIntro).toBe(0);
+136:     expect(preEntry).toBe(0);
+137:     expect(head).toBe(1);
+138:     expect(tail).toBeGreaterThan(0);
+139:     expect(tail).toBeLessThan(1);
+140:     expect(outside).toBe(0);
+141:   });
+142:   it("computes click scramble intensity from active ripples", () => {
+143:     // Arrange
+144:     const clicks = [{ x: 0, y: 0, t: 1 }];
+145:     // Act
+146:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
+147:     const noClicks = computeClickScramble([], 0, 0, 1.5);
+148:     // Assert
+149:     expect(onRing).toBeGreaterThan(0);
+150:     expect(noClicks).toBe(0);
+151:   });
+152:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
+153:     // Arrange
+154:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
+155:     // Act
+156:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
+157:     const scrambled = resolveCellGlyph({
+158:       ...base,
+159:       shapeI: 0.1,
+160:       rainI: 0,
+161:       sc: 10,
+162:     });
+163:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
+164:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
+165:     // Assert
+166:     expect(dim).toBeNull();
+167:     expect(scrambled).not.toBeNull();
+168:     expect(rain).not.toBeNull();
+169:     expect(dome).not.toBeNull();
+170:   });
+171: });
+````
+
 ## File: src/__tests__/Prosjekter/ProsjektCard.test.tsx
 ````typescript
   1: import React from "react";
@@ -21095,255 +21397,6 @@ vitest.shims.d.ts
 35: }
 ````
 
-## File: src/components/ErrorBoundary/RouteError.component.tsx
-````typescript
- 1: "use client";
- 2: import { useEffect } from "react";
- 3: interface RouteErrorProps {
- 4:   readonly error: Error & { digest?: string };
- 5:   readonly reset: () => void;
- 6:   readonly description: string;
- 7: }
- 8: /**
- 9:  * Shared error UI for Next.js route segment `error.tsx` files.
-10:  * Logs the error, shows a description and the error message, and offers a retry.
-11:  * @param {RouteErrorProps} props - The error, the reset callback and the description
-12:  * @returns {JSX.Element} The rendered error state
-13:  */
-14: const RouteError = ({ error, reset, description }: RouteErrorProps) => {
-15:   useEffect(() => {
-16:     console.error(error);
-17:   }, [error]);
-18:   return (
-19:     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-20:       <div className="text-center space-y-4 max-w-md">
-21:         <h2 className="text-2xl font-bold text-red-400">Noe gikk galt</h2>
-22:         <p className="text-gray-300">{description}</p>
-23:         {error.message && (
-24:           <p className="text-sm text-gray-400 font-mono bg-slate-800 p-3 rounded">
-25:             {error.message}
-26:           </p>
-27:         )}
-28:         <button
-29:           type="button"
-30:           onClick={reset}
-31:           className="px-6 py-3 bg-matrix-dark hover:bg-matrix-dark/80 text-white rounded-sm transition-colors"
-32:         >
-33:           Prøv igjen
-34:         </button>
-35:       </div>
-36:     </main>
-37:   );
-38: };
-39: export default RouteError;
-````
-
-## File: src/stories/components/Layout/Hamburger.stories.tsx
-````typescript
- 1: import React, { useState } from "react";
- 2: import type { Meta } from "@storybook/nextjs-vite";
- 3: import Hamburger from "@/components/Layout/Hamburger.component";
- 4: export default {
- 5:   title: "Layout/Hamburger",
- 6:   component: Hamburger,
- 7: } as Meta;
- 8: // Default hamburger state
- 9: export const Default = () => (
-10:   <div className="bg-gray-800 p-4">
-11:     <Hamburger onClick={() => {}} animatetoX={false} />
-12:   </div>
-13: );
-14: // X state
-15: export const XState = () => (
-16:   <div className="bg-gray-800 p-4">
-17:     <Hamburger onClick={() => {}} animatetoX={true} />
-18:   </div>
-19: );
-20: // Interactive state
-21: export const Interactive = () => {
-22:   const [isOpen, setIsOpen] = useState(false);
-23:   return (
-24:     <div className="bg-gray-800 p-4">
-25:       <Hamburger onClick={() => setIsOpen(!isOpen)} animatetoX={isOpen} />
-26:       <p className="text-white text-sm mt-4">
-27:         Click the hamburger to toggle state
-28:       </p>
-29:     </div>
-30:   );
-31: };
-32: // On dark background
-33: export const OnDarkBackground = () => {
-34:   const [isOpen, setIsOpen] = useState(false);
-35:   return (
-36:     <div className="bg-gray-900 p-4">
-37:       <Hamburger onClick={() => setIsOpen(!isOpen)} animatetoX={isOpen} />
-38:     </div>
-39:   );
-40: };
-41: // On light background
-42: export const OnLightBackground = () => {
-43:   const [isOpen, setIsOpen] = useState(false);
-44:   return (
-45:     <div className="bg-gray-100 p-4">
-46:       <Hamburger
-47:         onClick={() => setIsOpen(!isOpen)}
-48:         animatetoX={isOpen}
-49:         color="dark"
-50:       />
-51:     </div>
-52:   );
-53: };
-````
-
-## File: pnpm-workspace.yaml
-````yaml
- 1: packages:
- 2:   - "."
- 3: overrides:
- 4:   "@babel/core": ">=8.1.5"
- 5:   "brace-expansion": "5.1.2"
- 6:   "js-yaml": ">=5.5.0"
- 7:   "sharp": ">=0.35.6"
- 8:   "adm-zip": ">=0.6.1"
- 9:   "nanoid": ">=6.0.2"
-10:   "postcss": ">=8.5.34"
-11:   "react": "19.3.1"
-12:   "react-dom": "19.3.1"
-13:   "fast-uri": "4.2.4"
-14:   "browserslist": ">=4.29.6"
-15:   "undici": ">=8.14.0"
-16:   "dompurify": ">=3.5.1"
-17:   "source-map-js": ">=1.3.0"
-18:   "vite": ">=8.4.1"
-19:   "joi": ">=18.3.2"
-20:   "smol-toml": ">=1.9.1"
-21:   "proxy-addr": ">=2.0.8"
-22:   "tar": ">=8.0.2"
-23:   "cypress-axe>cypress:peer": "^16"
-24:   "eslint-plugin-import>eslint:peer": "^10"
-25:   "eslint-plugin-jsx-a11y>eslint:peer": "^10"
-26:   "eslint-plugin-react>eslint:peer": "^10"
-27: allowBuilds:
-28:   "@parcel/watcher": true
-29:   "@swc/core": true
-30:   cypress: true
-31:   esbuild: true
-32:   msw: true
-33:   puppeteer: true
-34:   sharp: true
-35:   unrs-resolver: true
-36: minimumReleaseAgeExclude:
-37:   - postcss@8.5.21
-38:   - wait-on@9.1.0
-39:   - eslint@10.8.1
-40:   - browserslist@4.28.9
-41:   - undici@8.10.2 || 8.12.4
-42:   - '@vercel/speed-insights@2.1.0'
-43:   - "@babel/code-frame@8.1.5"
-44:   - "@babel/compat-data@8.1.5"
-45:   - "@babel/core@8.1.5"
-46:   - "@babel/generator@8.1.5"
-47:   - "@babel/helper-compilation-targets@8.1.5"
-48:   - "@babel/helper-globals@8.1.5"
-49:   - "@babel/helper-string-parser@8.1.5"
-50:   - "@babel/helper-validator-identifier@8.1.5"
-51:   - "@babel/helper-validator-option@8.1.5"
-52:   - "@babel/helpers@8.1.5"
-53:   - "@babel/parser@8.1.5"
-54:   - "@babel/template@8.1.5"
-55:   - "@babel/traverse@8.1.5"
-56:   - "@babel/types@8.1.5"
-57:   - dompurify@3.5.1
-````
-
-## File: vitest.config.mts
-````typescript
- 1: import path from "node:path";
- 2: import react from "@vitejs/plugin-react";
- 3: import { configDefaults, defineConfig } from "vitest/config";
- 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
- 5: import { playwright } from "@vitest/browser-playwright";
- 6: 
- 7: const root = import.meta.dirname;
- 8: const fromRoot = (p: string) => path.resolve(root, p);
- 9: 
-10: export default defineConfig({
-11:   plugins: [react()],
-12:   resolve: {
-13:     // Specific entries come first, because the first match wins.
-14:     alias: [
-15:       {
-16:         find: /^@portabletext\/react$/,
-17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
-18:       },
-19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
-20:       {
-21:         find: /^server-only$/,
-22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
-23:       },
-24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
-25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
-26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
-27:     ],
-28:   },
-29:   test: {
-30:     coverage: {
-31:       provider: "v8",
-32:       // Components, API routes and structured data are covered by the test suite.
-33:       include: [
-34:         "src/components/**/*.{js,jsx,ts,tsx}",
-35:         "src/app/api/**/*.{js,ts}",
-36:         "src/lib/structuredData.ts",
-37:       ],
-38:       exclude: [
-39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
-40:         "src/components/Animations/types/**",
-41:       ],
-42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
-43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
-44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
-45:       thresholds: {
-46:         statements: 99,
-47:         branches: 91,
-48:         functions: 98,
-49:         lines: 99,
-50:       },
-51:     },
-52:     projects: [
-53:       {
-54:         extends: true,
-55:         test: {
-56:           environment: "jsdom",
-57:           globals: true,
-58:           setupFiles: ["./vitest.setup.ts"],
-59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
-60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
-61:         },
-62:       },
-63:       {
-64:         extends: true,
-65:         plugins: [
-66:           // The plugin will run tests for the stories defined in your Storybook config
-67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-68:           storybookTest({
-69:             configDir: path.join(import.meta.dirname, ".storybook"),
-70:           }),
-71:         ],
-72:         test: {
-73:           name: "storybook",
-74:           browser: {
-75:             enabled: true,
-76:             headless: true,
-77:             provider: playwright({}),
-78:             instances: [{ browser: "chromium" }],
-79:           },
-80:         },
-81:       },
-82:     ],
-83:   },
-84: });
-````
-
 ## File: src/components/Animations/utils/MatrixDome.utils.ts
 ````typescript
   1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
@@ -21505,187 +21558,480 @@ vitest.shims.d.ts
 157: }
 ````
 
-## File: src/components/Animations/MatrixCursor.component.tsx
+## File: src/components/Animations/MatrixDome.component.tsx
 ````typescript
   1: "use client";
-  2: import { useEffect, useReducer, RefObject, useCallback } from "react";
-  3: import { useMobile } from "@/hooks/useMobile";
-  4: import { MATRIX_GLYPHS } from "./utils/MatrixDome.utils";
-  5: interface MatrixCursorProps {
-  6:   heroRef: RefObject<HTMLElement | null>;
-  7: }
-  8: interface CursorStyles extends React.CSSProperties {
-  9:   "--cursor-x": string;
- 10:   "--cursor-y": string;
- 11: }
- 12: interface MatrixTrail {
- 13:   id: string;
- 14:   x: number;
- 15:   y: number;
- 16:   char: string;
- 17: }
- 18: interface CursorState {
- 19:   cursorPosition: { x: number; y: number };
- 20:   isHovered: boolean;
- 21:   trails: MatrixTrail[];
+  2: import { useEffect, useRef } from "react";
+  3: import type { RefObject } from "react";
+  4: import {
+  5:   clamp,
+  6:   computeClickScramble,
+  7:   computeGlyphGlow,
+  8:   computeRainIntensity,
+  9:   createRainColumns,
+ 10:   domeField,
+ 11:   matrixColour,
+ 12:   resolveCellGlyph,
+ 13:   smooth,
+ 14:   type RainColumn,
+ 15:   type WorldPoint,
+ 16: } from "./utils/MatrixDome.utils";
+ 17: interface MatrixDomeProps {
+ 18:   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
+ 19:   containerRef?: RefObject<HTMLElement | null>;
+ 20:   /** Seconds the intro reveal takes. Default 2.8. */
+ 21:   introSeconds?: number;
  22: }
- 23: type CursorAction =
- 24:   | { type: "MOUSE_MOVE"; x: number; y: number; trail?: MatrixTrail }
- 25:   | { type: "MOUSE_ENTER" }
- 26:   | { type: "MOUSE_LEAVE" }
- 27:   | { type: "REMOVE_TRAIL"; trailId: string };
- 28: const MAX_TRAILS = 20;
- 29: const cursorReducer = (
- 30:   state: CursorState,
- 31:   action: CursorAction,
- 32: ): CursorState => {
- 33:   switch (action.type) {
- 34:     case "MOUSE_MOVE": {
- 35:       const newPosition = { x: action.x, y: action.y };
- 36:       if (!action.trail) {
- 37:         return { ...state, cursorPosition: newPosition };
- 38:       }
- 39:       const updatedTrails = [...state.trails, action.trail];
- 40:       return {
- 41:         ...state,
- 42:         cursorPosition: newPosition,
- 43:         trails:
- 44:           updatedTrails.length > MAX_TRAILS
- 45:             ? updatedTrails.slice(1)
- 46:             : updatedTrails,
- 47:       };
- 48:     }
- 49:     case "MOUSE_ENTER":
- 50:       return { ...state, isHovered: true };
- 51:     case "MOUSE_LEAVE":
- 52:       return { ...state, isHovered: false, trails: [] };
- 53:     case "REMOVE_TRAIL":
- 54:       return {
- 55:         ...state,
- 56:         trails: state.trails.filter((trail) => trail.id !== action.trailId),
- 57:       };
- 58:   }
- 59: };
- 60: const initialState: CursorState = {
- 61:   cursorPosition: { x: 0, y: 0 },
- 62:   isHovered: false,
- 63:   trails: [],
- 64: };
- 65: /**
- 66:  * MatrixCursor component that renders a custom cursor with a matrix trail effect
- 67:  * @param {MatrixCursorProps} props - The props for the MatrixCursor component
- 68:  * @param {RefObject<HTMLElement | null>} props.heroRef - Reference to the hero section element
- 69:  * @returns {JSX.Element | null} The rendered MatrixCursor component or null if heroRef is not available
- 70:  */
- 71: const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
- 72:   const isMobile = useMobile(); // Pd528
- 73:   const [state, dispatch] = useReducer(cursorReducer, initialState);
- 74:   const getRandomChar = useCallback(() => {
- 75:     const array = new Uint32Array(1);
- 76:     crypto.getRandomValues(array);
- 77:     const index = array[0]! % MATRIX_GLYPHS.length;
- 78:     return MATRIX_GLYPHS[index] ?? MATRIX_GLYPHS[0] ?? "X";
- 79:   }, []);
- 80:   useEffect(() => {
- 81:     const heroSection = heroRef.current;
- 82:     if (!heroSection) return;
- 83:     // Add cursor: none to the hero section when hovered
- 84:     if (state.isHovered) {
- 85:       heroSection.style.cursor = "none";
- 86:     } else {
- 87:       heroSection.style.cursor = "";
- 88:     }
- 89:     const handleMouseMove = (e: MouseEvent) => {
- 90:       // Coordinates relative to the hero, not the viewport: the cursor layer is
- 91:       // absolutely positioned inside it, so it stays under the pointer even when
- 92:       // an ancestor has a transform (which breaks `position: fixed`).
- 93:       const rect = heroSection.getBoundingClientRect();
- 94:       const x = e.clientX - rect.left;
- 95:       const y = e.clientY - rect.top;
- 96:       const trail: MatrixTrail | undefined = state.isHovered
- 97:         ? {
- 98:             id: crypto.randomUUID(),
- 99:             x,
-100:             y,
-101:             char: getRandomChar(),
-102:           }
-103:         : undefined;
-104:       dispatch({ type: "MOUSE_MOVE", x, y, trail });
-105:     };
-106:     const handleMouseEnter = () => {
-107:       dispatch({ type: "MOUSE_ENTER" });
-108:       heroSection.style.cursor = "none";
-109:     };
-110:     const handleMouseLeave = () => {
-111:       dispatch({ type: "MOUSE_LEAVE" });
-112:       heroSection.style.cursor = "";
-113:     };
-114:     heroSection.addEventListener("mousemove", handleMouseMove);
-115:     heroSection.addEventListener("mouseenter", handleMouseEnter);
-116:     heroSection.addEventListener("mouseleave", handleMouseLeave);
-117:     return () => {
-118:       heroSection.removeEventListener("mousemove", handleMouseMove);
-119:       heroSection.removeEventListener("mouseenter", handleMouseEnter);
-120:       heroSection.removeEventListener("mouseleave", handleMouseLeave);
-121:       heroSection.style.cursor = "";
+ 23: /**
+ 24:  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
+ 25:  * Respects prefers-reduced-motion by rendering a single static frame.
+ 26:  */
+ 27: const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
+ 28:   const wrapperRef = useRef<HTMLDivElement>(null);
+ 29:   const canvasRef = useRef<HTMLCanvasElement>(null);
+ 30:   useEffect(() => {
+ 31:     const wrapper = wrapperRef.current;
+ 32:     const canvas = canvasRef.current;
+ 33:     if (!wrapper || !canvas) return;
+ 34:     const ctx = canvas.getContext("2d", { alpha: false });
+ 35:     if (!ctx) return;
+ 36:     const eventTarget = containerRef?.current ?? wrapper;
+ 37:     const reduce = window.matchMedia(
+ 38:       "(prefers-reduced-motion: reduce)",
+ 39:     ).matches;
+ 40:     const start = performance.now();
+ 41:     let width = 1;
+ 42:     let height = 1;
+ 43:     let dpr = 1;
+ 44:     let cell = 16;
+ 45:     let cols = 1;
+ 46:     let rows = 1;
+ 47:     let aspect = 1;
+ 48:     let rain: RainColumn[] = [];
+ 49:     const clicks: WorldPoint[] = [];
+ 50:     let raf = 0;
+ 51:     const now = () => (performance.now() - start) / 1000;
+ 52:     const drawCell = (
+ 53:       c: number,
+ 54:       r: number,
+ 55:       t: number,
+ 56:       intro: number,
+ 57:       glyphTick: number,
+ 58:       scrambleTick: number,
+ 59:     ) => {
+ 60:       const px = ((c + 0.5) / cols - 0.5) * aspect;
+ 61:       const py = 0.5 - (r + 0.5) / rows;
+ 62:       const f = domeField(px, py, t, aspect);
+ 63:       const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
+ 64:       const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
+ 65:       const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
+ 66:       const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
+ 67:       const sc = computeClickScramble(clicks, px, py, t);
+ 68:       const glyph = resolveCellGlyph({
+ 69:         c,
+ 70:         r,
+ 71:         t,
+ 72:         shapeI,
+ 73:         rainI,
+ 74:         sc,
+ 75:         glyphTick,
+ 76:         scrambleTick,
+ 77:       });
+ 78:       if (!glyph) return;
+ 79:       const glow = computeGlyphGlow(glyph.bright);
+ 80:       ctx.shadowBlur = glow.blur;
+ 81:       if (glow.blur > 0) ctx.shadowColor = glow.color;
+ 82:       ctx.fillStyle = matrixColour(glyph.bright);
+ 83:       ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
+ 84:     };
+ 85:     const draw = (t: number) => {
+ 86:       ctx.fillStyle = "#000";
+ 87:       ctx.fillRect(0, 0, width, height);
+ 88:       const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
+ 89:       const glyphTick = Math.floor(t * 14);
+ 90:       const scrambleTick = Math.floor(t * 22);
+ 91:       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
+ 92:       clicks.length = 0;
+ 93:       clicks.push(...liveClicks);
+ 94:       for (let r = 0; r < rows; r++) {
+ 95:         for (let c = 0; c < cols; c++) {
+ 96:           drawCell(c, r, t, intro, glyphTick, scrambleTick);
+ 97:         }
+ 98:       }
+ 99:       ctx.shadowBlur = 0;
+100:     };
+101:     const resize = () => {
+102:       const rect = wrapper.getBoundingClientRect();
+103:       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+104:       width = Math.max(1, Math.floor(rect.width));
+105:       height = Math.max(1, Math.floor(rect.height));
+106:       canvas.width = Math.floor(width * dpr);
+107:       canvas.height = Math.floor(height * dpr);
+108:       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+109:       cell = Math.round(clamp(height / 32, 16, 22));
+110:       cols = Math.ceil(width / cell);
+111:       rows = Math.ceil(height / cell);
+112:       aspect = width / height;
+113:       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
+114:       ctx.textAlign = "center";
+115:       ctx.textBaseline = "middle";
+116:       rain = createRainColumns(cols);
+117:       if (reduce) draw(introSeconds + 2);
+118:     };
+119:     const loop = () => {
+120:       draw(now());
+121:       raf = requestAnimationFrame(loop);
 122:     };
-123:   }, [heroRef, state.isHovered, getRandomChar]);
-124:   const handleAnimationEnd = useCallback((trailId: string) => {
-125:     dispatch({ type: "REMOVE_TRAIL", trailId });
-126:   }, []);
-127:   if (!heroRef.current || isMobile) return null; // P6ecf
-128:   const cursorStyles: CursorStyles = {
-129:     position: "absolute",
-130:     top: 0,
-131:     left: 0,
-132:     width: "100%",
-133:     height: "100%",
-134:     pointerEvents: "none",
-135:     isolation: "isolate",
-136:     zIndex: 40,
-137:     "--cursor-x": `${state.cursorPosition.x}px`,
-138:     "--cursor-y": `${state.cursorPosition.y}px`,
-139:   };
-140:   return (
-141:     <div
-142:       data-testid="matrix-cursor"
-143:       className={state.isHovered ? "matrix-cursor" : ""}
-144:       style={cursorStyles}
-145:     >
-146:       {state.trails.map((trail) => (
-147:         <div
-148:           key={trail.id}
-149:           data-testid="matrix-trail"
-150:           className="matrix-trail"
-151:           style={{
-152:             position: "absolute",
-153:             left: `${trail.x}px`,
-154:             top: `${trail.y}px`,
-155:             zIndex: 2,
-156:             pointerEvents: "none",
-157:           }}
-158:           onAnimationEnd={() => handleAnimationEnd(trail.id)}
-159:         >
-160:           {trail.char}
-161:         </div>
-162:       ))}
-163:       {state.isHovered && (
-164:         <div
-165:           style={{
-166:             position: "absolute",
-167:             top: 0,
-168:             left: 0,
-169:             width: "100%",
-170:             height: "100%",
-171:             pointerEvents: "none",
-172:             zIndex: 1,
-173:           }}
-174:         />
-175:       )}
-176:     </div>
-177:   );
-178: };
-179: export default MatrixCursor;
+123:     const toWorld = (e: PointerEvent): WorldPoint => {
+124:       const rect = wrapper.getBoundingClientRect();
+125:       const x = e.clientX - rect.left;
+126:       const y = e.clientY - rect.top;
+127:       return {
+128:         x: (x / rect.width - 0.5) * (rect.width / rect.height),
+129:         y: 0.5 - y / rect.height,
+130:         t: now(),
+131:       };
+132:     };
+133:     const onDown = (e: PointerEvent) => {
+134:       clicks.push(toWorld(e));
+135:     };
+136:     const ro = new ResizeObserver(() => resize());
+137:     ro.observe(wrapper);
+138:     eventTarget.addEventListener("pointerdown", onDown);
+139:     resize();
+140:     if (reduce) draw(introSeconds + 2);
+141:     else raf = requestAnimationFrame(loop);
+142:     return () => {
+143:       cancelAnimationFrame(raf);
+144:       ro.disconnect();
+145:       eventTarget.removeEventListener("pointerdown", onDown);
+146:     };
+147:   }, [containerRef, introSeconds]);
+148:   return (
+149:     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
+150:       <canvas
+151:         ref={canvasRef}
+152:         aria-hidden="true"
+153:         tabIndex={-1}
+154:         className="block w-full h-full opacity-65"
+155:       />
+156:       <div
+157:         aria-hidden="true"
+158:         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,0)_35%,rgba(0,0,0,0.85)_100%)]"
+159:       />
+160:       <div
+161:         aria-hidden="true"
+162:         className="pointer-events-none absolute inset-0 opacity-50 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0)_0_2px,rgba(0,0,0,0.35)_2px_3px)]"
+163:       />
+164:     </div>
+165:   );
+166: };
+167: export default MatrixDome;
+````
+
+## File: src/components/ErrorBoundary/RouteError.component.tsx
+````typescript
+ 1: "use client";
+ 2: import { useEffect } from "react";
+ 3: interface RouteErrorProps {
+ 4:   readonly error: Error & { digest?: string };
+ 5:   readonly reset: () => void;
+ 6:   readonly description: string;
+ 7: }
+ 8: /**
+ 9:  * Shared error UI for Next.js route segment `error.tsx` files.
+10:  * Logs the error, shows a description and the error message, and offers a retry.
+11:  * @param {RouteErrorProps} props - The error, the reset callback and the description
+12:  * @returns {JSX.Element} The rendered error state
+13:  */
+14: const RouteError = ({ error, reset, description }: RouteErrorProps) => {
+15:   useEffect(() => {
+16:     console.error(error);
+17:   }, [error]);
+18:   return (
+19:     <main className="flex min-h-screen flex-col items-center justify-center p-4">
+20:       <div className="text-center space-y-4 max-w-md">
+21:         <h2 className="text-2xl font-bold text-red-400">Noe gikk galt</h2>
+22:         <p className="text-gray-300">{description}</p>
+23:         {error.message && (
+24:           <p className="text-sm text-gray-400 font-mono bg-slate-800 p-3 rounded">
+25:             {error.message}
+26:           </p>
+27:         )}
+28:         <button
+29:           type="button"
+30:           onClick={reset}
+31:           className="px-6 py-3 bg-matrix-dark hover:bg-matrix-dark/80 text-white rounded-sm transition-colors"
+32:         >
+33:           Prøv igjen
+34:         </button>
+35:       </div>
+36:     </main>
+37:   );
+38: };
+39: export default RouteError;
+````
+
+## File: src/stories/components/Layout/Hamburger.stories.tsx
+````typescript
+ 1: import React, { useState } from "react";
+ 2: import type { Meta } from "@storybook/nextjs-vite";
+ 3: import Hamburger from "@/components/Layout/Hamburger.component";
+ 4: export default {
+ 5:   title: "Layout/Hamburger",
+ 6:   component: Hamburger,
+ 7: } as Meta;
+ 8: // Default hamburger state
+ 9: export const Default = () => (
+10:   <div className="bg-gray-800 p-4">
+11:     <Hamburger onClick={() => {}} animatetoX={false} />
+12:   </div>
+13: );
+14: // X state
+15: export const XState = () => (
+16:   <div className="bg-gray-800 p-4">
+17:     <Hamburger onClick={() => {}} animatetoX={true} />
+18:   </div>
+19: );
+20: // Interactive state
+21: export const Interactive = () => {
+22:   const [isOpen, setIsOpen] = useState(false);
+23:   return (
+24:     <div className="bg-gray-800 p-4">
+25:       <Hamburger onClick={() => setIsOpen(!isOpen)} animatetoX={isOpen} />
+26:       <p className="text-white text-sm mt-4">
+27:         Click the hamburger to toggle state
+28:       </p>
+29:     </div>
+30:   );
+31: };
+32: // On dark background
+33: export const OnDarkBackground = () => {
+34:   const [isOpen, setIsOpen] = useState(false);
+35:   return (
+36:     <div className="bg-gray-900 p-4">
+37:       <Hamburger onClick={() => setIsOpen(!isOpen)} animatetoX={isOpen} />
+38:     </div>
+39:   );
+40: };
+41: // On light background
+42: export const OnLightBackground = () => {
+43:   const [isOpen, setIsOpen] = useState(false);
+44:   return (
+45:     <div className="bg-gray-100 p-4">
+46:       <Hamburger
+47:         onClick={() => setIsOpen(!isOpen)}
+48:         animatetoX={isOpen}
+49:         color="dark"
+50:       />
+51:     </div>
+52:   );
+53: };
+````
+
+## File: studio/package.json
+````json
+ 1: {
+ 2:   "name": "dfweb-v4",
+ 3:   "private": true,
+ 4:   "version": "1.0.5",
+ 5:   "main": "package.json",
+ 6:   "scripts": {
+ 7:     "dev": "sanity dev",
+ 8:     "start": "sanity start",
+ 9:     "build": "sanity build",
+10:     "deploy": "sanity deploy",
+11:     "deploy-graphql": "sanity graphql deploy"
+12:   },
+13:   "keywords": [
+14:     "sanity"
+15:   ],
+16:   "dependencies": {
+17:     "react": "^19.3.1",
+18:     "react-dom": "^19.3.1",
+19:     "react-icons": "^5.7.0",
+20:     "sanity": "^7.1.0",
+21:     "styled-components": "^6.7.0"
+22:   },
+23:   "devDependencies": {
+24:     "@types/react": "^19.3.3",
+25:     "eslint": "^10.16.0",
+26:     "prettier": "^3.10.1",
+27:     "typescript": "^7.0.2"
+28:   },
+29:   "overrides": {
+30:     "tar": "8.1.10",
+31:     "adm-zip": ">=0.6.1",
+32:     "smol-toml": ">=1.9.1",
+33:     "brace-expansion": ">=5.1.6",
+34:     "dompurify": ">=3.5.1",
+35:     "esbuild": ">=0.28.2",
+36:     "uuid": ">=14.0.3",
+37:     "js-yaml": ">=5.6.1",
+38:     "nanoid": ">=6.0.2",
+39:     "postcss": ">=8.5.35",
+40:     "source-map-js": ">=1.3.0",
+41:     "undici": ">=8.14.1",
+42:     "vite": ">=8.4.4",
+43:     "ws": ">=8.23.4",
+44:     "minimatch": "11.0.19"
+45:   },
+46:   "prettier": {
+47:     "semi": false,
+48:     "printWidth": 100,
+49:     "bracketSpacing": false,
+50:     "singleQuote": true
+51:   }
+52: }
+````
+
+## File: pnpm-workspace.yaml
+````yaml
+ 1: packages:
+ 2:   - "."
+ 3: overrides:
+ 4:   "@babel/core": ">=8.1.5"
+ 5:   "brace-expansion": "5.1.2"
+ 6:   "js-yaml": ">=5.5.0"
+ 7:   "sharp": ">=0.35.6"
+ 8:   "adm-zip": ">=0.6.1"
+ 9:   "nanoid": ">=6.0.2"
+10:   "postcss": ">=8.5.34"
+11:   "react": "19.3.1"
+12:   "react-dom": "19.3.1"
+13:   "fast-uri": "4.2.4"
+14:   "browserslist": ">=4.29.6"
+15:   "undici": ">=8.14.0"
+16:   "dompurify": ">=3.5.1"
+17:   "source-map-js": ">=1.3.0"
+18:   "vite": ">=8.4.1"
+19:   "joi": ">=18.3.2"
+20:   "smol-toml": ">=1.9.1"
+21:   "proxy-addr": ">=2.0.8"
+22:   "tar": ">=8.0.2"
+23:   "cypress-axe>cypress:peer": "^16"
+24:   "eslint-plugin-import>eslint:peer": "^10"
+25:   "eslint-plugin-jsx-a11y>eslint:peer": "^10"
+26:   "eslint-plugin-react>eslint:peer": "^10"
+27: allowBuilds:
+28:   "@parcel/watcher": true
+29:   "@swc/core": true
+30:   cypress: true
+31:   esbuild: true
+32:   msw: true
+33:   puppeteer: true
+34:   sharp: true
+35:   unrs-resolver: true
+36: minimumReleaseAgeExclude:
+37:   - postcss@8.5.21
+38:   - wait-on@9.1.0
+39:   - eslint@10.8.1
+40:   - browserslist@4.28.9
+41:   - undici@8.10.2 || 8.12.4
+42:   - '@vercel/speed-insights@2.1.0'
+43:   - "@babel/code-frame@8.1.5"
+44:   - "@babel/compat-data@8.1.5"
+45:   - "@babel/core@8.1.5"
+46:   - "@babel/generator@8.1.5"
+47:   - "@babel/helper-compilation-targets@8.1.5"
+48:   - "@babel/helper-globals@8.1.5"
+49:   - "@babel/helper-string-parser@8.1.5"
+50:   - "@babel/helper-validator-identifier@8.1.5"
+51:   - "@babel/helper-validator-option@8.1.5"
+52:   - "@babel/helpers@8.1.5"
+53:   - "@babel/parser@8.1.5"
+54:   - "@babel/template@8.1.5"
+55:   - "@babel/traverse@8.1.5"
+56:   - "@babel/types@8.1.5"
+57:   - dompurify@3.5.1
+````
+
+## File: vitest.config.mts
+````typescript
+ 1: import path from "node:path";
+ 2: import react from "@vitejs/plugin-react";
+ 3: import { configDefaults, defineConfig } from "vitest/config";
+ 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+ 5: import { playwright } from "@vitest/browser-playwright";
+ 6: 
+ 7: const root = import.meta.dirname;
+ 8: const fromRoot = (p: string) => path.resolve(root, p);
+ 9: 
+10: export default defineConfig({
+11:   plugins: [react()],
+12:   resolve: {
+13:     // Specific entries come first, because the first match wins.
+14:     alias: [
+15:       {
+16:         find: /^@portabletext\/react$/,
+17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
+18:       },
+19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
+20:       {
+21:         find: /^server-only$/,
+22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
+23:       },
+24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
+25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
+26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
+27:     ],
+28:   },
+29:   test: {
+30:     coverage: {
+31:       provider: "v8",
+32:       // Components, API routes and structured data are covered by the test suite.
+33:       include: [
+34:         "src/components/**/*.{js,jsx,ts,tsx}",
+35:         "src/app/api/**/*.{js,ts}",
+36:         "src/lib/structuredData.ts",
+37:       ],
+38:       exclude: [
+39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
+40:         "src/components/Animations/types/**",
+41:       ],
+42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
+43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
+44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
+45:       thresholds: {
+46:         statements: 99,
+47:         branches: 91,
+48:         functions: 98,
+49:         lines: 99,
+50:       },
+51:     },
+52:     projects: [
+53:       {
+54:         extends: true,
+55:         test: {
+56:           environment: "jsdom",
+57:           globals: true,
+58:           setupFiles: ["./vitest.setup.ts"],
+59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
+60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
+61:         },
+62:       },
+63:       {
+64:         extends: true,
+65:         plugins: [
+66:           // The plugin will run tests for the stories defined in your Storybook config
+67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+68:           storybookTest({
+69:             configDir: path.join(import.meta.dirname, ".storybook"),
+70:           }),
+71:         ],
+72:         test: {
+73:           name: "storybook",
+74:           browser: {
+75:             enabled: true,
+76:             headless: true,
+77:             provider: playwright({}),
+78:             instances: [{ browser: "chromium" }],
+79:           },
+80:         },
+81:       },
+82:     ],
+83:   },
+84: });
 ````
 
 ## File: src/stories/components/Animations/MatrixCursor.stories.tsx
@@ -22003,181 +22349,6 @@ vitest.shims.d.ts
 155:     </div>
 156:   </div>
 157: );
-````
-
-## File: src/__tests__/Animations/MatrixDome.utils.test.ts
-````typescript
-  1: import { describe, expect, it } from "vitest";
-  2: import {
-  3:   MATRIX_GLYPHS,
-  4:   RAMP,
-  5:   clamp,
-  6:   computeClickScramble,
-  7:   computeGlyphGlow,
-  8:   computeRainIntensity,
-  9:   createRainColumns,
- 10:   domeField,
- 11:   hash,
- 12:   matrixColour,
- 13:   noise,
- 14:   pick,
- 15:   resolveCellGlyph,
- 16:   smooth,
- 17: } from "@/components/Animations/utils/MatrixDome.utils";
- 18: describe("MatrixDome.utils", () => {
- 19:   it("clamps values within bounds", () => {
- 20:     // Arrange
- 21:     const low = -5;
- 22:     const mid = 3;
- 23:     const high = 15;
- 24:     // Act
- 25:     const lowResult = clamp(low, 0, 10);
- 26:     const midResult = clamp(mid, 0, 10);
- 27:     const highResult = clamp(high, 0, 10);
- 28:     // Assert
- 29:     expect(lowResult).toBe(0);
- 30:     expect(midResult).toBe(3);
- 31:     expect(highResult).toBe(10);
- 32:   });
- 33:   it("computes smoothstep interpolation", () => {
- 34:     // Arrange
- 35:     const edges = [0, 0.5, 1];
- 36:     // Act
- 37:     const results = edges.map(smooth);
- 38:     // Assert
- 39:     expect(results).toEqual([0, 0.5, 1]);
- 40:   });
- 41:   it("produces deterministic hash values in [0, 1)", () => {
- 42:     // Arrange
- 43:     const a = 4;
- 44:     const b = 9;
- 45:     // Act
- 46:     const first = hash(a, b);
- 47:     const second = hash(a, b);
- 48:     const withThird = hash(a, b, 2);
- 49:     // Assert
- 50:     expect(first).toBe(second);
- 51:     expect(first).toBeGreaterThanOrEqual(0);
- 52:     expect(first).toBeLessThan(1);
- 53:     expect(withThird).not.toBe(first);
- 54:   });
- 55:   it("picks an element from an array safely", () => {
- 56:     // Arrange
- 57:     const items = ["a", "b", "c"];
- 58:     // Act
- 59:     const start = pick(items, 0);
- 60:     const end = pick(items, 1);
- 61:     // Assert
- 62:     expect(start).toBe("a");
- 63:     expect(end).toBe("c");
- 64:   });
- 65:   it("computes bounded noise and domeField values", () => {
- 66:     // Arrange
- 67:     const px = 0.1;
- 68:     const py = -0.2;
- 69:     // Act
- 70:     const n = noise(px, py);
- 71:     const field = domeField(px, py, 1.5, 1.6);
- 72:     // Assert
- 73:     expect(n).toBeGreaterThanOrEqual(0);
- 74:     expect(n).toBeLessThanOrEqual(1);
- 75:     expect(field.shape).toBeGreaterThanOrEqual(0);
- 76:     expect(field.shape).toBeLessThanOrEqual(1);
- 77:     expect(field.order).toBeGreaterThanOrEqual(0);
- 78:     expect(field.order).toBeLessThanOrEqual(1);
- 79:   });
- 80:   it("formats matrixColour rgba strings across intensities", () => {
- 81:     // Arrange
- 82:     const dim = 0.2;
- 83:     const bright = 0.95;
- 84:     // Act
- 85:     const dimColor = matrixColour(dim);
- 86:     const brightColor = matrixColour(bright, 0.5);
- 87:     // Assert
- 88:     expect(dimColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
- 89:     expect(brightColor).toMatch(/^rgba\(\d+,\d+,\d+,[\d.]+\)$/);
- 90:     expect(RAMP.length).toBeGreaterThan(0);
- 91:     expect(MATRIX_GLYPHS.length).toBeGreaterThan(0);
- 92:   });
- 93:   it("computes phosphor glow for head, trail, and dim glyphs", () => {
- 94:     // Arrange
- 95:     const headBright = 1;
- 96:     const trailBright = 0.6;
- 97:     const dimBright = 0.2;
- 98:     // Act
- 99:     const headGlow = computeGlyphGlow(headBright);
-100:     const trailGlow = computeGlyphGlow(trailBright);
-101:     const dimGlow = computeGlyphGlow(dimBright);
-102:     // Assert
-103:     expect(headGlow.blur).toBeGreaterThan(trailGlow.blur);
-104:     expect(trailGlow.blur).toBeGreaterThan(0);
-105:     expect(dimGlow.blur).toBe(0);
-106:   });
-107:   it("creates rain columns starting above the top edge", () => {
-108:     // Arrange
-109:     const cols = 10;
-110:     // Act
-111:     const columns = createRainColumns(cols);
-112:     // Assert
-113:     expect(columns).toHaveLength(cols);
-114:     for (const col of columns) {
-115:       expect(typeof col.on).toBe("boolean");
-116:       expect(col.speed).toBeGreaterThan(0);
-117:       expect(col.off).toBeLessThanOrEqual(0);
-118:       expect(col.len).toBeGreaterThanOrEqual(6);
-119:     }
-120:   });
-121:   it("computes rain intensity for inactive, pre-entry, head, tail, and out-of-range cells", () => {
-122:     // Arrange
-123:     const inactiveCol = { on: false, speed: 5, off: 0, len: 10 };
-124:     const preEntryCol = { on: true, speed: 5, off: -10, len: 10 };
-125:     const activeCol = { on: true, speed: 0, off: 5, len: 10 };
-126:     // Act
-127:     const inactive = computeRainIntensity(inactiveCol, 0, 20, 1, 1);
-128:     const earlyIntro = computeRainIntensity(activeCol, 5, 20, 1, 0.01);
-129:     const preEntry = computeRainIntensity(preEntryCol, 0, 20, 1, 1);
-130:     const head = computeRainIntensity(activeCol, 5, 20, 0, 1);
-131:     const tail = computeRainIntensity(activeCol, 2, 20, 0, 1);
-132:     const outside = computeRainIntensity(activeCol, 15, 20, 0, 1);
-133:     // Assert
-134:     expect(inactive).toBe(0);
-135:     expect(earlyIntro).toBe(0);
-136:     expect(preEntry).toBe(0);
-137:     expect(head).toBe(1);
-138:     expect(tail).toBeGreaterThan(0);
-139:     expect(tail).toBeLessThan(1);
-140:     expect(outside).toBe(0);
-141:   });
-142:   it("computes click scramble intensity from active ripples", () => {
-143:     // Arrange
-144:     const clicks = [{ x: 0, y: 0, t: 1 }];
-145:     // Act
-146:     const onRing = computeClickScramble(clicks, 0.425, 0, 1.5);
-147:     const noClicks = computeClickScramble([], 0, 0, 1.5);
-148:     // Assert
-149:     expect(onRing).toBeGreaterThan(0);
-150:     expect(noClicks).toBe(0);
-151:   });
-152:   it("resolves glyphs for dim, scrambled, rain, and dome cells", () => {
-153:     // Arrange
-154:     const base = { c: 1, r: 2, t: 1, glyphTick: 14, scrambleTick: 22 };
-155:     // Act
-156:     const dim = resolveCellGlyph({ ...base, shapeI: 0.01, rainI: 0, sc: 0 });
-157:     const scrambled = resolveCellGlyph({
-158:       ...base,
-159:       shapeI: 0.1,
-160:       rainI: 0,
-161:       sc: 10,
-162:     });
-163:     const rain = resolveCellGlyph({ ...base, shapeI: 0.1, rainI: 0.8, sc: 0 });
-164:     const dome = resolveCellGlyph({ ...base, shapeI: 0.8, rainI: 0, sc: 0 });
-165:     // Assert
-166:     expect(dim).toBeNull();
-167:     expect(scrambled).not.toBeNull();
-168:     expect(rain).not.toBeNull();
-169:     expect(dome).not.toBeNull();
-170:   });
-171: });
 ````
 
 ## File: .eslintrc.json
@@ -22803,177 +22974,6 @@ vitest.shims.d.ts
 71:   },
 72: };
 73: export default nextConfig;
-````
-
-## File: src/components/Animations/MatrixDome.component.tsx
-````typescript
-  1: "use client";
-  2: import { useEffect, useRef } from "react";
-  3: import type { RefObject } from "react";
-  4: import {
-  5:   clamp,
-  6:   computeClickScramble,
-  7:   computeGlyphGlow,
-  8:   computeRainIntensity,
-  9:   createRainColumns,
- 10:   domeField,
- 11:   matrixColour,
- 12:   resolveCellGlyph,
- 13:   smooth,
- 14:   type RainColumn,
- 15:   type WorldPoint,
- 16: } from "./utils/MatrixDome.utils";
- 17: interface MatrixDomeProps {
- 18:   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
- 19:   containerRef?: RefObject<HTMLElement | null>;
- 20:   /** Seconds the intro reveal takes. Default 2.8. */
- 21:   introSeconds?: number;
- 22: }
- 23: /**
- 24:  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
- 25:  * Respects prefers-reduced-motion by rendering a single static frame.
- 26:  */
- 27: const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
- 28:   const wrapperRef = useRef<HTMLDivElement>(null);
- 29:   const canvasRef = useRef<HTMLCanvasElement>(null);
- 30:   useEffect(() => {
- 31:     const wrapper = wrapperRef.current;
- 32:     const canvas = canvasRef.current;
- 33:     if (!wrapper || !canvas) return;
- 34:     const ctx = canvas.getContext("2d", { alpha: false });
- 35:     if (!ctx) return;
- 36:     const eventTarget = containerRef?.current ?? wrapper;
- 37:     const reduce = window.matchMedia(
- 38:       "(prefers-reduced-motion: reduce)",
- 39:     ).matches;
- 40:     const start = performance.now();
- 41:     let width = 1;
- 42:     let height = 1;
- 43:     let dpr = 1;
- 44:     let cell = 16;
- 45:     let cols = 1;
- 46:     let rows = 1;
- 47:     let aspect = 1;
- 48:     let rain: RainColumn[] = [];
- 49:     const clicks: WorldPoint[] = [];
- 50:     let raf = 0;
- 51:     const now = () => (performance.now() - start) / 1000;
- 52:     const drawCell = (
- 53:       c: number,
- 54:       r: number,
- 55:       t: number,
- 56:       intro: number,
- 57:       glyphTick: number,
- 58:       scrambleTick: number,
- 59:     ) => {
- 60:       const px = ((c + 0.5) / cols - 0.5) * aspect;
- 61:       const py = 0.5 - (r + 0.5) / rows;
- 62:       const f = domeField(px, py, t, aspect);
- 63:       const shape = f.shape * smooth(clamp((py + 0.42) / 0.36, 0, 1));
- 64:       const rvs = smooth(clamp((intro * 1.45 - f.order) / 0.45, 0, 1));
- 65:       const shapeI = shape * (0.7 + 0.3 * rvs) * rvs;
- 66:       const rainI = computeRainIntensity(rain[c], r, rows, t, intro);
- 67:       const sc = computeClickScramble(clicks, px, py, t);
- 68:       const glyph = resolveCellGlyph({
- 69:         c,
- 70:         r,
- 71:         t,
- 72:         shapeI,
- 73:         rainI,
- 74:         sc,
- 75:         glyphTick,
- 76:         scrambleTick,
- 77:       });
- 78:       if (!glyph) return;
- 79:       const glow = computeGlyphGlow(glyph.bright);
- 80:       ctx.shadowBlur = glow.blur;
- 81:       if (glow.blur > 0) ctx.shadowColor = glow.color;
- 82:       ctx.fillStyle = matrixColour(glyph.bright);
- 83:       ctx.fillText(glyph.ch, (c + 0.5) * cell, (r + 0.5) * cell);
- 84:     };
- 85:     const draw = (t: number) => {
- 86:       ctx.fillStyle = "#000";
- 87:       ctx.fillRect(0, 0, width, height);
- 88:       const intro = reduce ? 1 : smooth(clamp(t / introSeconds, 0, 1));
- 89:       const glyphTick = Math.floor(t * 14);
- 90:       const scrambleTick = Math.floor(t * 22);
- 91:       const liveClicks = clicks.filter((p) => t - p.t < 1.4);
- 92:       clicks.length = 0;
- 93:       clicks.push(...liveClicks);
- 94:       for (let r = 0; r < rows; r++) {
- 95:         for (let c = 0; c < cols; c++) {
- 96:           drawCell(c, r, t, intro, glyphTick, scrambleTick);
- 97:         }
- 98:       }
- 99:       ctx.shadowBlur = 0;
-100:     };
-101:     const resize = () => {
-102:       const rect = wrapper.getBoundingClientRect();
-103:       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-104:       width = Math.max(1, Math.floor(rect.width));
-105:       height = Math.max(1, Math.floor(rect.height));
-106:       canvas.width = Math.floor(width * dpr);
-107:       canvas.height = Math.floor(height * dpr);
-108:       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-109:       cell = Math.round(clamp(height / 32, 16, 22));
-110:       cols = Math.ceil(width / cell);
-111:       rows = Math.ceil(height / cell);
-112:       aspect = width / height;
-113:       ctx.font = `${Math.round(cell * 0.95)}px ui-monospace, "MS Gothic", "Noto Sans Mono CJK JP", monospace`;
-114:       ctx.textAlign = "center";
-115:       ctx.textBaseline = "middle";
-116:       rain = createRainColumns(cols);
-117:       if (reduce) draw(introSeconds + 2);
-118:     };
-119:     const loop = () => {
-120:       draw(now());
-121:       raf = requestAnimationFrame(loop);
-122:     };
-123:     const toWorld = (e: PointerEvent): WorldPoint => {
-124:       const rect = wrapper.getBoundingClientRect();
-125:       const x = e.clientX - rect.left;
-126:       const y = e.clientY - rect.top;
-127:       return {
-128:         x: (x / rect.width - 0.5) * (rect.width / rect.height),
-129:         y: 0.5 - y / rect.height,
-130:         t: now(),
-131:       };
-132:     };
-133:     const onDown = (e: PointerEvent) => {
-134:       clicks.push(toWorld(e));
-135:     };
-136:     const ro = new ResizeObserver(() => resize());
-137:     ro.observe(wrapper);
-138:     eventTarget.addEventListener("pointerdown", onDown);
-139:     resize();
-140:     if (reduce) draw(introSeconds + 2);
-141:     else raf = requestAnimationFrame(loop);
-142:     return () => {
-143:       cancelAnimationFrame(raf);
-144:       ro.disconnect();
-145:       eventTarget.removeEventListener("pointerdown", onDown);
-146:     };
-147:   }, [containerRef, introSeconds]);
-148:   return (
-149:     <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
-150:       <canvas
-151:         ref={canvasRef}
-152:         aria-hidden="true"
-153:         tabIndex={-1}
-154:         className="block w-full h-full opacity-65"
-155:       />
-156:       <div
-157:         aria-hidden="true"
-158:         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(0,0,0,0)_35%,rgba(0,0,0,0.85)_100%)]"
-159:       />
-160:       <div
-161:         aria-hidden="true"
-162:         className="pointer-events-none absolute inset-0 opacity-50 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0)_0_2px,rgba(0,0,0,0.35)_2px_3px)]"
-163:       />
-164:     </div>
-165:   );
-166: };
-167: export default MatrixDome;
 ````
 
 ## File: src/components/UI/ImageModal.component.tsx
