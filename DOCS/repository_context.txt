@@ -5855,6 +5855,83 @@ vitest.shims.d.ts
 64: });
 ````
 
+## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
+ 4: // Mock the MatrixDome component to avoid rendering issues in tests
+ 5: vi.mock("@/components/Animations/MatrixDome.component", () => ({
+ 6:   default: function DummyMatrix() {
+ 7:     return <div data-testid="matrix-animation" />;
+ 8:   },
+ 9: }));
+10: describe("ErrorFallback", () => {
+11:   const mockError = new Error("Test error message");
+12:   it("renders error message", () => {
+13:     // Arrange
+14:     const expectedTexts = {
+15:       heading: "Har du funnet en feil i Matrix?",
+16:       error: "Test error message",
+17:     };
+18:     // Act
+19:     render(<ErrorFallback error={mockError} />);
+20:     // Assert
+21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
+22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
+23:   });
+24:   it("displays default error message when error.message is undefined in full version", () => {
+25:     // Arrange
+26:     const errorWithoutMessage = new Error();
+27:     const expectedMessage = "En uventet feil har oppstått.";
+28:     // Act
+29:     render(<ErrorFallback error={errorWithoutMessage} />);
+30:     // Assert
+31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+32:   });
+33:   it("displays default error message when error.message is undefined in compact version", () => {
+34:     // Arrange
+35:     const errorWithoutMessage = new Error();
+36:     const expectedMessage = "En uventet feil har oppstått.";
+37:     // Act
+38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
+39:     // Assert
+40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
+41:   });
+42:   it("renders compact version with correct styling", () => {
+43:     // Arrange
+44:     const expectedTexts = {
+45:       heading: "Har du funnet en feil i Matrix?",
+46:       error: "Test error message",
+47:     };
+48:     // Act
+49:     render(<ErrorFallback error={mockError} compact={true} />);
+50:     // Assert
+51:     const container = screen.getByTestId("error-fallback-container");
+52:     expect(container).toHaveClass("bg-gray-900");
+53:     expect(container).toHaveClass("p-4");
+54:     expect(container).toHaveClass("rounded-lg");
+55:     expect(container).toHaveClass("overflow-hidden");
+56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
+57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
+58:   });
+59:   it("renders full version with correct styling", () => {
+60:     // Arrange
+61:     const expectedTexts = {
+62:       heading: "Har du funnet en feil i Matrix?",
+63:       error: "Test error message",
+64:     };
+65:     // Act
+66:     render(<ErrorFallback error={mockError} compact={false} />);
+67:     // Assert
+68:     const container = screen.getByTestId("error-fallback-container");
+69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
+70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
+71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
+72:   });
+73: });
+````
+
 ## File: src/__tests__/ErrorBoundary/RouteError.test.tsx
 ````typescript
  1: import type { MockInstance } from "vitest";
@@ -7292,6 +7369,107 @@ vitest.shims.d.ts
 46: });
 ````
 
+## File: src/__tests__/UI/InputField.test.tsx
+````typescript
+ 1: import React from "react";
+ 2: import { render, screen } from "@testing-library/react";
+ 3: import { UseFormRegister } from "react-hook-form";
+ 4: import InputField from "@/components/UI/InputField.component";
+ 5: import { createRegisterOptions } from "@/components/UI/utils/InputField.utils";
+ 6: interface TestFormData {
+ 7:   testField: string;
+ 8: }
+ 9: const mockRegister: UseFormRegister<TestFormData> = vi.fn((name) => ({
+10:   onChange: vi.fn(),
+11:   onBlur: vi.fn(),
+12:   ref: vi.fn(),
+13:   name,
+14: }));
+15: const TestComponent = ({
+16:   type = "input",
+17:   isRequired = false,
+18:   inputPattern,
+19: }: {
+20:   type?: "input" | "textarea";
+21:   isRequired?: boolean;
+22:   inputPattern?: RegExp;
+23: }) => {
+24:   return (
+25:     <InputField<TestFormData>
+26:       name="testField"
+27:       label="Test Field"
+28:       htmlFor="testField"
+29:       type={type}
+30:       isRequired={isRequired}
+31:       inputPattern={inputPattern}
+32:       register={mockRegister}
+33:     />
+34:   );
+35: };
+36: describe("InputField", () => {
+37:   describe("rendering", () => {
+38:     it("renders input field with label", () => {
+39:       // Arrange
+40:       const expectedLabel = "Test Field";
+41:       // Act
+42:       render(<TestComponent />);
+43:       const input = screen.getByLabelText(expectedLabel);
+44:       // Assert
+45:       expect(input).toBeInTheDocument();
+46:     });
+47:     it("renders textarea when specified", () => {
+48:       // Arrange
+49:       const expectedLabel = "Test Field";
+50:       const expectedTag = "TEXTAREA";
+51:       // Act
+52:       render(<TestComponent type="textarea" />);
+53:       const textarea = screen.getByLabelText(expectedLabel);
+54:       // Assert
+55:       expect(textarea).toBeInTheDocument();
+56:       expect(textarea.tagName).toBe(expectedTag);
+57:     });
+58:     it("displays provided error message", () => {
+59:       // Arrange
+60:       const errorMessage = "This is an error message";
+61:       const props = {
+62:         name: "testField" as const,
+63:         label: "Test Field",
+64:         htmlFor: "testField",
+65:         register: mockRegister,
+66:         error: errorMessage,
+67:       };
+68:       // Act
+69:       render(<InputField<TestFormData> {...props} />);
+70:       // Assert
+71:       expect(screen.getByText(errorMessage)).toBeInTheDocument();
+72:     });
+73:   });
+74:   describe("form registration", () => {
+75:     it("creates required validation option when isRequired is true", () => {
+76:       // Arrange
+77:       const isRequired = true;
+78:       const expectedMessage = "Dette feltet er påkrevd";
+79:       // Act
+80:       const options = createRegisterOptions(isRequired);
+81:       // Assert
+82:       expect(options.required).toBe(expectedMessage);
+83:     });
+84:     it("creates pattern validation option when pattern is provided", () => {
+85:       // Arrange
+86:       const pattern = /[A-Za-z]+/;
+87:       const isRequired = false;
+88:       // Act
+89:       const options = createRegisterOptions(isRequired, pattern);
+90:       // Assert
+91:       expect(options.pattern).toBeDefined();
+92:       expect((options.pattern as { value: RegExp }).value).toStrictEqual(
+93:         pattern,
+94:       );
+95:     });
+96:   });
+97: });
+````
+
 ## File: src/__tests__/UI/Pill.test.tsx
 ````typescript
   1: import React from "react";
@@ -8434,192 +8612,6 @@ vitest.shims.d.ts
 155: }
 ````
 
-## File: src/app/globals.css
-````css
-  1: @import "tailwindcss";
-  2: @import "./glitch.css";
-  3: @import "./cursor.css";
-  4: @config '../../tailwind.config.ts';
-  5: /*
-  6:  * ═══════════════════════════════════════════
-  7:  * AESTHETIC DIRECTION: Technical / Hacker / Cinematic
-  8:  * ═══════════════════════════════════════════
-  9:  *
- 10:  * Type:    JetBrains Mono (mono everywhere — terminal/hacker vibe)
- 11:  * Color:   Cool-dark. Slate-900 bg, matrix green (#00ff62 / #00cc4e / #008529)
- 12:  * Tone:    Cool — slate, charcoal, deep navy
- 13:  * Density: Loose on hero, normal on content. 4px Tailwind scale.
- 14:  * Radius:  Sharp (rounded-sm). Utilitarian, terminal-like.
- 15:  * Shadow:  Minimal. Glow effects on interactive elements.
- 16:  * Buttons: Filled matrix-green (primary). Pill with glow (accent/nav).
- 17:  * Motion:  Expressive — glitch text, Matrix rain canvas, staggered fade-ins,
- 18:  *          bounce-on-scroll, page transitions. Respects prefers-reduced-motion.
- 19:  * Icons:   react-icons (FaReact, SiTypescript, etc.). No custom SVG illustrations.
- 20:  * Imagery: Real project screenshots via Sanity CDN. Mobile: static bg image.
- 21:  */
- 22: @layer base {
- 23:   *,
- 24:   ::after,
- 25:   ::before,
- 26:   ::backdrop,
- 27:   ::file-selector-button {
- 28:     border-color: var(--color-gray-200, currentcolor);
- 29:   }
- 30: }
- 31: :root {
- 32:   /* Brand — Matrix Theme */
- 33:   --matrix-light: #00ff62;
- 34:   --matrix: #00cc4e;
- 35:   --matrix-dark: #008529;
- 36:   --matrix-glow: rgb(0 255 98 / 60%);
- 37:   /* Surfaces */
- 38:   --text: #e1e1e1;
- 39:   --background: var(--color-slate-900, #0f172a);
- 40:   /* Semantic Colors */
- 41:   --success: #00cc4e;
- 42:   --error: #ff4e4e;
- 43:   --warning: #ffb74e;
- 44:   --info: #4e9fff;
- 45:   /* Z-Index Scale — deliberate layering tokens */
- 46:   --z-base: 0;
- 47:   --z-dropdown: 10;
- 48:   --z-sticky: 20;
- 49:   --z-overlay: 30;
- 50:   --z-modal: 40;
- 51:   --z-toast: 50;
- 52: }
- 53: body {
- 54:   background-color: var(--background);
- 55:   color: var(--text);
- 56:   font-family: "JetBrains Mono", monospace;
- 57: }
- 58: #matrix-canvas {
- 59:   opacity: 0.7;
- 60: }
- 61: /* Touch interaction improvements */
- 62: button,
- 63: a,
- 64: input,
- 65: textarea,
- 66: select {
- 67:   touch-action: manipulation; /* Prevents double-tap zoom */
- 68:   -webkit-tap-highlight-color: rgb(0 255 98 / 10%);
- 69: }
- 70: /* Minimum touch targets for mobile */
- 71: @media (pointer: coarse) {
- 72:   button,
- 73:   a[role="button"],
- 74:   input[type="submit"],
- 75:   input[type="button"] {
- 76:     min-height: 44px;
- 77:     min-width: 44px;
- 78:   }
- 79: }
- 80: /* Scroll margin for anchor links */
- 81: [id] {
- 82:   scroll-margin-top: 100px;
- 83: }
- 84: h1[id],
- 85: h2[id],
- 86: h3[id],
- 87: h4[id],
- 88: h5[id],
- 89: h6[id] {
- 90:   scroll-margin-top: 120px;
- 91: }
- 92: /* Selection */
- 93: ::selection {
- 94:   background-color: var(--matrix-dark);
- 95:   color: #fff;
- 96: }
- 97: /* Scrollbar - Using Tailwind v4.3 utilities */
- 98: * {
- 99:   @apply scrollbar-thin scrollbar-thumb-matrix-dark scrollbar-track-[#1a1a1a];
-100: }
-101: *:hover {
-102:   @apply scrollbar-thumb-matrix-light;
-103: }
-104: /* Enhanced keyboard focus indicators for accessibility */
-105: /* Exclude form elements which handle their own focus styling */
-106: :focus-visible:not(input, textarea, select) {
-107:   outline: 2px solid var(--matrix-dark);
-108:   outline-offset: 2px;
-109:   border-radius: 2px;
-110: }
-111: /* Focus within container styling - only for specific interactive containers */
-112: .focus-within-container:focus-within {
-113:   outline: 2px solid var(--matrix-dark);
-114:   outline-offset: 2px;
-115:   border-radius: 2px;
-116: }
-117: /* Button-specific focus styling */
-118: button:focus-visible,
-119: a:focus-visible {
-120:   outline: 2px solid var(--matrix-dark);
-121:   outline-offset: 3px;
-122:   box-shadow: 0 0 0 4px rgb(0 204 78 / 8%);
-123: }
-124: /* Input and textarea focus styling handled by individual components */
-125: /* Tab and interactive element focus */
-126: [role="tab"]:focus-visible,
-127: [role="button"]:focus-visible,
-128: [tabindex="0"]:focus-visible {
-129:   outline: 2px solid var(--matrix-dark);
-130:   outline-offset: 2px;
-131: }
-132: /* Skip link special focus styling for better visibility */
-133: .sr-only:focus,
-134: .sr-only:focus-within {
-135:   position: absolute;
-136:   width: auto;
-137:   height: auto;
-138:   padding: 0.5rem 1rem;
-139:   margin: 0;
-140:   overflow: visible;
-141:   clip: auto;
-142:   white-space: normal;
-143:   outline: 3px solid var(--matrix-light);
-144:   outline-offset: 2px;
-145:   z-index: var(--z-toast);
-146: }
-147: /* Skeleton shimmer effect */
-148: @keyframes shimmer {
-149:   0% {
-150:     background-position: -200% 0;
-151:   }
-152:   100% {
-153:     background-position: 200% 0;
-154:   }
-155: }
-156: .skeleton-shimmer::before {
-157:   content: "";
-158:   position: absolute;
-159:   inset: 0;
-160:   background: linear-gradient(
-161:     90deg,
-162:     transparent 0%,
-163:     rgb(255 255 255 / 4%) 50%,
-164:     transparent 100%
-165:   );
-166:   background-size: 200% 100%;
-167:   animation: shimmer 1.5s infinite;
-168: }
-169: /* Performance optimizations for animations */
-170: .contain-layout {
-171:   contain: layout style paint;
-172: }
-173: /* Reduced motion for accessibility */
-174: @media (prefers-reduced-motion: reduce) {
-175:   *,
-176:   *::before,
-177:   *::after {
-178:     animation-duration: 0.01ms !important;
-179:     animation-iteration-count: 1 !important;
-180:     transition-duration: 0.01ms !important;
-181:   }
-182: }
-````
-
 ## File: src/app/loading.tsx
 ````typescript
 1: import RotatingLoader from "@/components/Animations/RotatingLoader.component";
@@ -8630,6 +8622,23 @@ vitest.shims.d.ts
 6:     </main>
 7:   );
 8: }
+````
+
+## File: src/app/not-found.tsx
+````typescript
+ 1: import MatrixDome from "@/components/Animations/MatrixDome.component";
+ 2: import Pill from "@/components/UI/Pill.component";
+ 3: export default function Custom404() {
+ 4:   return (
+ 5:     <main className="absolute w-full h-full">
+ 6:       <MatrixDome />
+ 7:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
+ 8:         <h1 className="text-white text-5xl m-6">Har du gått deg vill, Neo?</h1>
+ 9:         <Pill href="/" text="Returner til Matrix" />
+10:       </div>
+11:     </main>
+12:   );
+13: }
 ````
 
 ## File: src/app/page.tsx
@@ -9314,6 +9323,67 @@ vitest.shims.d.ts
 41:   );
 42: };
 43: export default ErrorBoundary;
+````
+
+## File: src/components/ErrorBoundary/ErrorFallback.component.tsx
+````typescript
+ 1: import React from "react";
+ 2: import MatrixDome from "@/components/Animations/MatrixDome.component";
+ 3: interface ErrorFallbackProps {
+ 4:   error: Error;
+ 5:   compact?: boolean;
+ 6: }
+ 7: /**
+ 8:  * ErrorFallback component to display when an error occurs within the ErrorBoundary.
+ 9:  * It shows a Matrix-themed error message.
+10:  *
+11:  * @param {Object} props - The component props
+12:  * @param {Error} props.error - The error object caught by the ErrorBoundary
+13:  * @param {boolean} props.compact - Whether to show a compact version (used in stories)
+14:  * @returns {JSX.Element} A React component displaying the error message and reload option
+15:  */
+16: const ErrorFallback: React.FC<ErrorFallbackProps> = ({
+17:   error,
+18:   compact = false,
+19: }) => {
+20:   if (compact) {
+21:     return (
+22:       <div
+23:         data-testid="error-fallback-container"
+24:         className="relative bg-gray-900 p-4 rounded-lg overflow-hidden"
+25:       >
+26:         <div className="absolute inset-0 opacity-30">
+27:           <MatrixDome />
+28:         </div>
+29:         <div className="relative z-10 flex flex-col items-center text-center">
+30:           <h2 className="text-white text-lg mb-2">
+31:             Har du funnet en feil i Matrix?
+32:           </h2>
+33:           <p className="text-white text-sm mb-3">
+34:             {error.message || "En uventet feil har oppstått."}
+35:           </p>
+36:         </div>
+37:       </div>
+38:     );
+39:   }
+40:   return (
+41:     <div
+42:       data-testid="error-fallback-container"
+43:       className="absolute w-full h-full"
+44:     >
+45:       <MatrixDome />
+46:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
+47:         <h1 className="text-white text-5xl m-6">
+48:           Har du funnet en feil i Matrix?
+49:         </h1>
+50:         <p className="text-white text-xl mb-6">
+51:           {error.message || "En uventet feil har oppstått."}
+52:         </p>
+53:       </div>
+54:     </div>
+55:   );
+56: };
+57: export default ErrorFallback;
 ````
 
 ## File: src/components/Index/Hero.component.tsx
@@ -17283,83 +17353,6 @@ vitest.shims.d.ts
 203: });
 ````
 
-## File: src/__tests__/ErrorBoundary/ErrorFallback.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import ErrorFallback from "@/components/ErrorBoundary/ErrorFallback.component";
- 4: // Mock the MatrixDome component to avoid rendering issues in tests
- 5: vi.mock("@/components/Animations/MatrixDome.component", () => ({
- 6:   default: function DummyMatrix() {
- 7:     return <div data-testid="matrix-animation" />;
- 8:   },
- 9: }));
-10: describe("ErrorFallback", () => {
-11:   const mockError = new Error("Test error message");
-12:   it("renders error message", () => {
-13:     // Arrange
-14:     const expectedTexts = {
-15:       heading: "Har du funnet en feil i Matrix?",
-16:       error: "Test error message",
-17:     };
-18:     // Act
-19:     render(<ErrorFallback error={mockError} />);
-20:     // Assert
-21:     expect(screen.getByText(expectedTexts.heading)).toBeInTheDocument();
-22:     expect(screen.getByText(expectedTexts.error)).toBeInTheDocument();
-23:   });
-24:   it("displays default error message when error.message is undefined in full version", () => {
-25:     // Arrange
-26:     const errorWithoutMessage = new Error();
-27:     const expectedMessage = "En uventet feil har oppstått.";
-28:     // Act
-29:     render(<ErrorFallback error={errorWithoutMessage} />);
-30:     // Assert
-31:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-32:   });
-33:   it("displays default error message when error.message is undefined in compact version", () => {
-34:     // Arrange
-35:     const errorWithoutMessage = new Error();
-36:     const expectedMessage = "En uventet feil har oppstått.";
-37:     // Act
-38:     render(<ErrorFallback error={errorWithoutMessage} compact={true} />);
-39:     // Assert
-40:     expect(screen.getByText(expectedMessage)).toBeInTheDocument();
-41:   });
-42:   it("renders compact version with correct styling", () => {
-43:     // Arrange
-44:     const expectedTexts = {
-45:       heading: "Har du funnet en feil i Matrix?",
-46:       error: "Test error message",
-47:     };
-48:     // Act
-49:     render(<ErrorFallback error={mockError} compact={true} />);
-50:     // Assert
-51:     const container = screen.getByTestId("error-fallback-container");
-52:     expect(container).toHaveClass("bg-gray-900");
-53:     expect(container).toHaveClass("p-4");
-54:     expect(container).toHaveClass("rounded-lg");
-55:     expect(container).toHaveClass("overflow-hidden");
-56:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-lg");
-57:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-sm");
-58:   });
-59:   it("renders full version with correct styling", () => {
-60:     // Arrange
-61:     const expectedTexts = {
-62:       heading: "Har du funnet en feil i Matrix?",
-63:       error: "Test error message",
-64:     };
-65:     // Act
-66:     render(<ErrorFallback error={mockError} compact={false} />);
-67:     // Assert
-68:     const container = screen.getByTestId("error-fallback-container");
-69:     expect(container).toHaveClass("absolute", "w-full", "h-full");
-70:     expect(screen.getByText(expectedTexts.heading)).toHaveClass("text-5xl");
-71:     expect(screen.getByText(expectedTexts.error)).toHaveClass("text-xl");
-72:   });
-73: });
-````
-
 ## File: src/__tests__/Layout/Hamburger.test.tsx
 ````typescript
  1: /**
@@ -17388,107 +17381,6 @@ vitest.shims.d.ts
 24:     expect(line).not.toHaveClass("bg-white");
 25:   });
 26: });
-````
-
-## File: src/__tests__/UI/InputField.test.tsx
-````typescript
- 1: import React from "react";
- 2: import { render, screen } from "@testing-library/react";
- 3: import { UseFormRegister } from "react-hook-form";
- 4: import InputField from "@/components/UI/InputField.component";
- 5: import { createRegisterOptions } from "@/components/UI/utils/InputField.utils";
- 6: interface TestFormData {
- 7:   testField: string;
- 8: }
- 9: const mockRegister: UseFormRegister<TestFormData> = vi.fn((name) => ({
-10:   onChange: vi.fn(),
-11:   onBlur: vi.fn(),
-12:   ref: vi.fn(),
-13:   name,
-14: }));
-15: const TestComponent = ({
-16:   type = "input",
-17:   isRequired = false,
-18:   inputPattern,
-19: }: {
-20:   type?: "input" | "textarea";
-21:   isRequired?: boolean;
-22:   inputPattern?: RegExp;
-23: }) => {
-24:   return (
-25:     <InputField<TestFormData>
-26:       name="testField"
-27:       label="Test Field"
-28:       htmlFor="testField"
-29:       type={type}
-30:       isRequired={isRequired}
-31:       inputPattern={inputPattern}
-32:       register={mockRegister}
-33:     />
-34:   );
-35: };
-36: describe("InputField", () => {
-37:   describe("rendering", () => {
-38:     it("renders input field with label", () => {
-39:       // Arrange
-40:       const expectedLabel = "Test Field";
-41:       // Act
-42:       render(<TestComponent />);
-43:       const input = screen.getByLabelText(expectedLabel);
-44:       // Assert
-45:       expect(input).toBeInTheDocument();
-46:     });
-47:     it("renders textarea when specified", () => {
-48:       // Arrange
-49:       const expectedLabel = "Test Field";
-50:       const expectedTag = "TEXTAREA";
-51:       // Act
-52:       render(<TestComponent type="textarea" />);
-53:       const textarea = screen.getByLabelText(expectedLabel);
-54:       // Assert
-55:       expect(textarea).toBeInTheDocument();
-56:       expect(textarea.tagName).toBe(expectedTag);
-57:     });
-58:     it("displays provided error message", () => {
-59:       // Arrange
-60:       const errorMessage = "This is an error message";
-61:       const props = {
-62:         name: "testField" as const,
-63:         label: "Test Field",
-64:         htmlFor: "testField",
-65:         register: mockRegister,
-66:         error: errorMessage,
-67:       };
-68:       // Act
-69:       render(<InputField<TestFormData> {...props} />);
-70:       // Assert
-71:       expect(screen.getByText(errorMessage)).toBeInTheDocument();
-72:     });
-73:   });
-74:   describe("form registration", () => {
-75:     it("creates required validation option when isRequired is true", () => {
-76:       // Arrange
-77:       const isRequired = true;
-78:       const expectedMessage = "Dette feltet er påkrevd";
-79:       // Act
-80:       const options = createRegisterOptions(isRequired);
-81:       // Assert
-82:       expect(options.required).toBe(expectedMessage);
-83:     });
-84:     it("creates pattern validation option when pattern is provided", () => {
-85:       // Arrange
-86:       const pattern = /[A-Za-z]+/;
-87:       const isRequired = false;
-88:       // Act
-89:       const options = createRegisterOptions(isRequired, pattern);
-90:       // Assert
-91:       expect(options.pattern).toBeDefined();
-92:       expect((options.pattern as { value: RegExp }).value).toStrictEqual(
-93:         pattern,
-94:       );
-95:     });
-96:   });
-97: });
 ````
 
 ## File: src/__tests__/utils/sanityImage.test.ts
@@ -17763,23 +17655,6 @@ vitest.shims.d.ts
 79: }
 ````
 
-## File: src/app/not-found.tsx
-````typescript
- 1: import MatrixDome from "@/components/Animations/MatrixDome.component";
- 2: import Pill from "@/components/UI/Pill.component";
- 3: export default function Custom404() {
- 4:   return (
- 5:     <main className="absolute w-full h-full">
- 6:       <MatrixDome />
- 7:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
- 8:         <h1 className="text-white text-5xl m-6">Har du gått deg vill, Neo?</h1>
- 9:         <Pill href="/" text="Returner til Matrix" />
-10:       </div>
-11:     </main>
-12:   );
-13: }
-````
-
 ## File: src/components/Animations/MatrixCursor.component.tsx
 ````typescript
   1: "use client";
@@ -17961,67 +17836,6 @@ vitest.shims.d.ts
 177:   );
 178: };
 179: export default MatrixCursor;
-````
-
-## File: src/components/ErrorBoundary/ErrorFallback.component.tsx
-````typescript
- 1: import React from "react";
- 2: import MatrixDome from "@/components/Animations/MatrixDome.component";
- 3: interface ErrorFallbackProps {
- 4:   error: Error;
- 5:   compact?: boolean;
- 6: }
- 7: /**
- 8:  * ErrorFallback component to display when an error occurs within the ErrorBoundary.
- 9:  * It shows a Matrix-themed error message.
-10:  *
-11:  * @param {Object} props - The component props
-12:  * @param {Error} props.error - The error object caught by the ErrorBoundary
-13:  * @param {boolean} props.compact - Whether to show a compact version (used in stories)
-14:  * @returns {JSX.Element} A React component displaying the error message and reload option
-15:  */
-16: const ErrorFallback: React.FC<ErrorFallbackProps> = ({
-17:   error,
-18:   compact = false,
-19: }) => {
-20:   if (compact) {
-21:     return (
-22:       <div
-23:         data-testid="error-fallback-container"
-24:         className="relative bg-gray-900 p-4 rounded-lg overflow-hidden"
-25:       >
-26:         <div className="absolute inset-0 opacity-30">
-27:           <MatrixDome />
-28:         </div>
-29:         <div className="relative z-10 flex flex-col items-center text-center">
-30:           <h2 className="text-white text-lg mb-2">
-31:             Har du funnet en feil i Matrix?
-32:           </h2>
-33:           <p className="text-white text-sm mb-3">
-34:             {error.message || "En uventet feil har oppstått."}
-35:           </p>
-36:         </div>
-37:       </div>
-38:     );
-39:   }
-40:   return (
-41:     <div
-42:       data-testid="error-fallback-container"
-43:       className="absolute w-full h-full"
-44:     >
-45:       <MatrixDome />
-46:       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
-47:         <h1 className="text-white text-5xl m-6">
-48:           Har du funnet en feil i Matrix?
-49:         </h1>
-50:         <p className="text-white text-xl mb-6">
-51:           {error.message || "En uventet feil har oppstått."}
-52:         </p>
-53:       </div>
-54:     </div>
-55:   );
-56: };
-57: export default ErrorFallback;
 ````
 
 ## File: src/components/Layout/Hamburger.component.tsx
@@ -20836,6 +20650,94 @@ vitest.shims.d.ts
 4: }
 ````
 
+## File: vitest.config.mts
+````typescript
+ 1: import path from "node:path";
+ 2: import react from "@vitejs/plugin-react";
+ 3: import { configDefaults, defineConfig } from "vitest/config";
+ 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+ 5: import { playwright } from "@vitest/browser-playwright";
+ 6: 
+ 7: const root = import.meta.dirname;
+ 8: const fromRoot = (p: string) => path.resolve(root, p);
+ 9: 
+10: export default defineConfig({
+11:   plugins: [react()],
+12:   resolve: {
+13:     // Specific entries come first, because the first match wins.
+14:     alias: [
+15:       {
+16:         find: /^@portabletext\/react$/,
+17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
+18:       },
+19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
+20:       {
+21:         find: /^server-only$/,
+22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
+23:       },
+24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
+25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
+26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
+27:     ],
+28:   },
+29:   test: {
+30:     coverage: {
+31:       provider: "v8",
+32:       // Components, API routes and structured data are covered by the test suite.
+33:       include: [
+34:         "src/components/**/*.{js,jsx,ts,tsx}",
+35:         "src/app/api/**/*.{js,ts}",
+36:         "src/lib/structuredData.ts",
+37:       ],
+38:       exclude: [
+39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
+40:         "src/components/Animations/types/**",
+41:       ],
+42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
+43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
+44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
+45:       thresholds: {
+46:         statements: 99,
+47:         branches: 91,
+48:         functions: 98,
+49:         lines: 99,
+50:       },
+51:     },
+52:     projects: [
+53:       {
+54:         extends: true,
+55:         test: {
+56:           environment: "jsdom",
+57:           globals: true,
+58:           setupFiles: ["./vitest.setup.ts"],
+59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
+60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
+61:         },
+62:       },
+63:       {
+64:         extends: true,
+65:         plugins: [
+66:           // The plugin will run tests for the stories defined in your Storybook config
+67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+68:           storybookTest({
+69:             configDir: path.join(import.meta.dirname, ".storybook"),
+70:           }),
+71:         ],
+72:         test: {
+73:           name: "storybook",
+74:           browser: {
+75:             enabled: true,
+76:             headless: true,
+77:             provider: playwright({}),
+78:             instances: [{ browser: "chromium" }],
+79:           },
+80:         },
+81:       },
+82:     ],
+83:   },
+84: });
+````
+
 ## File: vitest.shims.d.ts
 ````typescript
 1: /// <reference types="@vitest/browser-playwright" />
@@ -21397,6 +21299,189 @@ vitest.shims.d.ts
 35: }
 ````
 
+## File: src/app/globals.css
+````css
+  1: @import "tailwindcss";
+  2: @import "./glitch.css";
+  3: @import "./cursor.css";
+  4: @config '../../tailwind.config.ts';
+  5: /*
+  6:  * ═══════════════════════════════════════════
+  7:  * AESTHETIC DIRECTION: Technical / Hacker / Cinematic
+  8:  * ═══════════════════════════════════════════
+  9:  *
+ 10:  * Type:    JetBrains Mono (mono everywhere — terminal/hacker vibe)
+ 11:  * Color:   Cool-dark. Slate-900 bg, matrix green (#00ff62 / #00cc4e / #008529)
+ 12:  * Tone:    Cool — slate, charcoal, deep navy
+ 13:  * Density: Loose on hero, normal on content. 4px Tailwind scale.
+ 14:  * Radius:  Sharp (rounded-sm). Utilitarian, terminal-like.
+ 15:  * Shadow:  Minimal. Glow effects on interactive elements.
+ 16:  * Buttons: Filled matrix-green (primary). Pill with glow (accent/nav).
+ 17:  * Motion:  Expressive — glitch text, Matrix rain canvas, staggered fade-ins,
+ 18:  *          bounce-on-scroll, page transitions. Respects prefers-reduced-motion.
+ 19:  * Icons:   react-icons (FaReact, SiTypescript, etc.). No custom SVG illustrations.
+ 20:  * Imagery: Real project screenshots via Sanity CDN. Mobile: static bg image.
+ 21:  */
+ 22: @layer base {
+ 23:   *,
+ 24:   ::after,
+ 25:   ::before,
+ 26:   ::backdrop,
+ 27:   ::file-selector-button {
+ 28:     border-color: var(--color-gray-200, currentcolor);
+ 29:   }
+ 30: }
+ 31: :root {
+ 32:   /* Brand — Matrix Theme */
+ 33:   --matrix-light: #00ff62;
+ 34:   --matrix: #00cc4e;
+ 35:   --matrix-dark: #008529;
+ 36:   --matrix-glow: rgb(0 255 98 / 60%);
+ 37:   /* Surfaces */
+ 38:   --text: #e1e1e1;
+ 39:   --background: var(--color-slate-900, #0f172a);
+ 40:   /* Semantic Colors */
+ 41:   --success: #00cc4e;
+ 42:   --error: #ff4e4e;
+ 43:   --warning: #ffb74e;
+ 44:   --info: #4e9fff;
+ 45:   /* Z-Index Scale — deliberate layering tokens */
+ 46:   --z-base: 0;
+ 47:   --z-dropdown: 10;
+ 48:   --z-sticky: 20;
+ 49:   --z-overlay: 30;
+ 50:   --z-modal: 40;
+ 51:   --z-toast: 50;
+ 52: }
+ 53: body {
+ 54:   background-color: var(--background);
+ 55:   color: var(--text);
+ 56:   font-family: "JetBrains Mono", monospace;
+ 57: }
+ 58: /* Touch interaction improvements */
+ 59: button,
+ 60: a,
+ 61: input,
+ 62: textarea,
+ 63: select {
+ 64:   touch-action: manipulation; /* Prevents double-tap zoom */
+ 65:   -webkit-tap-highlight-color: rgb(0 255 98 / 10%);
+ 66: }
+ 67: /* Minimum touch targets for mobile */
+ 68: @media (pointer: coarse) {
+ 69:   button,
+ 70:   a[role="button"],
+ 71:   input[type="submit"],
+ 72:   input[type="button"] {
+ 73:     min-height: 44px;
+ 74:     min-width: 44px;
+ 75:   }
+ 76: }
+ 77: /* Scroll margin for anchor links */
+ 78: [id] {
+ 79:   scroll-margin-top: 100px;
+ 80: }
+ 81: h1[id],
+ 82: h2[id],
+ 83: h3[id],
+ 84: h4[id],
+ 85: h5[id],
+ 86: h6[id] {
+ 87:   scroll-margin-top: 120px;
+ 88: }
+ 89: /* Selection */
+ 90: ::selection {
+ 91:   background-color: var(--matrix-dark);
+ 92:   color: #fff;
+ 93: }
+ 94: /* Scrollbar - Using Tailwind v4.3 utilities */
+ 95: * {
+ 96:   @apply scrollbar-thin scrollbar-thumb-matrix-dark scrollbar-track-[#1a1a1a];
+ 97: }
+ 98: *:hover {
+ 99:   @apply scrollbar-thumb-matrix-light;
+100: }
+101: /* Enhanced keyboard focus indicators for accessibility */
+102: /* Exclude form elements which handle their own focus styling */
+103: :focus-visible:not(input, textarea, select) {
+104:   outline: 2px solid var(--matrix-dark);
+105:   outline-offset: 2px;
+106:   border-radius: 2px;
+107: }
+108: /* Focus within container styling - only for specific interactive containers */
+109: .focus-within-container:focus-within {
+110:   outline: 2px solid var(--matrix-dark);
+111:   outline-offset: 2px;
+112:   border-radius: 2px;
+113: }
+114: /* Button-specific focus styling */
+115: button:focus-visible,
+116: a:focus-visible {
+117:   outline: 2px solid var(--matrix-dark);
+118:   outline-offset: 3px;
+119:   box-shadow: 0 0 0 4px rgb(0 204 78 / 8%);
+120: }
+121: /* Input and textarea focus styling handled by individual components */
+122: /* Tab and interactive element focus */
+123: [role="tab"]:focus-visible,
+124: [role="button"]:focus-visible,
+125: [tabindex="0"]:focus-visible {
+126:   outline: 2px solid var(--matrix-dark);
+127:   outline-offset: 2px;
+128: }
+129: /* Skip link special focus styling for better visibility */
+130: .sr-only:focus,
+131: .sr-only:focus-within {
+132:   position: absolute;
+133:   width: auto;
+134:   height: auto;
+135:   padding: 0.5rem 1rem;
+136:   margin: 0;
+137:   overflow: visible;
+138:   clip: auto;
+139:   white-space: normal;
+140:   outline: 3px solid var(--matrix-light);
+141:   outline-offset: 2px;
+142:   z-index: var(--z-toast);
+143: }
+144: /* Skeleton shimmer effect */
+145: @keyframes shimmer {
+146:   0% {
+147:     background-position: -200% 0;
+148:   }
+149:   100% {
+150:     background-position: 200% 0;
+151:   }
+152: }
+153: .skeleton-shimmer::before {
+154:   content: "";
+155:   position: absolute;
+156:   inset: 0;
+157:   background: linear-gradient(
+158:     90deg,
+159:     transparent 0%,
+160:     rgb(255 255 255 / 4%) 50%,
+161:     transparent 100%
+162:   );
+163:   background-size: 200% 100%;
+164:   animation: shimmer 1.5s infinite;
+165: }
+166: /* Performance optimizations for animations */
+167: .contain-layout {
+168:   contain: layout style paint;
+169: }
+170: /* Reduced motion for accessibility */
+171: @media (prefers-reduced-motion: reduce) {
+172:   *,
+173:   *::before,
+174:   *::after {
+175:     animation-duration: 0.01ms !important;
+176:     animation-iteration-count: 1 !important;
+177:     transition-duration: 0.01ms !important;
+178:   }
+179: }
+````
+
 ## File: src/components/Animations/utils/MatrixDome.utils.ts
 ````typescript
   1: export const RAMP = " .:-=+*ｦｱﾊ7Z8#@".split("");
@@ -21944,94 +22029,6 @@ vitest.shims.d.ts
 55:   - "@babel/traverse@8.1.5"
 56:   - "@babel/types@8.1.5"
 57:   - dompurify@3.5.1
-````
-
-## File: vitest.config.mts
-````typescript
- 1: import path from "node:path";
- 2: import react from "@vitejs/plugin-react";
- 3: import { configDefaults, defineConfig } from "vitest/config";
- 4: import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
- 5: import { playwright } from "@vitest/browser-playwright";
- 6: 
- 7: const root = import.meta.dirname;
- 8: const fromRoot = (p: string) => path.resolve(root, p);
- 9: 
-10: export default defineConfig({
-11:   plugins: [react()],
-12:   resolve: {
-13:     // Specific entries come first, because the first match wins.
-14:     alias: [
-15:       {
-16:         find: /^@portabletext\/react$/,
-17:         replacement: fromRoot("src/__mocks__/portabletext-react.tsx"),
-18:       },
-19:       // Next.js provides "server-only" at build time; the package isn't installed, so tests get an empty module.
-20:       {
-21:         find: /^server-only$/,
-22:         replacement: fromRoot("src/__mocks__/server-only.ts"),
-23:       },
-24:       { find: /^src\/utils$/, replacement: fromRoot("src/__mocks__/utils.ts") },
-25:       { find: /^@\//, replacement: `${fromRoot("src")}/` },
-26:       { find: /^src\//, replacement: `${fromRoot("src")}/` },
-27:     ],
-28:   },
-29:   test: {
-30:     coverage: {
-31:       provider: "v8",
-32:       // Components, API routes and structured data are covered by the test suite.
-33:       include: [
-34:         "src/components/**/*.{js,jsx,ts,tsx}",
-35:         "src/app/api/**/*.{js,ts}",
-36:         "src/lib/structuredData.ts",
-37:       ],
-38:       exclude: [
-39:         "src/components/Animations/MatrixDome.component.{js,jsx,ts,tsx}",
-40:         "src/components/Animations/types/**",
-41:       ],
-42:       // json-summary feeds coverage tooling; lcov is uploaded to Codecov.
-43:       reporter: ["clover", "json", "json-summary", "lcov", "text"],
-44:       // Floor measured on 2026-11-12, rounded down. Raise it when coverage improves; never lower it.
-45:       thresholds: {
-46:         statements: 99,
-47:         branches: 91,
-48:         functions: 98,
-49:         lines: 99,
-50:       },
-51:     },
-52:     projects: [
-53:       {
-54:         extends: true,
-55:         test: {
-56:           environment: "jsdom",
-57:           globals: true,
-58:           setupFiles: ["./vitest.setup.ts"],
-59:           include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
-60:           exclude: [...configDefaults.exclude, "src/e2e/**"],
-61:         },
-62:       },
-63:       {
-64:         extends: true,
-65:         plugins: [
-66:           // The plugin will run tests for the stories defined in your Storybook config
-67:           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-68:           storybookTest({
-69:             configDir: path.join(import.meta.dirname, ".storybook"),
-70:           }),
-71:         ],
-72:         test: {
-73:           name: "storybook",
-74:           browser: {
-75:             enabled: true,
-76:             headless: true,
-77:             provider: playwright({}),
-78:             instances: [{ browser: "chromium" }],
-79:           },
-80:         },
-81:       },
-82:     ],
-83:   },
-84: });
 ````
 
 ## File: src/stories/components/Animations/MatrixCursor.stories.tsx
