@@ -92,6 +92,37 @@ describe("ReactMatrixAnimation", () => {
     });
   });
 
+  describe("animation loop", () => {
+    it("keeps a single pending frame and cancels it on unmount", () => {
+      // Arrange
+      const pending = new Map<number, FrameRequestCallback>();
+      let nextId = 1;
+      vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+        const id = nextId++;
+        pending.set(id, cb);
+        return id;
+      });
+      vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+        pending.delete(id);
+      });
+      const runFrame = (timestamp: number) => {
+        const callbacks = [...pending.values()];
+        pending.clear();
+        callbacks.forEach((cb) => cb(timestamp));
+      };
+
+      // Act
+      const { unmount } = render(<ReactMatrixAnimation />);
+      [100, 250, 400].forEach(runFrame);
+      const pendingWhileMounted = pending.size;
+      unmount();
+
+      // Assert
+      expect(pendingWhileMounted).toBe(1);
+      expect(pending.size).toBe(0);
+    });
+  });
+
   describe("validation", () => {
     beforeEach(() => {
       // Arrange - Suppress console.error for validation tests

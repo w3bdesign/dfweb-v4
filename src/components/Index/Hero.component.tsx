@@ -9,6 +9,11 @@ import FadeIn from "@/components/Animations/FadeIn.component";
 import RotatingLoader from "@/components/Animations/RotatingLoader.component";
 import MobileBackground from "./MobileBackground.component";
 import MatrixCursor from "@/components/Animations/MatrixCursor.component";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+
+// Must be the inverse of when MobileBackground is visible (md:motion-safe:hidden)
+const ANIMATION_QUERY =
+  "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
 
 const ReactMatrixAnimation = dynamic(
   () => import("@/components/Animations/Matrix.component"),
@@ -41,6 +46,7 @@ function getHeroText(
  */
 const Hero = ({ content }: { content: Herocontent[] }) => {
   const heroRef = useRef<HTMLElement>(null);
+  const showAnimation = useMediaQuery(ANIMATION_QUERY);
   const heading = getHeroText(content, 0, "Hei!");
   const subheading = getHeroText(content, 1);
   const paragraph = getHeroText(content, 2);
@@ -55,9 +61,11 @@ const Hero = ({ content }: { content: Herocontent[] }) => {
     >
       <MatrixCursor heroRef={heroRef} />
       <MobileBackground />
-      <div className="hidden md:block absolute inset-0 w-full h-full">
-        <ReactMatrixAnimation />
-      </div>
+      {showAnimation && (
+        <div className="absolute inset-0 w-full h-full">
+          <ReactMatrixAnimation />
+        </div>
+      )}
       <div className="relative z-10">
         <div className="px-4 md:px-0" data-testid="fade-in">
           <div className="max-w-sm md:max-w-none mx-auto text-left md:text-center">

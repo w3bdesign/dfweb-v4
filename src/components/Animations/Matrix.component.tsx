@@ -102,8 +102,6 @@ const ReactMatrixAnimation: React.FC<ReactMatrixAnimationProps> = ({
         view.draw();
         lastFrameTimeRef.current = timestamp - (delta % frameInterval);
       }
-
-      requestAnimationFrame((timestamp) => tick(timestamp, ctx, canvas));
     },
   );
 
