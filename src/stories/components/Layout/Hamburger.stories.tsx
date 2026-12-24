@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Hamburger from "@/components/Layout/Hamburger.component";
 
 export default {
@@ -52,9 +52,11 @@ export const OnLightBackground = () => {
 
   return (
     <div className="bg-gray-100 p-4">
-      <div className="bg-gray-800 inline-block rounded-sm">
-        <Hamburger onClick={() => setIsOpen(!isOpen)} animatetoX={isOpen} />
-      </div>
+      <Hamburger
+        onClick={() => setIsOpen(!isOpen)}
+        animatetoX={isOpen}
+        color="dark"
+      />
     </div>
   );
 };

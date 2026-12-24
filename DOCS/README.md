@@ -119,7 +119,7 @@ development practices and architectural patterns. Built with Next.js 16, React
   - TypeScript-aware linting
   - Automated code formatting
 
-- **Ladle**
+- **Storybook**
   - Interactive component documentation
   - Visual regression testing
   - Accessibility testing
@@ -302,7 +302,7 @@ pnpm lhci:perf        # Performance testing
 pnpm lhci:desktop     # Desktop testing
 
 # Component Documentation
-pnpm ladle            # Start Ladle server
+pnpm storybook        # Start Storybook server
 ```
 
 ## Best Practices
@@ -311,7 +311,7 @@ pnpm ladle            # Start Ladle server
 
 1. Use TypeScript for all new components
 2. Include comprehensive tests
-3. Document with Ladle stories
+3. Document with Storybook stories
 4. Ensure accessibility compliance
 5. Optimize for performance
 

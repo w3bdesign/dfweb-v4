@@ -1,7 +1,7 @@
 import React from "react";
 import { UseFormRegister, FieldValues, Path } from "react-hook-form";
 
-import { createRegisterOptions } from "./InputField.utils";
+import { createRegisterOptions } from "./utils/InputField.utils";
 
 interface InputProps<T extends FieldValues> {
   readonly name: Path<T>;

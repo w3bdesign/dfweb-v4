@@ -1,6 +1,6 @@
 import React from "react";
 
-import ReactMatrixAnimation from "@/components/Animations/Matrix.component";
+import MatrixDome from "@/components/Animations/MatrixDome.component";
 
 interface ErrorFallbackProps {
   error: Error;
@@ -27,7 +27,7 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({
         className="relative bg-gray-900 p-4 rounded-lg overflow-hidden"
       >
         <div className="absolute inset-0 opacity-30">
-          <ReactMatrixAnimation />
+          <MatrixDome />
         </div>
         <div className="relative z-10 flex flex-col items-center text-center">
           <h2 className="text-white text-lg mb-2">
@@ -46,7 +46,7 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({
       data-testid="error-fallback-container"
       className="absolute w-full h-full"
     >
-      <ReactMatrixAnimation />
+      <MatrixDome />
       <div className="absolute inset-0 flex flex-col items-center justify-center h-full">
         <h1 className="text-white text-5xl m-6">
           Har du funnet en feil i Matrix?

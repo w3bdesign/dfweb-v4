@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import Tabs from "@/components/UI/Tabs.component";
 import "@/app/globals.css";
 

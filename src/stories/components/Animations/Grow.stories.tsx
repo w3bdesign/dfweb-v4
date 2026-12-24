@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta, Story } from "@ladle/react";
+import type { Meta, StoryFn } from "@storybook/nextjs-vite";
 import Grow from "@/components/Animations/Grow.component";
 import { IGrowProps } from "@/components/Animations/types/Animations.types";
 
@@ -8,7 +8,7 @@ export default {
   component: Grow,
 } as Meta;
 
-export const Default: Story<IGrowProps> = () => (
+export const Default: StoryFn<IGrowProps> = () => (
   <div className="p-4 bg-gray-100 text-neutral-800 rounded-sm border border-gray-300">
     <Grow duration={0.5} delay={0} easing={[0.42, 0, 0.58, 1]}>
       Grow Animation
@@ -16,7 +16,7 @@ export const Default: Story<IGrowProps> = () => (
   </div>
 );
 
-export const WithDelay: Story<IGrowProps> = () => (
+export const WithDelay: StoryFn<IGrowProps> = () => (
   <div className="p-4 bg-gray-100 text-neutral-800 rounded-sm border border-gray-300">
     <Grow duration={0.5} delay={1} easing={[0.42, 0, 0.58, 1]}>
       Grow with Delay
@@ -24,7 +24,7 @@ export const WithDelay: Story<IGrowProps> = () => (
   </div>
 );
 
-export const CustomDuration: Story<IGrowProps> = () => (
+export const CustomDuration: StoryFn<IGrowProps> = () => (
   <div className="p-4 bg-gray-100 text-neutral-800 rounded-sm border border-gray-300">
     <Grow duration={1} delay={0} easing={[0.42, 0, 0.58, 1]}>
       Grow with Custom Duration
@@ -32,7 +32,7 @@ export const CustomDuration: Story<IGrowProps> = () => (
   </div>
 );
 
-export const CustomEasing: Story<IGrowProps> = () => (
+export const CustomEasing: StoryFn<IGrowProps> = () => (
   <div className="p-4 bg-gray-100 text-neutral-800 rounded-sm border border-gray-300">
     <Grow duration={0.5} delay={0} easing={[0.25, 0.8, 0.25, 1]}>
       Grow with Custom Easing

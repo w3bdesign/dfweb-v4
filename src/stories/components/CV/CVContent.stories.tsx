@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import CVContent from "@/components/CV/CVContent.component";
 import { Cv } from "@/types/sanity.types";
 import "@/app/globals.css";

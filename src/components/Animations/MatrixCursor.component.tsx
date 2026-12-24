@@ -3,6 +3,7 @@
 import { useEffect, useReducer, RefObject, useCallback } from "react";
 
 import { useMobile } from "@/hooks/useMobile";
+import { MATRIX_GLYPHS } from "./utils/MatrixDome.utils";
 
 interface MatrixCursorProps {
   heroRef: RefObject<HTMLElement | null>;
@@ -83,11 +84,10 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
   const [state, dispatch] = useReducer(cursorReducer, initialState);
 
   const getRandomChar = useCallback(() => {
-    const matrixChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*";
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
-    const index = array[0]! % matrixChars.length;
-    return matrixChars[index] ?? matrixChars[0] ?? "X";
+    const index = array[0]! % MATRIX_GLYPHS.length;
+    return MATRIX_GLYPHS[index] ?? MATRIX_GLYPHS[0] ?? "X";
   }, []);
 
   useEffect(() => {
@@ -102,16 +102,22 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
     }
 
     const handleMouseMove = (e: MouseEvent) => {
+      // Coordinates relative to the hero, not the viewport: the cursor layer is
+      // absolutely positioned inside it, so it stays under the pointer even when
+      // an ancestor has a transform (which breaks `position: fixed`).
+      const rect = heroSection.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
       const trail: MatrixTrail | undefined = state.isHovered
         ? {
             id: crypto.randomUUID(),
-            x: e.clientX,
-            y: e.clientY,
+            x,
+            y,
             char: getRandomChar(),
           }
         : undefined;
 
-      dispatch({ type: "MOUSE_MOVE", x: e.clientX, y: e.clientY, trail });
+      dispatch({ type: "MOUSE_MOVE", x, y, trail });
     };
 
     const handleMouseEnter = () => {
@@ -143,7 +149,7 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
   if (!heroRef.current || isMobile) return null; // P6ecf
 
   const cursorStyles: CursorStyles = {
-    position: "fixed",
+    position: "absolute",
     top: 0,
     left: 0,
     width: "100%",
@@ -167,7 +173,7 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
           data-testid="matrix-trail"
           className="matrix-trail"
           style={{
-            position: "fixed",
+            position: "absolute",
             left: `${trail.x}px`,
             top: `${trail.y}px`,
             zIndex: 2,
@@ -181,7 +187,7 @@ const MatrixCursor = ({ heroRef }: MatrixCursorProps) => {
       {state.isHovered && (
         <div
           style={{
-            position: "fixed",
+            position: "absolute",
             top: 0,
             left: 0,
             width: "100%",

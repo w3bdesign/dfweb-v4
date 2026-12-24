@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import PageHeader from "@/components/UI/PageHeader.component";
 import "@/app/globals.css";
 

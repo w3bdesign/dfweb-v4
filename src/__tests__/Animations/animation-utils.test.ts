@@ -1,4 +1,4 @@
-import { createWillChangeHandlers } from "@/components/Animations/animation-utils";
+import { createWillChangeHandlers } from "@/components/Animations/utils/animation-utils";
 
 describe("createWillChangeHandlers", () => {
   it("sets will-change to opacity on start and back to auto on complete", () => {

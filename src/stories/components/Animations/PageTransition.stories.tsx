@@ -1,5 +1,5 @@
 import React from "react";
-import { Meta } from "@ladle/react";
+import type { Meta } from "@storybook/nextjs-vite";
 import PageTransition from "@/components/Animations/PageTransition.component";
 import "@/app/globals.css";
 
