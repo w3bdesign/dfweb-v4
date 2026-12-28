@@ -29,7 +29,8 @@ describe("Hero", () => {
     const heading = screen.getByRole("heading", { level: 1 });
 
     // Assert
-    expect(heading.closest('[style*="opacity"]')).toBeNull();
+    // toBeVisible also fails when an ancestor has opacity 0, as FadeIn does at first
+    expect(heading).toBeVisible();
   });
 
   it("renders default text when content array is empty", () => {

@@ -46,6 +46,8 @@ if (typeof window !== "undefined" && !("AnimationEvent" in window)) {
 
 // jsdom has no showModal() or close(). This stand-in covers what components rely on: the
 // `open` attribute, initial focus, focus return and an asynchronous `close` event.
+// It implements a DOM API, so Testing Library queries do not apply here.
+/* eslint-disable testing-library/no-node-access */
 if (
   typeof HTMLDialogElement !== "undefined" &&
   !("showModal" in HTMLDialogElement.prototype)
@@ -67,6 +69,7 @@ if (
     },
   });
 }
+/* eslint-enable testing-library/no-node-access */
 
 // Test files that should never be checked for the AAA pattern
 const AAA_EXEMPT_PATTERNS = ["test-rule.test.tsx", "node_modules"];
