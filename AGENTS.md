@@ -167,7 +167,6 @@ This project uses multi-layered supply chain attack prevention. Agents MUST pres
 | No `pull_request_target`          | All workflows          | NEVER use this trigger — it enables cache poisoning attacks       |
 | Least-privilege permissions       | All workflows          | Every workflow specifies minimal `permissions` block              |
 | No cache `restore-keys` fallbacks | Workflows with caching | Prevents stale/poisoned cache restoration from other branches     |
-| Pinned global installs            | `repomix.yml`          | Global npm packages pinned to exact versions                      |
 | Lockfile-backed studio installs   | `snyk-scan.yml`        | Uses `npm ci` with committed `package-lock.json`                  |
 
 ### Security Scanning
