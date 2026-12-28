@@ -87,6 +87,42 @@ describe("ContactForm", () => {
     expect(emailjs.send).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the typed values after a failed send and allows a retry", async () => {
+    // Arrange
+    vi.mocked(emailjs.send).mockRejectedValueOnce(new Error("Test error"));
+    render(<ContactForm />);
+    fillFormWithValidData();
+
+    // Act - First attempt fails
+    fireEvent.click(screen.getByText(sendSkjemaText));
+    await screen.findByText("Feil under sending av skjema");
+
+    // Assert - Input is kept and the error is in the live region
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Feil under sending av skjema",
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(fulltNavn).value).toBe(
+      "Bruker Test",
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(telefonNummer).value).toBe(
+      "12345678",
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(hvaOnskerDu).value).toBe(
+      "Test melding",
+    );
+
+    // Act - Retry succeeds
+    await waitFor(() => expect(screen.getByText(sendSkjemaText)).toBeEnabled());
+    fireEvent.click(screen.getByText(sendSkjemaText));
+
+    // Assert
+    expect(await screen.findByText("Takk for din beskjed")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Feil under sending av skjema"),
+    ).not.toBeInTheDocument();
+    expect(emailjs.send).toHaveBeenCalledTimes(2);
+  });
+
   it("displays validation errors for empty fields", async () => {
     // Arrange
     render(<ContactForm />);

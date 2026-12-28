@@ -26,6 +26,7 @@ interface MatrixDomeProps {
 /**
  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
  * Respects prefers-reduced-motion by rendering a single static frame.
+ * The animation is paused while the canvas is off-screen or hidden.
  */
 const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -43,7 +44,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const start = performance.now();
+    let start = performance.now();
+    let pausedAt = start;
 
     let width = 1;
     let height = 1;
@@ -139,6 +141,20 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       raf = requestAnimationFrame(loop);
     };
 
+    const play = () => {
+      if (raf) return;
+      // Skip the paused time, so the animation continues where it stopped
+      start += performance.now() - pausedAt;
+      raf = requestAnimationFrame(loop);
+    };
+
+    const pause = () => {
+      if (!raf) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      pausedAt = performance.now();
+    };
+
     const toWorld = (e: PointerEvent): WorldPoint => {
       const rect = wrapper.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -151,6 +167,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     };
 
     const onDown = (e: PointerEvent) => {
+      // Only the running loop clears old clicks
+      if (!raf) return;
       clicks.push(toWorld(e));
     };
 
@@ -158,12 +176,22 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     ro.observe(wrapper);
     eventTarget.addEventListener("pointerdown", onDown);
 
+    // Also reports a display: none canvas (the hero on mobile) as not visible
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) play();
+        else pause();
+      },
+      { rootMargin: "100px" },
+    );
+
+    // Draws the static frame when reduced motion is on
     resize();
-    if (reduce) draw(introSeconds + 2);
-    else raf = requestAnimationFrame(loop);
+    if (!reduce) visibility.observe(wrapper);
 
     return () => {
-      cancelAnimationFrame(raf);
+      pause();
+      visibility.disconnect();
       ro.disconnect();
       eventTarget.removeEventListener("pointerdown", onDown);
     };

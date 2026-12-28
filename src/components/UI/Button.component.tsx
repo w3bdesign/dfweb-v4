@@ -12,11 +12,14 @@ interface IButtonProps {
   "aria-label"?: string;
 }
 
+/** Absolute http(s) URLs leave the site; paths, hashes and downloads do not. */
+const isExternalUrl = (href?: string) => /^https?:\/\//i.test(href ?? "");
+
 /**
  * Button component that can be rendered as various HTML elements
  * @param {Object} props
  * @param {ReactNode} props.children - The content of the button
- * @param {string} [props.href] - The URL to link to if the button is an anchor
+ * @param {string} [props.href] - The URL to link to if the button is an anchor. External http(s) URLs open in a new tab
  * @param {ElementType} [props.renderAs] - The HTML element to render the button as
  * @param {"button" | "submit" | "reset"} [props.type="submit"] - The type of the button
  * @param {boolean} [props.disabled=false] - Whether the button is disabled
@@ -40,7 +43,7 @@ const Button = ({
 }: IButtonProps) => {
   const Component = renderAs ?? "button";
   const isLink = renderAs === "a";
-  const targetLink = isLink ? "_blank" : undefined;
+  const targetLink = isLink && isExternalUrl(href) ? "_blank" : undefined;
   const isDisabled = disabled || loading;
 
   return (

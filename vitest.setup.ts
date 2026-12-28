@@ -44,6 +44,30 @@ if (typeof window !== "undefined" && !("AnimationEvent" in window)) {
   });
 }
 
+// jsdom has no showModal() or close(). This stand-in covers what components rely on: the
+// `open` attribute, initial focus, focus return and an asynchronous `close` event.
+if (
+  typeof HTMLDialogElement !== "undefined" &&
+  !("showModal" in HTMLDialogElement.prototype)
+) {
+  const previousFocus = new WeakMap<HTMLDialogElement, Element | null>();
+
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      previousFocus.set(this, document.activeElement);
+      this.setAttribute("open", "");
+      this.querySelector<HTMLElement>("button, a[href], input")?.focus();
+    },
+    close(this: HTMLDialogElement) {
+      if (!this.hasAttribute("open")) return;
+      this.removeAttribute("open");
+      const previous = previousFocus.get(this);
+      if (previous instanceof HTMLElement) previous.focus();
+      queueMicrotask(() => this.dispatchEvent(new Event("close")));
+    },
+  });
+}
+
 // Test files that should never be checked for the AAA pattern
 const AAA_EXEMPT_PATTERNS = ["test-rule.test.tsx", "node_modules"];
 

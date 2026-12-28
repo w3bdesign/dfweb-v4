@@ -61,22 +61,21 @@ const Hero = ({ content }: { content: Herocontent[] }) => {
       <div className="relative z-10">
         <div className="px-4 md:px-0" data-testid="fade-in">
           <div className="max-w-sm md:max-w-none mx-auto text-left md:text-center">
-            <FadeIn delay={0.3}>
-              <h1
-                data-cy="hei"
-                className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
-              >
-                {heading}
-              </h1>
-            </FadeIn>
+            {/* No fade: the heading is visible in the first paint */}
+            <h1
+              data-cy="hei"
+              className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
+            >
+              {heading}
+            </h1>
 
-            <FadeIn delay={0.9}>
+            <FadeIn delay={0.15} duration={0.5}>
               <h2 className="mt-4 text-xl md:text-2xl text-slate-300 text-left md:text-center">
                 {subheading}
               </h2>
             </FadeIn>
 
-            <FadeIn delay={1.5}>
+            <FadeIn delay={0.3} duration={0.5}>
               <p className="mt-4 text-lg md:text-xl text-slate-300 text-left md:text-center">
                 {paragraph}
               </p>
