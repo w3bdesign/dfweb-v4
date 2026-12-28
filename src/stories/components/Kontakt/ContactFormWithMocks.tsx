@@ -8,6 +8,7 @@ import { FormData } from "@/components/Kontakt/config/formConfig";
 type StoryProps = {
   simulateError?: boolean;
   initialResponse?: string;
+  initialError?: string;
 };
 
 /**
@@ -18,10 +19,11 @@ type StoryProps = {
 const ContactFormWithMocks: React.FC<StoryProps> = ({
   simulateError = false,
   initialResponse = "",
+  initialError = "",
 }) => {
   /**
    * Simulated form submission that doesn't make any actual API calls.
-   * It returns a promise that resolves to a message string, which ContactForm will use.
+   * It resolves with the success message, or rejects to simulate a failed send.
    */
   const mockOnSubmit = async (data: FormData): Promise<string> => {
     console.warn("Story mock: Form submitted with data:", data);
@@ -30,14 +32,17 @@ const ContactFormWithMocks: React.FC<StoryProps> = ({
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     if (simulateError) {
-      return "Feil under sending av skjema"; // Story mock: Simulate error
-    } else {
-      return "Takk for din beskjed"; // Story mock: Simulate success
+      throw new Error("Story mock: simulated send failure");
     }
+    return "Takk for din beskjed";
   };
 
   return (
-    <ContactForm onSubmit={mockOnSubmit} initialResponse={initialResponse} />
+    <ContactForm
+      onSubmit={mockOnSubmit}
+      initialResponse={initialResponse}
+      initialError={initialError}
+    />
   );
 };
 

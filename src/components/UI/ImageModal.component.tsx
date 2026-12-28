@@ -1,13 +1,6 @@
 "use client";
 
-import React, {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-} from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 
 export interface ImageModalProps {
@@ -27,13 +20,24 @@ export interface ImageModalProps {
   naturalHeight: number;
 }
 
+/** True when the pointer is outside the dialog's box, meaning on its backdrop. */
+const isOutsideDialog = (event: React.PointerEvent<HTMLDialogElement>) => {
+  const { left, right, top, bottom } =
+    event.currentTarget.getBoundingClientRect();
+  const { clientX, clientY } = event;
+  return clientX < left || clientX > right || clientY < top || clientY > bottom;
+};
+
+/** Safari has no `closedby`, so it needs the pointer handlers below. */
+const supportsClosedBy = () => "closedBy" in HTMLDialogElement.prototype;
+
 /**
  * Accessible lightbox modal for displaying an enlarged project image.
  *
- * - Renders in a portal on `document.body` so it escapes card transforms/overflow.
+ * - Native modal `<dialog>`: the browser provides the top layer, inert page,
+ *   Escape handling, and focus return to the element that opened it.
  * - Never upscales the image beyond its natural pixel dimensions.
- * - Traps keyboard focus, closes on Escape or backdrop click, and returns focus
- *   to the element that opened it.
+ * - Closes on Escape, the close button or a click on the backdrop.
  */
 const ImageModal: React.FC<ImageModalProps> = ({
   isOpen,
@@ -45,138 +49,113 @@ const ImageModal: React.FC<ImageModalProps> = ({
   naturalHeight,
 }) => {
   const titleId = useId();
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const previousActiveElementRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOutsideRef = useRef(false);
   // Track which src finished loading, so a new src shows the loader again
   // without an effect resetting state after the prop changes.
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const isLoaded = loadedSrc === src;
 
-  // Always calls the latest onClose without re-running the open/close effect
-  // when the parent passes a new callback on each render.
-  const handleClose = useEffectEvent(() => onClose());
-
+  // The dialog stays mounted and only its content is conditional: closing a
+  // dialog that React has already removed would not return focus.
   useEffect(() => {
-    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
 
-    previousActiveElementRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        handleClose();
-        return;
-      }
-
-      // Single focusable element inside the modal (close button): keep Tab trapped
-      if (event.key === "Tab") {
-        event.preventDefault();
-        closeButtonRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previousActiveElementRef.current?.focus();
-    };
+    dialog.showModal();
+    return () => dialog.close();
   }, [isOpen]);
 
-  if (!isOpen || typeof document === "undefined") {
-    return null;
-  }
+  // The close event fires asynchronously. Strict Mode closes and reopens the
+  // dialog on mount, so ignore the event if the dialog is open again.
+  const handleClose = () => {
+    if (!dialogRef.current?.open) onClose();
+  };
 
-  return createPortal(
+  const handlePointerDown = (event: React.PointerEvent<HTMLDialogElement>) => {
+    pressedOutsideRef.current = !supportsClosedBy() && isOutsideDialog(event);
+  };
+
+  // Press and release must both be outside, so a drag that ends on the
+  // backdrop does not close the dialog.
+  const handlePointerUp = (event: React.PointerEvent<HTMLDialogElement>) => {
+    if (pressedOutsideRef.current && isOutsideDialog(event)) {
+      event.currentTarget.close();
+    }
+  };
+
+  return (
     <dialog
-      open
-      aria-modal="true"
+      ref={dialogRef}
+      closedby="any"
       aria-labelledby={titleId}
       data-testid="image-modal"
-      className="fixed inset-0 z-1000 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-black/80 backdrop-blur-xs p-2 sm:p-3 overscroll-contain motion-safe:transition-opacity motion-safe:duration-200"
+      onClose={handleClose}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      className="m-auto max-w-[98vw] max-h-[96vh] flex-col open:flex rounded-md bg-slate-800 border border-matrix-dark/30 p-0 text-inherit shadow-2xl overflow-hidden backdrop:bg-black/80 backdrop:backdrop-blur-xs"
+      style={{ width: `min(96vw, ${naturalWidth}px)` }}
     >
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Lukk bakgrunn"
-        data-testid="image-modal-backdrop"
-        onClick={onClose}
-        className="fixed inset-0 h-full w-full cursor-pointer border-0 bg-transparent p-0"
-      />
-      <div
-        className="relative z-10 flex flex-col max-w-[98vw] max-h-[96vh] rounded-md bg-slate-800 border border-matrix-dark/30 shadow-2xl overflow-hidden"
-        style={{
-          width: `min(96vw, ${naturalWidth}px)`,
-        }}
-      >
-        <div className="flex items-center justify-between gap-4 px-4 py-2 border-b border-slate-700/80 bg-slate-900/60">
-          <h2
-            id={titleId}
-            className="text-base sm:text-lg font-semibold text-slate-100 truncate"
-          >
-            {title}
-          </h2>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Lukk bildevisning"
-            className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-sm text-slate-200 hover:text-white hover:bg-slate-700/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matrix-light cursor-pointer touch-manipulation transition-colors duration-150"
-          >
-            <svg
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-5 h-5 pointer-events-none"
+      {isOpen && (
+        <>
+          <div className="flex items-center justify-between gap-4 px-4 py-2 border-b border-slate-700/80 bg-slate-900/60">
+            <h2
+              id={titleId}
+              className="text-base sm:text-lg font-semibold text-slate-100 truncate"
             >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Lukk bildevisning"
+              className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-sm text-slate-200 hover:text-white hover:bg-slate-700/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matrix-light cursor-pointer touch-manipulation transition-colors duration-150"
+            >
+              <svg
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-5 h-5 pointer-events-none"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
 
-        <div className="relative flex items-center justify-center p-2 overflow-hidden overscroll-contain bg-slate-950/60">
-          {!isLoaded && (
-            <output
-              aria-label="Laster bilde…"
-              className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
-            >
-              <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
-            </output>
-          )}
-          <Image
-            src={src}
-            alt={alt}
-            width={naturalWidth}
-            height={naturalHeight}
-            loading="eager"
-            sizes="96vw"
-            onLoad={() => setLoadedSrc(src)}
-            style={{
-              maxHeight: `min(calc(96vh - 4.75rem), ${naturalHeight}px)`,
-            }}
-            className={`w-full h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
-              isLoaded ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        </div>
-      </div>
-    </dialog>,
-    document.body,
+          <div className="relative flex items-center justify-center p-2 overflow-hidden overscroll-contain bg-slate-950/60">
+            {!isLoaded && (
+              <output
+                aria-label="Laster bilde…"
+                className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xs bg-slate-800/70 motion-safe:animate-pulse"
+              >
+                <span className="h-8 w-8 rounded-full border-2 border-matrix-light/30 border-t-matrix-light motion-safe:animate-spin" />
+              </output>
+            )}
+            <Image
+              src={src}
+              alt={alt}
+              width={naturalWidth}
+              height={naturalHeight}
+              loading="eager"
+              sizes="96vw"
+              onLoad={() => setLoadedSrc(src)}
+              style={{
+                maxHeight: `min(calc(96vh - 4.75rem), ${naturalHeight}px)`,
+              }}
+              className={`w-full h-auto object-contain rounded-xs motion-safe:transition-opacity motion-safe:duration-200 ${
+                isLoaded ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          </div>
+        </>
+      )}
+    </dialog>
   );
 };
 

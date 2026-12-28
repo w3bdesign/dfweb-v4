@@ -16,18 +16,34 @@ import {
   type WorldPoint,
 } from "./utils/MatrixDome.utils";
 
+/** Tailwind's `md` breakpoint; narrower canvases are treated as phones */
+const PHONE_MAX_WIDTH = 768;
+/**
+ * Minimum time between frames on phones, to save battery. It is just under
+ * 1000 / 30, so small timing variations don't drop a frame.
+ */
+const PHONE_FRAME_MS = 30;
+
 interface MatrixDomeProps {
   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
   containerRef?: RefObject<HTMLElement | null>;
   /** Seconds the intro reveal takes. Default 2.8. */
   introSeconds?: number;
+  /** Extra classes for the canvas wrapper. */
+  className?: string;
 }
 
 /**
  * Interactive Matrix dome & rain canvas background with vignette and CRT scanline overlays.
  * Respects prefers-reduced-motion by rendering a single static frame.
+ * The animation is paused while the canvas is off-screen or hidden, and runs
+ * at about 30 frames per second on phones.
  */
-const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
+const MatrixDome = ({
+  containerRef,
+  introSeconds = 2.8,
+  className = "",
+}: MatrixDomeProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -43,7 +59,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const start = performance.now();
+    let start = performance.now();
+    let pausedAt = start;
 
     let width = 1;
     let height = 1;
@@ -55,6 +72,7 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     let rain: RainColumn[] = [];
     const clicks: WorldPoint[] = [];
     let raf = 0;
+    let lastFrame = 0;
 
     const now = () => (performance.now() - start) / 1000;
 
@@ -134,9 +152,27 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
       if (reduce) draw(introSeconds + 2);
     };
 
-    const loop = () => {
-      draw(now());
+    const loop = (timestamp: number) => {
       raf = requestAnimationFrame(loop);
+      if (width < PHONE_MAX_WIDTH && timestamp - lastFrame < PHONE_FRAME_MS) {
+        return;
+      }
+      lastFrame = timestamp;
+      draw(now());
+    };
+
+    const play = () => {
+      if (raf) return;
+      // Skip the paused time, so the animation continues where it stopped
+      start += performance.now() - pausedAt;
+      raf = requestAnimationFrame(loop);
+    };
+
+    const pause = () => {
+      if (!raf) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      pausedAt = performance.now();
     };
 
     const toWorld = (e: PointerEvent): WorldPoint => {
@@ -151,6 +187,8 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     };
 
     const onDown = (e: PointerEvent) => {
+      // Only the running loop clears old clicks
+      if (!raf) return;
       clicks.push(toWorld(e));
     };
 
@@ -158,19 +196,32 @@ const MatrixDome = ({ containerRef, introSeconds = 2.8 }: MatrixDomeProps) => {
     ro.observe(wrapper);
     eventTarget.addEventListener("pointerdown", onDown);
 
+    // Also reports a display: none canvas as not visible
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) play();
+        else pause();
+      },
+      { rootMargin: "100px" },
+    );
+
+    // Draws the static frame when reduced motion is on
     resize();
-    if (reduce) draw(introSeconds + 2);
-    else raf = requestAnimationFrame(loop);
+    if (!reduce) visibility.observe(wrapper);
 
     return () => {
-      cancelAnimationFrame(raf);
+      pause();
+      visibility.disconnect();
       ro.disconnect();
       eventTarget.removeEventListener("pointerdown", onDown);
     };
   }, [containerRef, introSeconds]);
 
   return (
-    <div ref={wrapperRef} className="absolute inset-0 w-full h-full bg-black">
+    <div
+      ref={wrapperRef}
+      className={`absolute inset-0 w-full h-full bg-black ${className}`}
+    >
       <canvas
         ref={canvasRef}
         aria-hidden="true"

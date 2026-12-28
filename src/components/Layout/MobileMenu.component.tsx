@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, useCycle, Variants } from "motion/react";
+import { AnimatePresence, Variants } from "motion/react";
 import * as m from "motion/react-m";
 
 import Hamburger from "./Hamburger.component";
@@ -10,6 +11,12 @@ import Hamburger from "./Hamburger.component";
 import type { Navigation } from "@/types/sanity.types";
 
 type NavigationLinksArray = NonNullable<Navigation["links"]>;
+
+const MENU_ID = "mobile-menu";
+/** Wrapper around the main content and footer in src/app/layout.tsx */
+const PAGE_BODY_ID = "page-body";
+/** Tailwind's `md` breakpoint, where the menu is hidden with `md:hidden` */
+const DESKTOP_QUERY = "(min-width: 768px)";
 
 const menuVariants: Variants = {
   closed: {
@@ -32,15 +39,47 @@ const menuVariants: Variants = {
 };
 
 /**
- * MobileMenu component that renders a responsive navigation menu for mobile devices
+ * MobileMenu component that renders a responsive navigation menu for mobile devices.
+ * While it is open the page behind it is inert, and Escape closes it.
  * @param {Object} props
  * @param {ILink[]} props.links - Array of navigation link objects
  * @returns {JSX.Element} The rendered MobileMenu component
  */
 
 const MobileMenu: React.FC<{ links: NavigationLinksArray }> = ({ links }) => {
-  const [isExpanded, toggleExpanded] = useCycle<boolean>(false, true);
-  const closeMenu = () => toggleExpanded(0);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const toggleMenu = () => setIsExpanded((expanded) => !expanded);
+  const closeMenu = () => setIsExpanded(false);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const pageBody = document.getElementById(PAGE_BODY_ID);
+    pageBody?.setAttribute("inert", "");
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsExpanded(false);
+      hamburgerRef.current?.focus();
+    };
+
+    // The menu is hidden from `md` and up, so close it there. Otherwise the
+    // page would stay inert with no visible way to close the menu.
+    const desktopQuery = globalThis.matchMedia(DESKTOP_QUERY);
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsExpanded(false);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    desktopQuery.addEventListener("change", handleViewportChange);
+
+    return () => {
+      pageBody?.removeAttribute("inert");
+      document.removeEventListener("keydown", handleKeyDown);
+      desktopQuery.removeEventListener("change", handleViewportChange);
+    };
+  }, [isExpanded]);
 
   const pathname = usePathname();
 
@@ -72,11 +111,16 @@ const MobileMenu: React.FC<{ links: NavigationLinksArray }> = ({ links }) => {
       className="z-50 md:hidden lg:hidden xl:hidden"
       data-testid="mobilemenu"
     >
-      <Hamburger onClick={toggleExpanded} animatetoX={isExpanded} />
+      <Hamburger
+        ref={hamburgerRef}
+        onClick={toggleMenu}
+        animatetoX={isExpanded}
+        controls={MENU_ID}
+      />
       <AnimatePresence>
         {isExpanded && (
           <m.div
-            id="mobile-menu"
+            id={MENU_ID}
             data-testid="mobile-menu"
             data-cy="mobile-menu"
             className="fixed top-0 -left-[50vw] -right-[50vw] h-[calc(100vh+20px)] bg-gray-800 flex items-center justify-center z-40 -mt-4 overflow-y-auto scrollbar-gutter-stable"

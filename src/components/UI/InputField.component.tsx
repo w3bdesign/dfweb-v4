@@ -10,7 +10,7 @@ interface InputProps<T extends FieldValues> {
   readonly isRequired?: boolean;
   readonly inputPattern?: RegExp;
   readonly title?: string;
-  readonly type?: "input" | "textarea";
+  readonly type?: "input" | "tel" | "textarea";
   readonly register: UseFormRegister<T>;
   readonly error?: string;
   readonly autoComplete?: string;
@@ -48,13 +48,21 @@ function InputField<T extends FieldValues>({
     title,
   );
 
+  // The error is referenced only while it is shown
+  const errorId = `${htmlFor}-error`;
+  const ariaProps = {
+    "aria-required": isRequired || undefined,
+    "aria-invalid": Boolean(error),
+    "aria-describedby": error ? errorId : undefined,
+  };
+
   return (
     <div className="relative my-2 flex flex-col items-center">
       <div className="relative">
-        {type === "input" ? (
+        {type !== "textarea" ? (
           <input
             id={htmlFor}
-            type="text"
+            type={type === "tel" ? "tel" : "text"}
             placeholder={label}
             className={`${sharedClasses} ${error ? "border-red-500" : ""}`}
             autoComplete={autoComplete}
@@ -64,6 +72,7 @@ function InputField<T extends FieldValues>({
               ...registerOptions,
               setValueAs: (v: string) => v?.trim(), // Trim whitespace
             })}
+            {...ariaProps}
             {...props}
           />
         ) : (
@@ -76,6 +85,7 @@ function InputField<T extends FieldValues>({
               ...registerOptions,
               setValueAs: (v: string) => v?.trim(), // Trim whitespace
             })}
+            {...ariaProps}
             {...props}
           ></textarea>
         )}
@@ -89,7 +99,11 @@ function InputField<T extends FieldValues>({
           {label}
         </label>
       </div>
-      {error && <span className="text-red-500 text-sm mt-1">{error}</span>}
+      {error && (
+        <span id={errorId} className="text-red-500 text-sm mt-1">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
