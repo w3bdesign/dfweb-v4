@@ -14,6 +14,24 @@ Next.js 16 (App Router) + React 19 portfolio site. Content comes from Sanity; th
 - `src/stories`: Storybook stories; `src/e2e`: Cypress and Playwright tests
 - `studio/`: separate Sanity Studio project using npm with its own `package-lock.json`
 
+## Where to look
+
+Start here, search for the symbol you need, and open only the files the task touches.
+
+| Task | Start in |
+| --- | --- |
+| Content, GROQ queries, cache tags | `src/lib/sanity/content.ts` (`getProjects`, `getCv`, `getPageContent`, `getNavigation`, `getSettings`, `CONTENT_TAGS`), then `src/lib/sanity/client.ts` (`sanityFetch`) |
+| Cache refresh from Sanity webhooks | `src/app/api/revalidate/route.ts` |
+| Content model | `studio/schemaTypes/`, then `pnpm typegen` to update `src/types/sanity.types.ts` (generated, don't edit) |
+| Home page `/` | `src/app/page.tsx`, `src/components/Index/` |
+| CV page `/cv` | `src/app/cv/page.tsx`, `src/components/CV/CVContent.component.tsx` |
+| Contact page `/kontakt` | `src/components/Kontakt/ContactForm.component.tsx`, fields in `src/components/Kontakt/config/formConfig.ts` |
+| Projects page `/prosjekter` | `src/app/prosjekter/page.tsx`, `src/components/Prosjekter/ProsjektCard.component.tsx` |
+| Layout, navigation, metadata | `src/app/layout.tsx`, `src/components/Layout/`, `src/lib/structuredData.ts` |
+| Reusable UI and its examples | `src/components/UI/`, `src/stories/` |
+| Styles and design tokens | `src/app/globals.css` |
+| Which kind of test to write | `DOCS/TEST-STRATEGY.md` |
+
 ## Non-Obvious Project Patterns
 
 - **Custom ESLint Plugin**: Local `eslint-plugin-test-rules` in `src/utils/eslint/` holds an AAA rule.
@@ -79,6 +97,7 @@ Each rule below has a check that fails CI. If you add a hard rule, add its check
 | Imports follow the layer table below | `src/__tests__/architecture/boundaries.test.ts` | `lint.yml`, CircleCI |
 | Production code never imports from `__tests__`, `__mocks__`, `stories` or `e2e` | `boundaries.test.ts` | `lint.yml`, CircleCI |
 | Production code uses `@/` instead of `../` imports | `boundaries.test.ts` | `lint.yml`, CircleCI |
+| Repo paths in inline code in the agent docs exist | `src/__tests__/architecture/docs-paths.test.ts` | `lint.yml`, CircleCI |
 | Every test file under `src/__tests__/` has AAA comments | `vitest.setup.ts` | `lint.yml` (architecture tests only), CircleCI |
 | Coverage stays at or above statements 99, branches 91, functions 98, lines 99 | `coverage.thresholds` in `vitest.config.mts` | CircleCI |
 | No type errors | `next build` | Cypress, Playwright, pa11y and Lighthouse workflows |
@@ -158,7 +177,7 @@ This project uses multi-layered supply chain attack prevention. Agents MUST pres
 | Snyk     | `snyk-scan.yml` | Dependency vulnerability scanning + monitoring                        |
 | Trivy    | `security.yml`  | Filesystem vulnerability scanning (CRITICAL/HIGH)                     |
 | Semgrep  | `security.yml`  | SAST with OWASP, JS, TS, React rulesets + custom rules in `.semgrep/` |
-| CodeQL   | `codeql.yml`    | GitHub native code analysis with security-and-quality queries         |
+| CodeQL   | GitHub default setup | GitHub native code analysis; enabled in the repository settings, so it has no workflow file |
 | Gitleaks | `security.yml`  | Secret detection in commits                                           |
 
 ### Rules for Agents
