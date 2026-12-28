@@ -28,6 +28,12 @@ const isOutsideDialog = (event: React.PointerEvent<HTMLDialogElement>) => {
   return clientX < left || clientX > right || clientY < top || clientY > bottom;
 };
 
+/**
+ * Lets a click on the backdrop close the dialog. Spread as an object because
+ * react/no-unknown-property does not know this attribute yet.
+ */
+const lightDismiss = { closedby: "any" } as const;
+
 /** Safari has no `closedby`, so it needs the pointer handlers below. */
 const supportsClosedBy = () => "closedBy" in HTMLDialogElement.prototype;
 
@@ -87,7 +93,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
   return (
     <dialog
       ref={dialogRef}
-      closedby="any"
+      {...lightDismiss}
       aria-labelledby={titleId}
       data-testid="image-modal"
       onClose={handleClose}

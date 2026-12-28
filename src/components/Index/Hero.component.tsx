@@ -58,7 +58,7 @@ const Hero = ({ content }: { content: Herocontent[] }) => {
       <MobileBackground />
       {/* On phones the canvas fades in over MobileBackground, which stays as the
           only background when reduced motion is on */}
-      <div className="absolute inset-0 w-full h-full max-md:motion-reduce:hidden">
+      <div className="absolute inset-0 max-md:bottom-2 max-md:motion-reduce:hidden">
         <MatrixDome
           containerRef={heroRef}
           className="max-md:transition-opacity max-md:duration-[1500ms] max-md:starting:opacity-0"

@@ -23,6 +23,8 @@ const PHONE_MAX_WIDTH = 768;
  * 1000 / 30, so small timing variations don't drop a frame.
  */
 const PHONE_FRAME_MS = 30;
+/** Smaller characters on phones, so the narrow canvas fits enough columns */
+const PHONE_CELL_SIZE = 12;
 
 interface MatrixDomeProps {
   /** Container element to observe for pointer events; defaults to the canvas wrapper. */
@@ -141,7 +143,10 @@ const MatrixDome = ({
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cell = Math.round(clamp(height / 32, 16, 22));
+      cell =
+        width < PHONE_MAX_WIDTH
+          ? PHONE_CELL_SIZE
+          : Math.round(clamp(height / 32, 16, 22));
       cols = Math.ceil(width / cell);
       rows = Math.ceil(height / cell);
       aspect = width / height;

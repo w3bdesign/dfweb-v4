@@ -147,16 +147,18 @@ const ContactForm: React.FC<ContactFormProps> = ({
                   </div>
                 )}
                 {/* Always mounted, so screen readers announce the result */}
-                <div role="status">
+                <output className="block">
                   {successMessage && (
-                    <p className="m-2 h-32 text-xl text-center text-gray-300">
+                    <span className="block m-2 h-32 text-xl text-center text-gray-300">
                       {successMessage}
-                    </p>
+                    </span>
                   )}
                   {sendError && (
-                    <p className="m-4 text-center text-red-400">{sendError}</p>
+                    <span className="block m-4 text-center text-red-400">
+                      {sendError}
+                    </span>
                   )}
-                </div>
+                </output>
               </div>
             </div>
           </div>
