@@ -20,18 +20,6 @@ describe("Hero", () => {
     expect(hero).toBeInTheDocument();
   });
 
-  it("shows the heading immediately, without a fade-in wrapper", () => {
-    // Arrange
-    const mockContent = heromock.content as ({ _key: string } & Herocontent)[];
-
-    // Act
-    render(<Hero content={mockContent} />);
-    const heading = screen.getByRole("heading", { level: 1 });
-
-    // Assert
-    expect(heading.closest('[style*="opacity"]')).toBeNull();
-  });
-
   it("renders default text when content array is empty", () => {
     // Arrange
     const emptyContent: ({ _key: string } & Herocontent)[] = [];

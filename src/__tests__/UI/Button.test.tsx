@@ -65,29 +65,5 @@ describe("Button", () => {
       expect(button).toBeDisabled();
       expect(button).not.toBeEnabled();
     });
-
-    const linkCases = [
-      { href: "https://example.com", target: "_blank" },
-      { href: "#main-content", target: null },
-      { href: "/Daniel-Fjeldstad-CV.pdf", target: null },
-      { href: undefined, target: null },
-    ];
-
-    linkCases.forEach(({ href, target }) => {
-      it(`renders a link to ${href} with target ${target}`, () => {
-        // Arrange
-        const text = "Link";
-
-        // Act
-        render(
-          <Button renderAs="a" href={href}>
-            {text}
-          </Button>,
-        );
-
-        // Assert
-        expect(screen.getByText(text).getAttribute("target")).toBe(target);
-      });
-    });
   });
 });

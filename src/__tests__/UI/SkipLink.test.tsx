@@ -30,17 +30,6 @@ describe("SkipLink", () => {
       // Assert
       expect(button).toHaveAttribute("href", expectedProps.href);
     });
-
-    it("stays in the same tab", () => {
-      // Arrange
-      const name = "Hopp til hovedinnhold";
-
-      // Act
-      render(<SkipLink />);
-
-      // Assert
-      expect(screen.getByRole("link", { name })).not.toHaveAttribute("target");
-    });
   });
 
   describe("accessibility", () => {

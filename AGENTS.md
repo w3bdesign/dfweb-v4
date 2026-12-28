@@ -106,16 +106,6 @@ Global CSS lives in `src/app` and is loaded by `src/app/layout.tsx` through `glo
 
 Before building or changing UI, read `DOCS/ui-guidelines.md` (accessibility, interaction, animation and performance rules).
 
-### Modern Web Guidance skill
-
-Use the `modern-web-guidance` skill (from Google Chrome) for all HTML, CSS and client-side JavaScript work. In Claude Code it is listed as `modern-web-guidance:modern-web-guidance`.
-
-- **If it is available**: invoke it before you write or edit UI code, then search for and read the guides that match the task.
-- **If it is not available**: ask the user to install it before you start, and don't install it yourself. If they decline, continue with `DOCS/ui-guidelines.md`.
-  - Claude Code: `/plugin marketplace add GoogleChrome/modern-web-guidance`, then `/plugin install modern-web-guidance@googlechrome` and `/reload-plugins`
-  - Other agents: `npx modern-web-guidance@latest install`
-- **If a guide conflicts with this repo**: `AGENTS.md` and `DOCS/ui-guidelines.md` win. Follow the guide's fallback advice for browsers in the `browserslist` in `package.json`.
-
 ## Security — Supply Chain Defense
 
 This project uses multi-layered supply chain attack prevention. Agents MUST preserve these measures when modifying configs or workflows.

@@ -19,13 +19,6 @@ export const LinkButton = () => (
   </Button>
 );
 
-// Download link: stays in the same tab, unlike external links
-export const DownloadLink = () => (
-  <Button href="/Daniel-Fjeldstad-CV.pdf" download renderAs="a">
-    Last ned PDF
-  </Button>
-);
-
 // Submit button
 export const SubmitButton = () => <Button type="submit">Submit Button</Button>;
 

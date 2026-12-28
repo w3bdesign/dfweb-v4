@@ -74,25 +74,15 @@ export default async function RootLayout({
         <LazyMotionProvider>
           <SkipLink />
           <ErrorBoundary>
-            <div className="grow flex flex-col">
+            <div id="main-content" className="grow flex flex-col">
               <Header navigation={navigation} />
               <SpeedInsights />
-              {/* Everything except the header; the mobile menu makes it inert while open */}
-              <div id="page-body" className="grow flex flex-col">
-                {/* Skip link target; tabIndex lets it receive focus */}
-                <div
-                  id="main-content"
-                  tabIndex={-1}
-                  className="grow outline-none!"
-                >
-                  {children}
-                </div>
-                <Footer
-                  footerCopyrightText={
-                    footerCopyrightText ?? "Copyright Daniel Fjeldstad"
-                  }
-                />
-              </div>
+              <div className="grow">{children}</div>
+              <Footer
+                footerCopyrightText={
+                  footerCopyrightText ?? "Copyright Daniel Fjeldstad"
+                }
+              />
             </div>
           </ErrorBoundary>
         </LazyMotionProvider>

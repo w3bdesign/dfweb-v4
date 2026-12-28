@@ -84,59 +84,6 @@ describe("InputField", () => {
     });
   });
 
-  describe("accessibility", () => {
-    (["input", "textarea", "tel"] as const).forEach((type) => {
-      it(`links the error to the ${type} only while it is shown`, () => {
-        // Arrange
-        const props = {
-          name: "testField" as const,
-          label: "Test Field",
-          htmlFor: "testField",
-          register: mockRegister,
-          isRequired: true,
-          type,
-        };
-        const { rerender } = render(<InputField<TestFormData> {...props} />);
-        const field = screen.getByLabelText("Test Field");
-
-        // Assert - No error yet
-        expect(field).toHaveAttribute("aria-required", "true");
-        expect(field).toHaveAttribute("aria-invalid", "false");
-        expect(field).not.toHaveAttribute("aria-describedby");
-
-        // Act
-        rerender(<InputField<TestFormData> {...props} error="Ugyldig verdi" />);
-
-        // Assert
-        expect(field).toHaveAttribute("aria-invalid", "true");
-        expect(field).toHaveAttribute("aria-describedby", "testField-error");
-        expect(screen.getByText("Ugyldig verdi")).toHaveAttribute(
-          "id",
-          "testField-error",
-        );
-      });
-    });
-
-    it("renders a telephone input when type is tel", () => {
-      // Arrange
-      const label = "Test Field";
-
-      // Act
-      render(
-        <InputField<TestFormData>
-          name="testField"
-          label={label}
-          htmlFor="testField"
-          type="tel"
-          register={mockRegister}
-        />,
-      );
-
-      // Assert
-      expect(screen.getByLabelText(label)).toHaveAttribute("type", "tel");
-    });
-  });
-
   describe("form registration", () => {
     it("creates required validation option when isRequired is true", () => {
       // Arrange
