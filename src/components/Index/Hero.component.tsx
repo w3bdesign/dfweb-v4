@@ -15,7 +15,8 @@ const MatrixDome = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="text-center">
+      // Phones already show MobileBackground while this loads
+      <div className="hidden md:block text-center">
         <RotatingLoader />
       </div>
     ),
@@ -55,28 +56,32 @@ const Hero = ({ content }: { content: Herocontent[] }) => {
     >
       <MatrixCursor heroRef={heroRef} />
       <MobileBackground />
-      <div className="hidden md:block absolute inset-0 w-full h-full">
-        <MatrixDome containerRef={heroRef} />
+      {/* On phones the canvas fades in over MobileBackground, which stays as the
+          only background when reduced motion is on */}
+      <div className="absolute inset-0 max-md:bottom-2 max-md:motion-reduce:hidden">
+        <MatrixDome
+          containerRef={heroRef}
+          className="max-md:transition-opacity max-md:duration-[1500ms] max-md:starting:opacity-0"
+        />
       </div>
       <div className="relative z-10">
         <div className="px-4 md:px-0" data-testid="fade-in">
           <div className="max-w-sm md:max-w-none mx-auto text-left md:text-center">
-            <FadeIn delay={0.3}>
-              <h1
-                data-cy="hei"
-                className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
-              >
-                {heading}
-              </h1>
-            </FadeIn>
+            {/* No fade: the heading is visible in the first paint */}
+            <h1
+              data-cy="hei"
+              className="text-4xl md:text-6xl font-bold text-matrix-light text-center"
+            >
+              {heading}
+            </h1>
 
-            <FadeIn delay={0.9}>
+            <FadeIn delay={0.15} duration={0.5}>
               <h2 className="mt-4 text-xl md:text-2xl text-slate-300 text-left md:text-center">
                 {subheading}
               </h2>
             </FadeIn>
 
-            <FadeIn delay={1.5}>
+            <FadeIn delay={0.3} duration={0.5}>
               <p className="mt-4 text-lg md:text-xl text-slate-300 text-left md:text-center">
                 {paragraph}
               </p>

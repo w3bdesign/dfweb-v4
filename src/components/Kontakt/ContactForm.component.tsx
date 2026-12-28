@@ -9,9 +9,15 @@ import Button from "@/components/UI/Button.component";
 import InputField from "@/components/UI/InputField.component";
 import { formSchema, FormData } from "./config/formConfig";
 
+const SEND_ERROR_MESSAGE = "Feil under sending av skjema";
+
 interface ContactFormProps {
+  /** Resolves with the success message; rejects when sending fails */
   onSubmit?: (data: FormData) => Promise<string>;
+  /** Success message to show instead of the form */
   initialResponse?: string;
+  /** Error message to show below the form */
+  initialError?: string;
 }
 
 /**
@@ -21,11 +27,10 @@ interface ContactFormProps {
 const ContactForm: React.FC<ContactFormProps> = ({
   onSubmit: onSubmitProp,
   initialResponse = "",
+  initialError = "",
 }) => {
-  const [submittedResponse, setSubmittedResponse] = useState<string | null>(
-    null,
-  );
-  const serverResponse = submittedResponse ?? initialResponse;
+  const [successMessage, setSuccessMessage] = useState(initialResponse);
+  const [sendError, setSendError] = useState(initialError);
 
   const {
     register,
@@ -46,20 +51,22 @@ const ContactForm: React.FC<ContactFormProps> = ({
       process.env.NEXT_PUBLIC_EMAIL_TEMPLATE_KEY ?? "changeme";
     const SERVICE_KEY = process.env.NEXT_PUBLIC_EMAIL_SERVICE_KEY ?? "changeme";
 
-    try {
-      const emailjs = (await import("@emailjs/browser")).default;
-      emailjs.init(EMAIL_API_KEY);
-      await emailjs.send(SERVICE_KEY, TEMPLATE_KEY, data);
-      return "Takk for din beskjed";
-    } catch {
-      return "Feil under sending av skjema";
-    }
+    const emailjs = (await import("@emailjs/browser")).default;
+    emailjs.init(EMAIL_API_KEY);
+    await emailjs.send(SERVICE_KEY, TEMPLATE_KEY, data);
+    return "Takk for din beskjed";
   };
 
   const handleFormSubmit = async (data: FormData): Promise<void> => {
     const submitHandler = onSubmitProp ?? defaultOnSubmit;
-    const message = await submitHandler(data);
-    setSubmittedResponse(message);
+    // Clear the old error first, so a repeated failure is announced again
+    setSendError("");
+    try {
+      setSuccessMessage(await submitHandler(data));
+    } catch {
+      // Keep the form mounted so the user's input is not lost
+      setSendError(SEND_ERROR_MESSAGE);
+    }
   };
 
   return (
@@ -70,13 +77,7 @@ const ContactForm: React.FC<ContactFormProps> = ({
           <div className="container mx-auto bg-slate-700 rounded-sm shadow-sm sm:mb-4">
             <div className="p-4 mx-auto md:h-full mt-4 flex flex-col justify-center items-center min-h-[470px]">
               <div className="p-2 md:p-6 pt-8">
-                {serverResponse ? (
-                  <div aria-live="polite" aria-atomic="true">
-                    <h3 className="m-2 h-32 text-xl text-center text-gray-300">
-                      {serverResponse}
-                    </h3>
-                  </div>
-                ) : (
+                {!successMessage && (
                   <div className="bg-gray-800 p-4 md:p-6 rounded-lg pt-8">
                     <form
                       id="contact-form"
@@ -114,6 +115,7 @@ const ContactForm: React.FC<ContactFormProps> = ({
                           error={errors.telefon?.message}
                           isRequired
                           title="Vennligst oppgi et gyldig telefonnummer"
+                          type="tel"
                           autoComplete="tel"
                           inputMode="tel"
                           spellCheck={false}
@@ -144,6 +146,19 @@ const ContactForm: React.FC<ContactFormProps> = ({
                     </form>
                   </div>
                 )}
+                {/* Always mounted, so screen readers announce the result */}
+                <output className="block">
+                  {successMessage && (
+                    <span className="block m-2 h-32 text-xl text-center text-gray-300">
+                      {successMessage}
+                    </span>
+                  )}
+                  {sendError && (
+                    <span className="block m-4 text-center text-red-400">
+                      {sendError}
+                    </span>
+                  )}
+                </output>
               </div>
             </div>
           </div>

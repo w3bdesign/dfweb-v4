@@ -18,10 +18,10 @@ export const SuccessResponse = () => (
   </div>
 );
 
-// Error response view
+// Failed send: the form stays, with the error below it
 export const ErrorResponse = () => (
   <div className="bg-slate-800 min-h-screen py-16">
-    <ContactFormWithMocks initialResponse="Feil under sending av skjema" />
+    <ContactFormWithMocks initialError="Feil under sending av skjema" />
   </div>
 );
 
