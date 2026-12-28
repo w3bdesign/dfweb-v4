@@ -1,3 +1,5 @@
+// CSF Factories stories use preview.meta() instead of a default export
+/* eslint-disable storybook/default-exports */
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
